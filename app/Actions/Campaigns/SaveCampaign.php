@@ -109,7 +109,7 @@ class SaveCampaign
             'pickup_starts_on' => ['required', 'date', 'after_or_equal:sale_ends_on'],
             'pickup_ends_on' => ['required', 'date', 'after_or_equal:pickup_starts_on'],
             'earned_percentage' => ['required', 'numeric', 'between:0,100', 'decimal:0,2'],
-            'designs' => ['required', 'array', 'min:1', 'max:50'],
+            'designs' => ['required', 'array', 'min:1'],
             'designs.*.design_id' => ['required', 'integer', 'distinct', Rule::exists('designs', 'id')->withoutTrashed()],
             'designs.*.size_ids' => ['required', 'array', 'min:1'],
             'designs.*.flavour_ids' => ['array'],

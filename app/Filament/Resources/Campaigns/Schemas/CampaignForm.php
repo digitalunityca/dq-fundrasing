@@ -263,7 +263,6 @@ class CampaignForm
             ->itemLabel(fn (array $state): ?string => $designOptions[$state['design_id'] ?? null] ?? null)
             ->collapsible()
             ->defaultItems(0)
-            ->maxItems(max(count($designOptions), 1))
             ->reorderableWithDragAndDrop()
             ->addActionLabel(__('Add a design'));
     }
