@@ -1,6 +1,5 @@
 <?php
 
-use App\Actions\Storefront\StartCheckout;
 use App\Enums\CampaignStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
@@ -17,7 +16,7 @@ use App\Models\School;
 use App\Models\Store;
 use App\Models\Student;
 use App\Payments\PaymentUnavailable;
-use App\Payments\StripeCheckoutConnector;
+use App\Payments\StripeConnector;
 use App\Rules\Turnstile;
 use App\Support\Cart;
 use Illuminate\Http\Client\Factory as HttpFactory;
@@ -51,14 +50,14 @@ beforeEach(function () {
 
 });
 
-/** Fakes Cloudflare's robot check and Stripe, which reports the checkout with this payment status once created. */
-function fakeServices(bool $robotCheckPasses = true, string $paymentStatus = 'paid'): void
+/** Fakes Cloudflare's robot check and Stripe, which reports the PaymentIntent with this status once created. */
+function fakeServices(bool $robotCheckPasses = true, string $paymentStatus = 'succeeded'): void
 {
     Http::swap(new HttpFactory);
     Http::fake([
         Turnstile::VERIFY_URL => Http::response(['success' => $robotCheckPasses]),
-        StripeCheckoutConnector::API.'/checkout/sessions' => Http::response(['id' => 'cs_test_123', 'url' => 'https://checkout.stripe.com/c/pay/cs_test_123', 'payment_status' => 'unpaid']),
-        StripeCheckoutConnector::API.'/checkout/sessions/*' => Http::response(['id' => 'cs_test_123', 'payment_status' => $paymentStatus, 'payment_intent' => 'pi_123']),
+        StripeConnector::API.'/payment_intents' => Http::response(['object' => 'payment_intent', 'id' => 'pi_123', 'client_secret' => 'pi_123_secret_abc', 'status' => 'requires_payment_method']),
+        StripeConnector::API.'/payment_intents/*' => Http::response(['object' => 'payment_intent', 'id' => 'pi_123', 'status' => $paymentStatus]),
     ]);
 }
 
@@ -97,15 +96,21 @@ function stripeWebhook(Store $store, array $event, ?string $secret = null)
     ], $payload);
 }
 
-function paidSessionEvent(string $id = 'cs_test_123'): array
+function paidSessionEvent(string $id = 'pi_123'): array
 {
-    return ['type' => 'checkout.session.completed', 'data' => ['object' => ['object' => 'checkout.session', 'id' => $id, 'payment_status' => 'paid', 'payment_intent' => 'pi_123']]];
+    return ['type' => 'payment_intent.succeeded', 'data' => ['object' => ['object' => 'payment_intent', 'id' => $id, 'status' => 'succeeded']]];
 }
 
-it('turns the cart into a pending order credited to the student and sends the buyer to Stripe', function () {
+it('turns the cart into a pending order credited to the student and opens the payment on the page', function () {
     Cart::for($this->campaign)->add($this->offer->id, $this->size->id, null, 3);
 
-    fillCheckout()->call('placeOrder')->assertHasNoErrors()->assertRedirect('https://checkout.stripe.com/c/pay/cs_test_123');
+    fillCheckout()->call('placeOrder')
+        ->assertHasNoErrors()
+        ->assertNoRedirect()
+        ->assertSet('clientSecret', 'pi_123_secret_abc')
+        ->assertSet('publishableKey', $this->store->paymentLink(PaymentMethod::sole())->credentials['publishable_key'])
+        ->assertSee('Payer 119,97')
+        ->call('updateQuantity', Cart::for($this->campaign)->lines()->first()->key, 9);
 
     $order = Order::sole();
 
@@ -119,15 +124,15 @@ it('turns the cart into a pending order credited to the student and sends the bu
         ->number->toMatch('/^DQ-[A-Z2-9]{6}$/')
         ->and(Order::whereBuyerEmail('HELENE@example.com ')->exists())->toBeTrue()
         ->and($order->items->sole())->quantity->toBe(3)->unit_price_cents->toBe(3999)
-        ->and($order->payments->sole())->external_id->toBe('cs_test_123')->status->toBe(PaymentStatus::Pending);
+        ->and($order->payments->sole())->external_id->toBe('pi_123')->status->toBe(PaymentStatus::Pending)
+        ->and(json_encode($order->payments->sole()->responses))->not->toContain('secret')
+        ->and(Cart::for($this->campaign)->itemCount())->toBe(3);
 
-    Http::assertSent(fn (HttpRequest $request): bool => $request->url() === StripeCheckoutConnector::API.'/checkout/sessions'
+    Http::assertSent(fn (HttpRequest $request): bool => $request->url() === StripeConnector::API.'/payment_intents'
         && $request->hasHeader('Authorization', 'Bearer '.$this->store->paymentLink(PaymentMethod::sole())->credentials['secret_key'])
-        && $request['locale'] === 'fr'
-        && $request['line_items'][0]['price_data']['unit_amount'] === 3999
-        && $request['line_items'][0]['quantity'] === 3
-        && $request['line_items'][0]['price_data']['currency'] === 'cad'
-        && str_contains($request['success_url'], '{CHECKOUT_SESSION_ID}'));
+        && $request['amount'] === 3 * 3999
+        && $request['currency'] === 'cad'
+        && $request['metadata']['order_id'] === $order->id);
 });
 
 it('keeps an unknown student code for a Manager to assign', function () {
@@ -181,7 +186,7 @@ it('confirms the payment with Stripe when the buyer returns, and empties the car
     $order = pendingOrder();
     Cart::for($this->campaign)->add($this->offer->id, $this->size->id);
 
-    $this->get(StartCheckout::confirmationUrl($order).'&session_id=cs_test_123')
+    $this->get($order->confirmationUrl().'&payment_intent=pi_123&redirect_status=succeeded')
         ->assertOk()
         ->assertSee($order->number)
         ->assertSee('Merci, Hélène !');
@@ -192,10 +197,10 @@ it('confirms the payment with Stripe when the buyer returns, and empties the car
 });
 
 it('shows payment pending until Stripe says paid, and needs the signed link', function () {
-    fakeServices(paymentStatus: 'unpaid');
+    fakeServices(paymentStatus: 'processing');
     $order = pendingOrder();
 
-    $this->get(StartCheckout::confirmationUrl($order).'&session_id=cs_test_123')->assertOk()->assertSee('Paiement en attente');
+    $this->get($order->confirmationUrl().'&payment_intent=pi_123&redirect_status=succeeded')->assertOk()->assertSee('Paiement en attente');
     $this->get(storefrontUrlFor($order))->assertNotFound();
 });
 
@@ -225,7 +230,7 @@ it('fails to the error page, leaving the order pending, when the store has no pa
 
     expect(fn () => fillCheckout()->call('placeOrder'))->toThrow(PaymentUnavailable::class)
         ->and(Order::sole()->status)->toBe(OrderStatus::PendingPayment);
-    Http::assertNotSent(fn (HttpRequest $request): bool => str_starts_with($request->url(), StripeCheckoutConnector::API));
+    Http::assertNotSent(fn (HttpRequest $request): bool => str_starts_with($request->url(), StripeConnector::API));
 });
 
 it('checks each field as soon as the buyer leaves it, without the robot check', function () {

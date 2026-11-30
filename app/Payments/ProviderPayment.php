@@ -2,15 +2,14 @@
 
 namespace App\Payments;
 
-/** A hosted checkout as the payment provider reports it. */
-final readonly class CheckoutSession
+/** A payment as the provider reports it (for Stripe, a PaymentIntent). */
+final readonly class ProviderPayment
 {
     /** @param  array<string, mixed>  $raw  the provider's full response, kept on the Payment */
     public function __construct(
         public string $id,
-        public ?string $url,
+        public ?string $clientSecret,
         public bool $isPaid,
-        public ?string $paymentReference,
         public array $raw,
     ) {}
 }

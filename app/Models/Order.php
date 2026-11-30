@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\URL;
 
 #[Fillable([
     'number', 'campaign_id', 'student_id', 'typed_student_code',
@@ -64,6 +65,12 @@ class Order extends Model
     public function reference(): string
     {
         return $this->number ?? '#'.$this->id;
+    }
+
+    /** The buyer's own link to their order page: signed, since order ids are guessable. */
+    public function confirmationUrl(): string
+    {
+        return URL::signedRoute('storefront.confirmation', ['campaignSlug' => $this->campaign->slug, 'order' => $this->id]);
     }
 
     public function buyerName(): string

@@ -16,26 +16,29 @@ use Throwable;
 /**
  * The buyer's order page, reached through a signed link (Stripe's return
  * and the confirmation email). On return it asks Stripe whether the
- * checkout is paid; until then it shows "payment pending" and checks again.
+ * payment succeeded; until then it shows "payment pending" and checks again.
  */
 #[Layout('storefront.layout')]
 class ConfirmationPage extends Component
 {
+    /** Stripe adds these to the return URL after the Payment Element confirms. */
+    public const array STRIPE_RETURN_PARAMETERS = ['payment_intent', 'payment_intent_client_secret', 'redirect_status'];
+
     public Campaign $campaign;
 
     public Order $order;
 
     public function mount(Campaign $campaign, Order $order): void
     {
-        abort_unless(request()->hasValidSignatureWhileIgnoring(['session_id']) && $order->campaign_id === $campaign->id, 404);
+        abort_unless(request()->hasValidSignatureWhileIgnoring(self::STRIPE_RETURN_PARAMETERS) && $order->campaign_id === $campaign->id, 404);
 
         $this->campaign = $campaign;
         $this->order = $order;
 
-        $sessionId = request()->query('session_id');
+        $paymentId = request()->query('payment_intent');
 
-        if (is_string($sessionId) && $order->status === OrderStatus::PendingPayment) {
-            $this->confirmFromProvider($sessionId);
+        if (is_string($paymentId) && $order->status === OrderStatus::PendingPayment) {
+            $this->confirmFromProvider($paymentId);
         }
 
         Cart::for($campaign)->clear();
@@ -47,17 +50,17 @@ class ConfirmationPage extends Component
         $this->order->refresh();
     }
 
-    private function confirmFromProvider(string $sessionId): void
+    private function confirmFromProvider(string $paymentId): void
     {
-        $payment = $this->order->payments()->where('external_id', $sessionId)->first();
+        $payment = $this->order->payments()->where('external_id', $paymentId)->first();
 
         if ($payment === null) {
             return;
         }
 
         try {
-            $session = app(PaymentConnectors::class)->forStore($this->campaign->store)->retrieveCheckout($sessionId);
-            ConfirmPayment::run($payment, $session, 'return');
+            $providerPayment = app(PaymentConnectors::class)->forStore($this->campaign->store)->retrievePayment($paymentId);
+            ConfirmPayment::run($payment, $providerPayment, 'return');
             $this->order->refresh();
         } catch (Throwable $exception) {
             // The webhook will still confirm it; the page keeps checking.

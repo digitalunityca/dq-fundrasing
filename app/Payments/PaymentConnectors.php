@@ -21,8 +21,9 @@ class PaymentConnectors
         $credentials = (array) $method->pivot->credentials;
 
         return match ($method->gateway) {
-            PaymentGateway::Stripe => new StripeCheckoutConnector(
+            PaymentGateway::Stripe => new StripeConnector(
                 secretKey: $credentials['secret_key'],
+                publishableKey: $credentials['publishable_key'],
                 webhookSecret: $credentials['webhook_secret'] ?? null,
             ),
         };

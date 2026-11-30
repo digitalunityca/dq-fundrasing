@@ -467,5 +467,10 @@
     "Title (EN)": "Titre (EN)",
     "Updated": "Modifiée",
     "Manage storefront pages": "Gérer les pages de la boutique",
-    "Page": "Page"
+    "Page": "Page",
+    "Edit": "Modifier",
+    "Payment": "Paiement",
+    "Loading the payment form…": "Chargement du formulaire de paiement…",
+    "The payment did not go through. Check your details or try another card.": "Le paiement n'a pas fonctionné. Vérifiez vos renseignements ou essayez une autre carte.",
+    "Continue to payment": "Continuer vers le paiement"
 }

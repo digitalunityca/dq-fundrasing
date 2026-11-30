@@ -2,7 +2,6 @@
 
 namespace App\Mail;
 
-use App\Actions\Storefront\StartCheckout;
 use App\Models\Order;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -38,7 +37,7 @@ class OrderConfirmation extends Mailable implements ShouldQueue
             with: [
                 'campaign' => $this->order->campaign,
                 'store' => $this->order->campaign->store,
-                'orderUrl' => StartCheckout::confirmationUrl($this->order),
+                'orderUrl' => $this->order->confirmationUrl(),
             ],
         );
     }

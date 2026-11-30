@@ -3,9 +3,10 @@
 namespace App\Livewire\Storefront;
 
 use App\Actions\Storefront\PlaceOrder;
-use App\Actions\Storefront\StartCheckout;
+use App\Actions\Storefront\StartPayment;
 use App\Enums\CampaignStatus;
 use App\Models\Campaign;
+use App\Models\Order;
 use App\Rules\PersonName;
 use App\Rules\PhoneNumber;
 use App\Rules\Turnstile;
@@ -15,11 +16,13 @@ use Carbon\CarbonPeriod;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
- * Cart review and guest checkout: pickup date, buyer details, optional
- * student code and Turnstile, then off to the store's hosted checkout.
+ * Cart review and guest checkout in two steps on the same page: pickup
+ * date, buyer details, optional student code and Turnstile create the
+ * pending order; then the buyer pays it in Stripe's Payment Element.
  */
 #[Layout('storefront.layout')]
 class CheckoutPage extends Component
@@ -40,6 +43,16 @@ class CheckoutPage extends Component
 
     public string $turnstileToken = '';
 
+    /** Set once the order is created and the buyer is on the payment step. */
+    #[Locked]
+    public ?int $orderId = null;
+
+    #[Locked]
+    public ?string $clientSecret = null;
+
+    #[Locked]
+    public ?string $publishableKey = null;
+
     public function mount(Campaign $campaign): void
     {
         $this->campaign = $campaign;
@@ -59,12 +72,20 @@ class CheckoutPage extends Component
 
     public function updateQuantity(string $key, int $quantity): void
     {
+        if ($this->orderId !== null) {
+            return;
+        }
+
         Cart::for($this->campaign)->update($key, $quantity);
         $this->dispatch('cart-updated');
     }
 
     public function remove(string $key): void
     {
+        if ($this->orderId !== null) {
+            return;
+        }
+
         Cart::for($this->campaign)->remove($key);
         $this->dispatch('cart-updated');
     }
@@ -152,7 +173,19 @@ class CheckoutPage extends Component
 
         // When the store has no payment keys or Stripe refuses, this fails
         // and the buyer gets the error page; the order just stays pending.
-        $this->redirect(StartCheckout::run($order));
+        $payment = StartPayment::run($order);
+
+        $this->orderId = $order->id;
+        $this->clientSecret = $payment['client_secret'];
+        $this->publishableKey = $payment['publishable_key'];
+    }
+
+    /** Back to the details step; the unpaid order is left pending and never counts. */
+    public function editDetails(): void
+    {
+        $this->orderId = null;
+        $this->clientSecret = null;
+        $this->publishableKey = null;
     }
 
     /**
@@ -173,7 +206,10 @@ class CheckoutPage extends Component
         $cart = Cart::for($this->campaign);
         $code = mb_strtoupper(trim($this->studentCode));
 
+        $order = $this->orderId === null ? null : Order::query()->where('campaign_id', $this->campaign->id)->find($this->orderId);
+
         return view('livewire.storefront.checkout-page', [
+            'order' => $order,
             'cart' => $cart,
             'lines' => $cart->lines(),
             'dates' => $this->pickupDates(),

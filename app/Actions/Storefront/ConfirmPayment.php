@@ -7,14 +7,14 @@ use App\Enums\PaymentStatus;
 use App\Mail\NewOrderNotice;
 use App\Mail\OrderConfirmation;
 use App\Models\Payment;
-use App\Payments\CheckoutSession;
+use App\Payments\ProviderPayment;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * Records what the provider says about a checkout. The first report of a
- * paid checkout, from the webhook or from the buyer's return, marks the
+ * Records what the provider says about a payment. The first report of a
+ * paid payment, from the webhook or from the buyer's return, marks the
  * order paid and sends the buyer's confirmation and the store's notice;
  * later reports are only kept for reference.
  */
@@ -22,17 +22,17 @@ class ConfirmPayment
 {
     use AsAction;
 
-    public function handle(Payment $payment, CheckoutSession $session, string $source): Payment
+    public function handle(Payment $payment, ProviderPayment $providerPayment, string $source): Payment
     {
-        $justPaid = DB::transaction(function () use ($payment, $session, $source): bool {
+        $justPaid = DB::transaction(function () use ($payment, $providerPayment, $source): bool {
             $payment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
             $order = $payment->order()->lockForUpdate()->firstOrFail();
 
-            $payment->responses = [...($payment->responses ?? []), ['source' => $source, 'at' => now()->toIso8601String(), 'data' => $session->raw]];
+            $payment->responses = [...($payment->responses ?? []), ['source' => $source, 'at' => now()->toIso8601String(), 'data' => StartPayment::withoutSecret($providerPayment->raw)]];
 
-            $justPaid = $session->isPaid && $order->status === OrderStatus::PendingPayment;
+            $justPaid = $providerPayment->isPaid && $order->status === OrderStatus::PendingPayment;
 
-            if ($session->isPaid) {
+            if ($providerPayment->isPaid) {
                 $payment->status = PaymentStatus::Succeeded;
             }
 
