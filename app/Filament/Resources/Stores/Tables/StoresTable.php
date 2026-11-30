@@ -56,7 +56,7 @@ class StoresTable
             ->recordActions([
                 ViewAction::make()->hidden(fn (Store $record): bool => self::actor()->can('update', $record)),
                 EditAction::make(),
-                DeleteAction::make(),
+                DeleteAction::make()->authorizationTooltip(),
                 RestoreAction::make(),
             ])
             ->toolbarActions([

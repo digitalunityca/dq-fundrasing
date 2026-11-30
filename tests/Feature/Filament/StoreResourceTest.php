@@ -7,9 +7,12 @@ use App\Filament\Resources\Stores\Pages\EditStore;
 use App\Filament\Resources\Stores\Pages\ListStores;
 use App\Filament\Resources\Stores\Pages\ViewStore;
 use App\Models\PaymentMethod;
+use App\Models\School;
 use App\Models\Store;
 use App\Models\User;
 use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\Testing\TestAction;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -201,6 +204,25 @@ it('soft deletes a store', function () {
         ->callAction(DeleteAction::class);
 
     expect($this->otherStore->fresh()->trashed())->toBeTrue();
+});
+
+it('keeps a store with schools from being deleted', function () {
+    School::factory()->for($this->store)->create();
+    School::factory()->for($this->otherStore)->create()->delete();
+    $this->actingAs($this->admin);
+
+    Livewire::test(EditStore::class, ['record' => $this->store->getRouteKey()])
+        ->assertActionDisabled(DeleteAction::class);
+
+    Livewire::test(ListStores::class)
+        ->assertActionDisabled(TestAction::make(DeleteAction::class)->table($this->store))
+        ->selectTableRecords([$this->store, $this->otherStore])
+        ->callAction(TestAction::make(DeleteBulkAction::class)->table()->bulk())
+        ->assertNotified();
+
+    expect($this->store->fresh()->trashed())->toBeFalse()
+        ->and($this->otherStore->fresh()->trashed())->toBeTrue()
+        ->and($this->admin->can('delete', $this->store))->toBeFalse();
 });
 
 it('counts the errors of each tab on its badge', function () {

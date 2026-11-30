@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Enums\Permission;
 use App\Models\Store;
 use App\Models\User;
+use Illuminate\Auth\Access\Response;
 
 /**
  * "Manage stores" (Super Admin) creates and edits stores; "View stores"
@@ -32,9 +33,16 @@ class StorePolicy
         return $this->managesStore($user, $store);
     }
 
-    public function delete(User $user, Store $store): bool
+    /** A store keeps its schools: they have to be moved or deleted first. */
+    public function delete(User $user, Store $store): Response
     {
-        return $this->managesStore($user, $store);
+        if (! $this->managesStore($user, $store)) {
+            return Response::deny();
+        }
+
+        return $store->schools()->exists()
+            ? Response::deny(__('This store has schools and cannot be deleted.'))
+            : Response::allow();
     }
 
     public function deleteAny(User $user): bool
