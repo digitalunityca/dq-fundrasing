@@ -202,3 +202,16 @@ it('soft deletes a store', function () {
 
     expect($this->otherStore->fresh()->trashed())->toBeTrue();
 });
+
+it('counts the errors of each tab on its badge', function () {
+    $this->actingAs($this->admin);
+
+    Livewire::test(CreateStore::class)
+        ->fillForm(storeFormData(['postal_code' => '12345', 'city' => '', 'phone' => '555']))
+        ->call('create')
+        ->assertHasFormErrors(['postal_code', 'city', 'phone'])
+        ->tap(function ($component): void {
+            preg_match_all('/fi-badge-label">\s*(\d+)/', $component->html(), $matches);
+            expect($matches[1])->toBe(['1', '2']);
+        });
+});
