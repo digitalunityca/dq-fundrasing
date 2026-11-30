@@ -221,6 +221,11 @@
     & .fi-sidebar-group-dropdown-trigger-btn.fi-active {
         @apply lg:ring-1 lg:ring-gray-950/15 dark:lg:ring-white/20;
     }
+
+    /* A parent item without a page of its own (Users & roles) is only a heading: with icons only, show its sub-items. */
+    & .fi-sidebar-item:not(.fi-sidebar-item-has-url) > .fi-sidebar-item-btn {
+        @apply lg:hidden;
+    }
 }
 
 .fi-sidebar-footer {

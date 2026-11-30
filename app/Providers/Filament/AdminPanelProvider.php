@@ -10,11 +10,14 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationGroup;
+use Filament\Navigation\NavigationItem;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Width;
+use Filament\Support\Icons\Heroicon;
 use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
 use Illuminate\Contracts\View\View;
@@ -68,6 +71,20 @@ class AdminPanelProvider extends PanelProvider
             ->userMenu(position: UserMenuPosition::Sidebar)
             ->globalSearch(position: GlobalSearchPosition::Sidebar)
             ->maxContentWidth(Width::Full)
+            // Labels are closures so they follow each user's language; Settings stays last, at the foot of the sidebar.
+            ->navigationGroups([
+                NavigationGroup::make(fn (): string => __('Catalogue')),
+                NavigationGroup::make(fn (): string => __('Sales')),
+                NavigationGroup::make(fn (): string => __('Reports')),
+                NavigationGroup::make(fn (): string => __('Storefront')),
+                NavigationGroup::make(fn (): string => __('Settings')),
+            ])
+            // Users and Roles sit under this item (see their navigationParentItem).
+            ->navigationItems([
+                NavigationItem::make(fn (): string => __('Users & roles'))
+                    ->group(fn (): string => __('Settings'))
+                    ->icon(Heroicon::OutlinedUserGroup),
+            ])
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): View => view('filament.admin.form-scripts'))
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')

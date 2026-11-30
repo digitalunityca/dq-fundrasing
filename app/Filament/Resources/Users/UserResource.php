@@ -31,6 +31,11 @@ class UserResource extends Resource
         return __('Settings');
     }
 
+    public static function getNavigationParentItem(): ?string
+    {
+        return __('Users & roles');
+    }
+
     public static function getModelLabel(): string
     {
         return __('user');
