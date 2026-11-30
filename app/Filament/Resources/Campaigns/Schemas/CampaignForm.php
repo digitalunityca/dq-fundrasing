@@ -246,6 +246,7 @@ class CampaignForm
                     ->options($designOptions)
                     ->required()
                     ->distinct()
+                    ->disableOptionsWhenSelectedInSiblingRepeaterItems()
                     ->validationMessages(['distinct' => __('This design is already in the campaign.')])
                     ->native(false)
                     ->live(),
