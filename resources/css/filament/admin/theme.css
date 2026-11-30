@@ -426,6 +426,40 @@
     @apply rounded-(--dq-radius) bg-(--dq-surface) ring-(--dq-hairline);
 }
 
+/*
+ * Tabbed create/edit forms: the tab bar sits on the gray page above the white panel,
+ * and the white panel holds the open tab and the form actions.
+ */
+.fi-page.fi-resource-create-record-page .fi-sc-form:has(.fi-sc-tabs),
+.fi-page.fi-resource-edit-record-page .fi-sc-form:has(.fi-sc-tabs) {
+    @apply gap-0 bg-transparent p-0 shadow-none sm:p-0 dark:ring-0;
+
+    & .fi-sc-tabs.fi-contained {
+        @apply rounded-none bg-transparent shadow-none ring-0;
+
+        & > .fi-tabs {
+            @apply mb-3 border-b-0 bg-transparent px-0 py-0;
+        }
+
+        & > .fi-sc-tabs-tab.fi-active {
+            @apply rounded-t-(--dq-radius) bg-(--dq-surface) p-4 shadow-(--dq-shadow) sm:p-6 dark:ring-1 dark:ring-white/10;
+        }
+    }
+
+    & > :last-child:has(.fi-sc-actions) {
+        @apply rounded-b-(--dq-radius) bg-(--dq-surface) px-4 pb-4 shadow-(--dq-shadow) sm:px-6 sm:pb-6 dark:ring-1 dark:ring-white/10;
+    }
+
+    & .fi-tabs-item:not(.fi-active) .fi-tabs-item-label,
+    & .fi-tabs-item:not(.fi-active) > .fi-icon {
+        @apply text-gray-600 dark:text-gray-400;
+    }
+
+    & .fi-tabs-item.fi-active {
+        @apply bg-(--dq-surface) shadow-(--dq-shadow) dark:bg-white/10;
+    }
+}
+
 /* The current tab sits on the sidebar's soft navy-gray pill, label and icon at the same weight as the other tabs. */
 .fi-tabs-item.fi-active {
     @apply bg-(--dq-accent-soft) dark:bg-white/10;
