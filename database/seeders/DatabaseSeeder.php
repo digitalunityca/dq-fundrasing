@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
             StoreSeeder::class,
             UserSeeder::class,
             SchoolSeeder::class,
+            CatalogueSeeder::class,
         ]);
     }
 }
