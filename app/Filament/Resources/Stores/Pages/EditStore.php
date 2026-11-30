@@ -25,7 +25,7 @@ class EditStore extends EditRecord
     }
 
     /**
-     * The chosen payment method comes from the store's links; keys are never sent back to the browser.
+     * The chosen payment method comes from the store's links (the first offered one when none is set yet); keys are never sent back to the browser.
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
@@ -35,9 +35,10 @@ class EditStore extends EditRecord
         /** @var Store $store */
         $store = $this->getRecord();
 
-        $data['payment_method'] = PaymentMethod::query()->offered()->get()
-            ->first(fn (PaymentMethod $method): bool => (bool) $store->paymentLink($method)?->is_enabled)
-            ?->gateway->value;
+        $methods = PaymentMethod::query()->offered()->get();
+
+        $data['payment_method'] = ($methods->first(fn (PaymentMethod $method): bool => (bool) $store->paymentLink($method)?->is_enabled)
+            ?? $methods->first())?->gateway->value;
 
         return $data;
     }
