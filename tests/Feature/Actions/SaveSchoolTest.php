@@ -21,6 +21,7 @@ it('creates a school in one of the manager\'s stores', function () {
     $school = SaveSchool::run($this->manager, [
         'store_id' => $this->store->id,
         'name' => 'École Laurier',
+        'contact_name' => 'Julie Directrice',
         'contact_email' => 'direction@example.com',
         'default_earned_percentage' => 15,
     ]);
@@ -44,13 +45,13 @@ it('refuses to edit a school of another store, or move one there', function (str
         : School::factory()->for($this->store)->create();
     $targetStore = $case === 'foreign school' ? $this->store : $this->otherStore;
 
-    SaveSchool::run($this->manager, ['store_id' => $targetStore->id, 'name' => 'Renamed', 'default_earned_percentage' => 10], $school);
+    SaveSchool::run($this->manager, ['store_id' => $targetStore->id, 'name' => 'Renamed', 'contact_name' => 'Julie Directrice', 'default_earned_percentage' => 10], $school);
 })->with(['foreign school', 'move away'])->throws(AuthorizationException::class);
 
 it('lets a Super Admin save a school in any store', function () {
     $admin = User::factory()->create()->assignRole(Role::SuperAdmin);
 
-    $school = SaveSchool::run($admin, ['store_id' => $this->otherStore->id, 'name' => 'École Laurier', 'default_earned_percentage' => 20]);
+    $school = SaveSchool::run($admin, ['store_id' => $this->otherStore->id, 'name' => 'École Laurier', 'contact_name' => 'Julie Directrice', 'default_earned_percentage' => 20]);
 
     expect($school->store->is($this->otherStore))->toBeTrue();
 });
@@ -58,5 +59,9 @@ it('lets a Super Admin save a school in any store', function () {
 it('refuses a school name already used in the store, even typed differently', function () {
     School::factory()->for($this->store)->create(['name' => 'École Laurier']);
 
-    SaveSchool::run($this->manager, ['store_id' => $this->store->id, 'name' => 'ECOLE LAURIER', 'default_earned_percentage' => 20]);
+    SaveSchool::run($this->manager, ['store_id' => $this->store->id, 'name' => 'ECOLE LAURIER', 'contact_name' => 'Julie Directrice', 'default_earned_percentage' => 20]);
+})->throws(ValidationException::class);
+
+it('requires a contact name', function () {
+    SaveSchool::run($this->manager, ['store_id' => $this->store->id, 'name' => 'École Laurier', 'default_earned_percentage' => 20]);
 })->throws(ValidationException::class);

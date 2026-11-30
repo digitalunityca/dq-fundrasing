@@ -77,6 +77,7 @@ class SchoolForm
             ->schema([
                 TextInput::make('contact_name')
                     ->label(__('Contact name'))
+                    ->required()
                     ->maxLength(255)
                     ->rule(new PersonName)
                     ->columnSpanFull(),
@@ -102,6 +103,7 @@ class SchoolForm
                     ->label(__('Logo'))
                     ->hiddenLabel()
                     ->collection('logo')
+                    ->required()
                     ->image()
                     ->imageEditor()
                     ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])

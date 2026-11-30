@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 beforeEach(function () {
+    Storage::fake('public');
     SyncRolesAndPermissions::run();
     $this->store = Store::factory()->create();
     $this->otherStore = Store::factory()->create();
@@ -69,6 +70,7 @@ it('creates a school with its contact, pre-selecting the manager\'s only store',
             'contact_email' => 'direction@example.com',
             'contact_phone' => '514-555-0199',
             'default_earned_percentage' => 18,
+            'logo' => [UploadedFile::fake()->image('logo.png', 400, 400)],
         ])
         ->call('create')
         ->assertHasNoFormErrors();
@@ -103,7 +105,7 @@ it('edits and soft deletes a school', function () {
     $this->actingAs($this->manager);
 
     Livewire::test(EditSchool::class, ['record' => $school->getRouteKey()])
-        ->fillForm(['contact_phone' => '450-555-0000'])
+        ->fillForm(['contact_phone' => '450-555-0000', 'logo' => [UploadedFile::fake()->image('logo.png', 400, 400)]])
         ->call('save')
         ->assertHasNoFormErrors()
         ->callAction(DeleteAction::class);
@@ -136,7 +138,7 @@ it('checks the contact fields and stores them cleaned up', function () {
         ->assertHasFormErrors(['contact_name', 'contact_phone', 'contact_email', 'default_earned_percentage']);
 
     Livewire::test(CreateSchool::class)
-        ->fillForm(['name' => '  École   Pierre-D’Iberville ', 'contact_name' => 'Josée  D’Amour', 'contact_phone' => '514-555-0199 poste 2', 'contact_email' => ' Direction@Example.com ', 'default_earned_percentage' => 12.5])
+        ->fillForm(['name' => '  École   Pierre-D’Iberville ', 'contact_name' => 'Josée  D’Amour', 'contact_phone' => '514-555-0199 poste 2', 'contact_email' => ' Direction@Example.com ', 'default_earned_percentage' => 12.5, 'logo' => [UploadedFile::fake()->image('logo.png', 400, 400)]])
         ->call('create')
         ->assertHasNoFormErrors();
 
@@ -147,7 +149,6 @@ it('checks the contact fields and stores them cleaned up', function () {
 });
 
 it('stores an uploaded logo with a thumbnail, replacing the previous one', function () {
-    Storage::fake('public');
     $school = School::factory()->for($this->store)->create();
     $this->actingAs($this->manager);
 
@@ -168,11 +169,19 @@ it('stores an uploaded logo with a thumbnail, replacing the previous one', funct
 });
 
 it('refuses a logo that is not an image', function () {
-    Storage::fake('public');
     $this->actingAs($this->manager);
 
     Livewire::test(CreateSchool::class)
         ->fillForm(['name' => 'École Laurier', 'default_earned_percentage' => 20, 'logo' => [UploadedFile::fake()->create('logo.pdf', 100, 'application/pdf')]])
         ->call('create')
         ->assertHasFormErrors(['logo']);
+});
+
+it('requires a contact name and a logo', function () {
+    $this->actingAs($this->manager);
+
+    Livewire::test(CreateSchool::class)
+        ->fillForm(['name' => 'École Laurier', 'default_earned_percentage' => 20])
+        ->call('create')
+        ->assertHasFormErrors(['contact_name' => 'required', 'logo' => 'required']);
 });

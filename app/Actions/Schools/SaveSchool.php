@@ -21,7 +21,7 @@ class SaveSchool
     use AsAction;
 
     /**
-     * @param  array{store_id: int|string, name: string, contact_name?: ?string, contact_email?: ?string, contact_phone?: ?string, default_earned_percentage: float|int|string}  $data
+     * @param  array{store_id: int|string, name: string, contact_name: string, contact_email?: ?string, contact_phone?: ?string, default_earned_percentage: float|int|string}  $data
      */
     public function handle(User $actor, array $data, ?School $school = null): School
     {
@@ -43,7 +43,7 @@ class SaveSchool
         Validator::make($data, [
             'store_id' => ['required', 'integer', 'exists:stores,id'],
             'name' => ['required', 'string', 'max:255', 'regex:/\pL/u', new UniqueSchoolName($data['store_id'] ?? null, $school)],
-            'contact_name' => ['nullable', 'string', 'max:255', new PersonName],
+            'contact_name' => ['required', 'string', 'max:255', new PersonName],
             'contact_email' => ['nullable', 'string', 'email', 'max:255'],
             'contact_phone' => ['nullable', 'string', 'max:30', new PhoneNumber],
             'default_earned_percentage' => ['required', 'numeric', 'between:0,100', 'decimal:0,2'],
