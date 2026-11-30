@@ -75,6 +75,10 @@ services:
 networks:
     sail:
         driver: bridge
+        # Explicit subnet: Docker's default address pools are full on busy dev machines.
+        ipam:
+            config:
+                - subnet: '${SAIL_SUBNET:-10.89.0.0/24}'
 volumes:
     sail-mysql:
         driver: local

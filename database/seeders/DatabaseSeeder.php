@@ -2,24 +2,21 @@
 
 namespace Database\Seeders;
 
+use App\Actions\SyncRolesAndPermissions;
+use App\Enums\Role;
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
+    /** Local development data only. Production data comes from deploy operations. */
     public function run(): void
     {
-        // User::factory(10)->create();
+        SyncRolesAndPermissions::run();
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        User::firstOrCreate(
+            ['email' => 'admin@example.com'],
+            ['name' => 'Super Admin', 'password' => 'password', 'locale' => 'en'],
+        )->assignRole(Role::SuperAdmin);
     }
 }

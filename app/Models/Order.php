@@ -1,0 +1,84 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\OrderStatus;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+#[Fillable([
+    'number', 'campaign_id', 'student_id', 'typed_student_code',
+    'buyer_first_name', 'buyer_last_name', 'buyer_email', 'buyer_phone',
+    'pickup_date', 'subtotal_cents', 'tax_cents', 'total_cents', 'locale', 'status',
+    'paid_at', 'picked_up_at', 'refunded_at', 'cancelled_at',
+])]
+#[Hidden(['buyer_email_hash'])]
+class Order extends Model
+{
+    use HasFactory, SoftDeletes;
+
+    protected static function booted(): void
+    {
+        static::saving(function (Order $order): void {
+            if ($order->isDirty('buyer_email')) {
+                $order->buyer_email_hash = static::hashEmail($order->buyer_email);
+            }
+        });
+    }
+
+    /** Normalized, keyed hash so staff can find an order by exact email on encrypted data. */
+    public static function hashEmail(string $email): string
+    {
+        return hash_hmac('sha256', mb_strtolower(trim($email)), config('app.key'));
+    }
+
+    public function scopeWhereBuyerEmail($query, string $email)
+    {
+        return $query->where('buyer_email_hash', static::hashEmail($email));
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'buyer_first_name' => 'encrypted',
+            'buyer_last_name' => 'encrypted',
+            'buyer_email' => 'encrypted',
+            'buyer_phone' => 'encrypted',
+            'pickup_date' => 'date',
+            'subtotal_cents' => 'integer',
+            'tax_cents' => 'integer',
+            'total_cents' => 'integer',
+            'status' => OrderStatus::class,
+            'paid_at' => 'datetime',
+            'picked_up_at' => 'datetime',
+            'refunded_at' => 'datetime',
+            'cancelled_at' => 'datetime',
+        ];
+    }
+
+    public function campaign(): BelongsTo
+    {
+        return $this->belongsTo(Campaign::class);
+    }
+
+    /** Null means "no reference": credited to the school only. */
+    public function student(): BelongsTo
+    {
+        return $this->belongsTo(Student::class);
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+}
