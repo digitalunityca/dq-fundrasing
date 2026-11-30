@@ -27,11 +27,17 @@ services:
 
     web:
         image: nginx:1.29-alpine
+        # HTTPS on APP_SSL_PORT; plain HTTP on APP_PORT redirects to it.
+        # Certificates come from mkcert (see README), in docker/nginx/certs.
         ports:
             - '${APP_PORT:-8090}:80'
+            - '${APP_SSL_PORT:-8443}:443'
+        environment:
+            APP_SSL_PORT: '${APP_SSL_PORT:-8443}'
         volumes:
             - .:/var/www/html:ro
-            - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+            - ./docker/nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+            - ./docker/nginx/certs:/etc/nginx/certs:ro
         depends_on: [app]
         networks: [app]
 

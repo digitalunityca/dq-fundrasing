@@ -1,0 +1,39 @@
+# Rendered by the nginx image at start-up (envsubst): only ${APP_SSL_PORT}
+# is replaced, nginx's own $variables are left alone.
+
+# Plain HTTP only redirects to HTTPS.
+server {
+    listen 80 default_server;
+    server_name _;
+
+    return 301 https://$host:${APP_SSL_PORT}$request_uri;
+}
+
+server {
+    listen 443 ssl default_server;
+    http2 on;
+    server_name _;
+
+    # Local mkcert certificate for dq-fundraising.localhost and *.dq-fundraising.localhost.
+    ssl_certificate /etc/nginx/certs/local.pem;
+    ssl_certificate_key /etc/nginx/certs/local-key.pem;
+
+    root /var/www/html/public;
+    index index.php;
+    client_max_body_size 25M;
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location ~ \.php$ {
+        fastcgi_pass app:9000;
+        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+        fastcgi_param HTTPS on;
+        include fastcgi_params;
+    }
+
+    location ~ /\.(?!well-known) {
+        deny all;
+    }
+}

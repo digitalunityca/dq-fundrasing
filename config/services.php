@@ -41,7 +41,8 @@ return [
     ],
 
     // Browser key for address autocomplete in the admin (Places API (New)).
-    // Restrict it by HTTP referrer to the admin domain.
+    // Restrict it by HTTP referrer to the admin domain
+    // (locally https://admin.dq-fundraising.localhost:8443/*).
     'google' => [
         'maps_browser_key' => env('GOOGLE_MAPS_BROWSER_KEY'),
     ],

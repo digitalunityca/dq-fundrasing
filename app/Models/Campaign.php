@@ -114,7 +114,7 @@ class Campaign extends Model
         return $this->exists && (! $this->isDraft() || $this->students()->withTrashed()->exists());
     }
 
-    /** "laurier.dq-fundraising.localhost:8090" */
+    /** "laurier.dq-fundraising.localhost:8443" */
     public function host(): string
     {
         $port = parse_url((string) config('app.url'), PHP_URL_PORT);
