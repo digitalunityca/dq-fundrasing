@@ -4,28 +4,33 @@
 @source '../../../../resources/views/filament/**/*';
 
 /*
- * DQ admin theme: a calm, neutral operations console.
- * Light canvas, white hairline-bordered surfaces, a compact sidebar that sits on the canvas,
- * small uppercase mono labels for structure, large tabular numbers, blue only for intent.
+ * DQ admin theme: soft, rounded operations console.
+ * Cool light-gray canvas, borderless white cards with large radii and soft shadows,
+ * navy for primary actions, a warm orange pill for the current page, muted uppercase labels.
  *
  * Rules are left unlayered on purpose so they win over Filament's `components` layer
  * without `!important`.
  */
 
 :root {
-    --dq-canvas: var(--color-gray-50);
-    --dq-panel: color-mix(in oklab, var(--color-gray-100) 55%, var(--color-gray-50));
+    --dq-canvas: #f4f5f7;
+    --dq-panel: var(--color-white);
     --dq-surface: var(--color-white);
-    --dq-hairline: color-mix(in oklab, var(--color-gray-950) 8%, transparent);
-    --dq-hairline-strong: color-mix(in oklab, var(--color-gray-950) 12%, transparent);
-    --dq-radius: 0.625rem;
+    --dq-accent: #f29f67;
+    --dq-accent-soft: #fdeee3;
+    --dq-accent-ink: #9a4a17;
+    --dq-hairline: color-mix(in oklab, #1e1e2c 7%, transparent);
+    --dq-hairline-strong: color-mix(in oklab, #1e1e2c 12%, transparent);
+    --dq-radius: 1rem;
     --dq-radius-control: 0.5rem;
-    --dq-shadow: 0 1px 2px 0 color-mix(in oklab, var(--color-gray-950) 5%, transparent);
+    --dq-shadow: 0 1px 2px 0 rgb(30 30 44 / 0.04), 0 4px 16px -4px rgb(30 30 44 / 0.06);
 }
 
 .dark {
     --dq-canvas: var(--color-gray-950);
-    --dq-panel: color-mix(in oklab, var(--color-gray-900) 60%, var(--color-gray-950));
+    --dq-panel: var(--color-gray-900);
+    --dq-accent-soft: color-mix(in oklab, #f29f67 18%, transparent);
+    --dq-accent-ink: #f8c39f;
     --dq-surface: var(--color-gray-900);
     --dq-hairline: color-mix(in oklab, var(--color-white) 8%, transparent);
     --dq-hairline-strong: color-mix(in oklab, var(--color-white) 12%, transparent);
@@ -36,11 +41,10 @@
 
 .fi-body {
     @apply bg-(--dq-canvas) text-[0.875rem] text-gray-950 dark:text-white;
-    font-feature-settings: 'cv11', 'ss01';
 }
 
 .fi-body ::selection {
-    @apply bg-primary-100 text-primary-950 dark:bg-primary-500/30 dark:text-white;
+    @apply bg-(--dq-accent-soft) text-(--dq-accent-ink);
 }
 
 .fi-body * {
@@ -68,7 +72,7 @@
 }
 
 .dq-brand-mark {
-    @apply grid aspect-square h-full max-h-8 shrink-0 place-items-center rounded-md bg-gray-950 font-mono text-[0.6875rem] font-semibold tracking-wide text-white dark:bg-white dark:text-gray-950;
+    @apply grid aspect-square h-full max-h-8 shrink-0 place-items-center rounded-lg bg-primary-600 text-[0.6875rem] font-bold tracking-wide text-(--dq-accent) dark:bg-white dark:text-gray-950;
 }
 
 .dq-brand-text {
@@ -76,11 +80,11 @@
 }
 
 .dq-brand-name {
-    @apply truncate text-sm font-semibold tracking-tight text-gray-950 dark:text-white;
+    @apply truncate text-[0.9375rem] font-bold tracking-tight text-gray-950 dark:text-white;
 }
 
 .dq-brand-context {
-    @apply truncate font-mono text-[0.625rem] font-medium tracking-[0.08em] text-gray-500 uppercase dark:text-gray-400;
+    @apply truncate text-[0.625rem] font-semibold tracking-[0.06em] text-gray-500 uppercase dark:text-gray-400;
 }
 
 .fi-logo {
@@ -90,7 +94,7 @@
 /* ----- Sidebar ----- */
 
 .fi-sidebar {
-    @apply lg:border-e lg:border-(--dq-hairline);
+    @apply lg:border-e-0;
 }
 
 .fi-sidebar.fi-sidebar-open {
@@ -157,19 +161,19 @@
 }
 
 .fi-sidebar-group-label {
-    @apply text-xs leading-4 font-medium text-gray-500 dark:text-gray-400;
+    @apply text-[0.6875rem] leading-4 font-semibold tracking-[0.05em] text-gray-900 uppercase dark:text-gray-300;
 }
 
 .fi-sidebar-item-btn {
-    @apply gap-x-2.5 rounded-md px-2 py-1.5;
+    @apply gap-x-3 rounded-lg px-2 py-2;
 
     & > .fi-icon {
-        @apply size-4 text-gray-500 dark:text-gray-400;
+        @apply size-[1.125rem] text-gray-600 dark:text-gray-400;
     }
 }
 
 .fi-sidebar-item-label {
-    @apply text-[0.8125rem] leading-5 font-medium text-gray-700 dark:text-gray-300;
+    @apply text-[0.8125rem] leading-5 font-medium text-gray-800 dark:text-gray-300;
 }
 
 .fi-sidebar-item.fi-sidebar-item-has-url > .fi-sidebar-item-btn {
@@ -177,14 +181,14 @@
 }
 
 .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
-    @apply bg-(--dq-surface) shadow-(--dq-shadow) ring-1 ring-(--dq-hairline) hover:bg-(--dq-surface) dark:bg-white/[0.07];
+    @apply bg-(--dq-accent-soft) hover:bg-(--dq-accent-soft);
 
     & > .fi-icon {
-        @apply text-primary-600 dark:text-primary-400;
+        @apply text-gray-950 dark:text-(--dq-accent-ink);
     }
 
     & > .fi-sidebar-item-label {
-        @apply text-gray-950 dark:text-white;
+        @apply font-semibold text-gray-950 dark:text-white;
     }
 }
 
@@ -203,7 +207,7 @@
 /* ----- Global search ----- */
 
 .fi-sidebar .fi-global-search .fi-input-wrp {
-    @apply bg-(--dq-surface) dark:bg-white/5;
+    @apply bg-(--dq-surface) shadow-none ring-(--dq-hairline) dark:bg-white/5;
 }
 
 .fi-global-search-results-ctn {
@@ -211,6 +215,12 @@
 }
 
 /* ----- Page header ----- */
+
+/* Forms read better in a narrower working zone than full-width tables. */
+.fi-page.fi-resource-create-record-page,
+.fi-page.fi-resource-edit-record-page {
+    @apply max-w-6xl;
+}
 
 .fi-main {
     @apply px-4 md:px-8 lg:px-10;
@@ -221,7 +231,7 @@
 }
 
 .fi-header-heading {
-    @apply text-xl font-semibold tracking-[-0.015em] sm:text-2xl;
+    @apply text-xl font-bold tracking-[-0.02em] sm:text-[1.625rem];
 }
 
 .fi-header-subheading {
@@ -229,7 +239,7 @@
 }
 
 .fi-breadcrumbs {
-    @apply font-mono text-[0.6875rem] tracking-[0.06em] uppercase;
+    @apply text-xs font-medium text-gray-500;
 }
 
 /* ----- Surfaces: sections, tables, widgets, modals ----- */
@@ -242,24 +252,21 @@
 .fi-fo-repeater-item,
 .fi-fo-builder-item,
 .fi-sc-tabs.fi-contained {
-    @apply rounded-(--dq-radius) bg-(--dq-surface) shadow-(--dq-shadow) ring-(--dq-hairline);
+    @apply rounded-(--dq-radius) bg-(--dq-surface) shadow-(--dq-shadow) ring-0 dark:ring-1 dark:ring-white/10;
 }
 
-.fi-section:not(.fi-section-not-contained):not(.fi-aside).fi-section-has-header {
-    @apply bg-(--dq-panel) p-1.5 shadow-none;
-
+.fi-section:not(.fi-section-not-contained):not(.fi-aside) {
     & > .fi-section-header {
-        @apply px-3.5 py-2.5;
+        @apply px-6 pt-5 pb-1;
     }
 
-    & > .fi-section-content-ctn,
-    &:not(.fi-collapsed) > .fi-section-content-ctn {
-        @apply overflow-hidden rounded-lg border-0 bg-(--dq-surface) shadow-(--dq-shadow) ring-1 ring-(--dq-hairline);
+    &.fi-section-has-header:not(.fi-collapsed) > .fi-section-content-ctn {
+        @apply border-t-0;
     }
 }
 
 .fi-section:not(.fi-section-not-contained):not(.fi-divided) > .fi-section-content-ctn > .fi-section-content {
-    @apply p-5;
+    @apply px-6 pt-4 pb-6;
 }
 
 .fi-section:not(.fi-section-not-contained) > .fi-section-content-ctn > .fi-section-footer {
@@ -267,7 +274,7 @@
 }
 
 .fi-section-header-heading {
-    @apply text-[0.9375rem] font-medium tracking-tight;
+    @apply text-base font-bold tracking-tight;
 }
 
 .fi-section-header-description {
@@ -290,12 +297,12 @@
 }
 
 .fi-ta-table > thead > tr {
-    @apply bg-gray-50/80 dark:bg-white/[0.02];
+    @apply bg-transparent;
 }
 
 .fi-ta-header-cell,
 .fi-ta-header-cell .fi-ta-header-cell-sort-btn {
-    @apply font-mono text-[0.6875rem] font-medium tracking-[0.08em] text-gray-500 uppercase dark:text-gray-400;
+    @apply text-[0.6875rem] font-semibold tracking-[0.05em] text-gray-500 uppercase dark:text-gray-400;
 }
 
 .fi-ta-header-cell {
@@ -336,11 +343,11 @@
     }
 
     & .fi-wi-stats-overview-stat-label {
-        @apply font-mono text-[0.6875rem] font-medium tracking-[0.08em] text-gray-500 uppercase;
+        @apply text-[0.8125rem] font-medium text-gray-500;
     }
 
     & .fi-wi-stats-overview-stat-value {
-        @apply text-[2rem] leading-none font-semibold tracking-[-0.025em];
+        @apply text-[2rem] leading-none font-bold tracking-[-0.025em];
     }
 
     & .fi-wi-stats-overview-stat-chart {
@@ -383,7 +390,7 @@
 }
 
 .fi-badge {
-    @apply rounded-md;
+    @apply rounded-md px-2 font-semibold ring-0;
 }
 
 .fi-tabs:not(.fi-contained) {
@@ -397,7 +404,7 @@
 }
 
 .fi-simple-main {
-    @apply rounded-xl bg-(--dq-surface) shadow-(--dq-shadow) ring-(--dq-hairline) sm:rounded-xl sm:px-10;
+    @apply rounded-2xl bg-(--dq-surface) shadow-(--dq-shadow) ring-0 sm:rounded-2xl sm:px-10;
 }
 
 .fi-simple-header .fi-logo {
@@ -405,5 +412,5 @@
 }
 
 .fi-simple-header-heading {
-    @apply text-xl font-semibold tracking-[-0.015em];
+    @apply text-xl font-bold tracking-[-0.02em];
 }

@@ -41,10 +41,25 @@ class AdminPanelProvider extends PanelProvider
             ->passwordReset()
             ->profile(EditProfile::class)
             ->colors([
-                'primary' => Color::Blue,
-                'gray' => Color::Zinc,
+                'primary' => [
+                    50 => 'oklch(0.97 0.004 285)',
+                    100 => 'oklch(0.94 0.007 285)',
+                    200 => 'oklch(0.88 0.012 285)',
+                    300 => 'oklch(0.78 0.018 285)',
+                    400 => 'oklch(0.62 0.024 285)',
+                    500 => 'oklch(0.34 0.026 285)',
+                    600 => 'oklch(0.235 0.022 285)',
+                    700 => 'oklch(0.2 0.02 285)',
+                    800 => 'oklch(0.17 0.018 285)',
+                    900 => 'oklch(0.14 0.015 285)',
+                    950 => 'oklch(0.1 0.012 285)',
+                ],
+                'gray' => Color::Slate,
+                'info' => Color::hex('#3B8FF3'),
+                'success' => Color::hex('#34B1AA'),
+                'warning' => Color::hex('#E0B50F'),
             ])
-            ->font('Inter')
+            ->font('Plus Jakarta Sans')
             ->monoFont('JetBrains Mono')
             ->topbar(false)
             ->sidebarCollapsibleOnDesktop()
