@@ -71,7 +71,7 @@
                         @foreach ($section['offers'] as $offer)
                             @php
                                 $design = $offer->design;
-                                $image = $design->getFirstMediaUrl('image', 'card') ?: $section['category']->getFirstMediaUrl('image', 'card');
+                                $image = $design->getFirstMediaUrl('image', 'card');
                                 $sizes = $offer->sizes->sortBy('position')->values();
                                 $prices = $sizes->mapWithKeys(fn ($size) => [$size->id => $size->price_cents]);
                                 $inCart = $lines->where('campaignDesign.id', $offer->id)->sum('quantity');
@@ -87,7 +87,11 @@
                                     @if ($image)
                                         <img src="{{ $image }}" alt="" loading="lazy" class="size-full object-cover">
                                     @else
-                                        <div class="flex size-full items-center justify-center text-4xl font-bold text-navy/15">DQ</div>
+                                        {{-- No picture yet: a neutral placeholder, not another design's photo --}}
+                                        <div class="flex size-full flex-col items-center justify-center gap-3 bg-gradient-to-br from-surface to-orange/15 p-6 text-center">
+                                            <svg class="size-12 text-orange-deep/60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8"/><path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1"/><path d="M2 21h20"/><path d="M7 8v3"/><path d="M12 8v3"/><path d="M17 8v3"/><path d="M7 4h.01"/><path d="M12 4h.01"/><path d="M17 4h.01"/></svg>
+                                            <span class="text-sm font-semibold text-navy/70">{{ $design->localized('name') }}</span>
+                                        </div>
                                     @endif
                                     @if ($inCart > 0)
                                         <span class="absolute left-3 top-3 rounded-full bg-navy px-2.5 py-1 text-xs font-semibold text-white">{{ trans_choice(':count in cart|:count in cart', $inCart, ['count' => $inCart]) }}</span>
