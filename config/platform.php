@@ -14,6 +14,12 @@ return [
 
     'locales' => ['fr', 'en'],
 
+    /*
+    | Pre-filled earned percentage for a new school (still editable per
+    | school and per campaign). Waiting on the owner's answer.
+    */
+    'default_school_earned_percentage' => (float) env('PLATFORM_DEFAULT_SCHOOL_EARNED_PERCENTAGE', 20),
+
     'referral' => [
         'cookie' => 'dq_referral',
         'code_length' => 6,
