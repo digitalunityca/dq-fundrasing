@@ -18,7 +18,7 @@ trait HasProductImages
 
     public function registerMediaConversions(?Media $media = null): void
     {
-        $this->addMediaConversion('thumb')->fit(Fit::Crop, 200, 200)->format('webp');
-        $this->addMediaConversion('card')->fit(Fit::Crop, 600, 600)->format('webp');
+        $this->addMediaConversion('thumb')->fit(Fit::Crop, 200, 200)->format('webp')->nonQueued();
+        $this->addMediaConversion('card')->fit(Fit::Crop, 600, 600)->format('webp')->nonQueued();
     }
 }
