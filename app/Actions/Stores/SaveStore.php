@@ -5,6 +5,7 @@ namespace App\Actions\Stores;
 use App\Enums\Locale;
 use App\Enums\Permission;
 use App\Enums\Province;
+use App\Models\PaymentMethod;
 use App\Models\Store;
 use App\Models\User;
 use App\Rules\PhoneNumber;
@@ -13,28 +14,33 @@ use App\Rules\UniqueStoreName;
 use App\Support\Text;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * Creates or updates a store. Only a Super Admin sets the Stripe keys;
- * a blank key keeps the one already saved.
+ * Creates or updates a store and, for a Super Admin, the payment methods
+ * it accepts. Payment methods come keyed by gateway:
+ * ['stripe' => ['is_enabled' => true, 'secret_key' => …, 'webhook_secret' => …]].
+ * A blank credential keeps the one already saved.
  */
 class SaveStore
 {
     use AsAction;
 
-    /** Text fields written in both languages, French required. */
+    /** @var list<string> */
     public const array LOCALIZED_FIELDS = ['opening_hours', 'pickup_instructions'];
 
     /**
      * @param  array{
      *     name: string, address: string, city: string, province: Province|string, postal_code: string,
-     *     map_url?: ?string, contact_email: string, phone: string,
-     *     opening_hours_fr: string, opening_hours_en?: ?string,
+     *     contact_email: string, phone: string,
+     *     opening_hours_fr: string, opening_hours_en: string,
      *     pickup_instructions_fr?: ?string, pickup_instructions_en?: ?string,
-     *     stripe_secret_key?: ?string, stripe_webhook_secret?: ?string,
+     *     payment_methods?: array<string, array<string, mixed>>,
      * }  $data
      */
     public function handle(User $actor, array $data, ?Store $store = null): Store
@@ -45,13 +51,12 @@ class SaveStore
             throw new AuthorizationException(__('You are not allowed to manage this store.'));
         }
 
-        $settingCredentials = filled($data['stripe_secret_key'] ?? null) || filled($data['stripe_webhook_secret'] ?? null);
-
-        if ($settingCredentials && ! $actor->isSuperAdmin()) {
-            throw new AuthorizationException(__('Only a Super Admin can change the Stripe keys.'));
+        if (array_key_exists('payment_methods', $data) && ! $actor->isSuperAdmin()) {
+            throw new AuthorizationException(__('Only a Super Admin can change the payment methods.'));
         }
 
         $data = $this->clean($data);
+        $methods = PaymentMethod::query()->offered()->get()->keyBy(fn (PaymentMethod $method): string => $method->gateway->value);
 
         Validator::make($data, [
             'name' => ['required', 'string', 'max:255', 'regex:/\pL/u', new UniqueStoreName($store)],
@@ -59,32 +64,109 @@ class SaveStore
             'city' => ['required', 'string', 'max:255', 'regex:/\pL/u'],
             'province' => ['required', Rule::enum(Province::class)],
             'postal_code' => ['required', 'string', new PostalCode],
-            'map_url' => ['nullable', 'string', 'max:255', 'url:https'],
             'contact_email' => ['required', 'string', 'email', 'max:255'],
             'phone' => ['required', 'string', 'max:30', new PhoneNumber],
             'opening_hours_fr' => ['required', 'string', 'max:1000'],
-            'opening_hours_en' => ['nullable', 'string', 'max:1000'],
-            'pickup_instructions_fr' => ['nullable', 'string', 'max:1000'],
-            'pickup_instructions_en' => ['nullable', 'string', 'max:1000'],
-            'stripe_secret_key' => ['nullable', 'string', 'max:255', 'regex:/^(sk|rk)_(test|live)_[A-Za-z0-9]{10,}$/'],
-            'stripe_webhook_secret' => ['nullable', 'string', 'max:255', 'regex:/^whsec_[A-Za-z0-9]{10,}$/'],
+            'opening_hours_en' => ['required', 'string', 'max:1000'],
+            'pickup_instructions_fr' => ['nullable', 'required_with:pickup_instructions_en', 'string', 'max:1000'],
+            'pickup_instructions_en' => ['nullable', 'required_with:pickup_instructions_fr', 'string', 'max:1000'],
+            ...$this->paymentRules($methods),
         ], [
             'name.regex' => __('The store name must contain letters.'),
             'city.regex' => __('The city must contain letters.'),
-            'stripe_secret_key.regex' => __('A Stripe secret key starts with sk_test_, sk_live_, rk_test_ or rk_live_.'),
-            'stripe_webhook_secret.regex' => __('A Stripe webhook secret starts with whsec_.'),
+            ...$this->paymentMessages($methods),
         ])->validate();
 
-        if ($settingCredentials) {
-            $store->payment_credentials = array_filter([
-                'secret_key' => $data['stripe_secret_key'] ?? null,
-                'webhook_secret' => $data['stripe_webhook_secret'] ?? null,
-            ]) + ($store->payment_credentials ?? []);
+        return DB::transaction(function () use ($store, $data, $methods): Store {
+            $store->fill(Arr::except($data, ['payment_methods']));
+            $store->map_url = $store->mapSearchUrl();
+            $store->save();
+
+            if (array_key_exists('payment_methods', $data)) {
+                $this->savePaymentMethods($store, $methods, $data['payment_methods']);
+            }
+
+            return $store;
+        });
+    }
+
+    /**
+     * @param  Collection<string, PaymentMethod>  $methods
+     * @param  array<string, array<string, mixed>>  $input
+     */
+    private function savePaymentMethods(Store $store, $methods, array $input): void
+    {
+        $store->load('paymentMethods');
+        $errors = [];
+
+        foreach ($methods as $gateway => $method) {
+            if (! array_key_exists($gateway, $input)) {
+                continue;
+            }
+
+            $saved = $store->paymentLink($method)?->credentials ?? [];
+            $typed = Arr::only(array_filter($input[$gateway], 'filled'), array_keys($method->gateway->credentialFields()));
+            $credentials = $typed + $saved;
+            $isEnabled = (bool) ($input[$gateway]['is_enabled'] ?? false);
+
+            if ($isEnabled) {
+                foreach ($method->gateway->credentialFields() as $key => $field) {
+                    if (blank($credentials[$key] ?? null)) {
+                        $errors["payment_methods.{$gateway}.{$key}"] = __('Enter this key to turn on :method.', ['method' => $method->name]);
+                    }
+                }
+            }
+
+            if ($errors !== []) {
+                continue;
+            }
+
+            $store->paymentMethods()->syncWithoutDetaching([
+                $method->id => ['is_enabled' => $isEnabled, 'credentials' => $credentials === [] ? null : $credentials],
+            ]);
         }
 
-        $store->fill(Arr::except($data, ['stripe_secret_key', 'stripe_webhook_secret', 'payment_credentials', 'payment_connector']))->save();
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
 
-        return $store;
+        $store->unsetRelation('paymentMethods');
+    }
+
+    /**
+     * @param  Collection<string, PaymentMethod>  $methods
+     * @return array<string, list<string>>
+     */
+    private function paymentRules($methods): array
+    {
+        $rules = [];
+
+        foreach ($methods as $gateway => $method) {
+            $rules["payment_methods.{$gateway}.is_enabled"] = ['nullable', 'boolean'];
+
+            foreach ($method->gateway->credentialFields() as $key => $field) {
+                $rules["payment_methods.{$gateway}.{$key}"] = ['nullable', 'string', 'max:255', 'regex:'.$field['pattern']];
+            }
+        }
+
+        return $rules;
+    }
+
+    /**
+     * @param  Collection<string, PaymentMethod>  $methods
+     * @return array<string, string>
+     */
+    private function paymentMessages($methods): array
+    {
+        $messages = [];
+
+        foreach ($methods as $gateway => $method) {
+            foreach ($method->gateway->credentialFields() as $key => $field) {
+                $messages["payment_methods.{$gateway}.{$key}.regex"] = $field['message'];
+            }
+        }
+
+        return $messages;
     }
 
     /**
@@ -99,18 +181,20 @@ class SaveStore
             }
         }
 
-        foreach (['map_url', 'stripe_secret_key', 'stripe_webhook_secret'] as $field) {
-            if (array_key_exists($field, $data)) {
-                $data[$field] = filled($data[$field]) ? trim($data[$field]) : null;
-            }
-        }
-
         foreach (self::LOCALIZED_FIELDS as $field) {
             foreach (Locale::cases() as $locale) {
                 $key = "{$field}_{$locale->value}";
 
                 if (array_key_exists($key, $data)) {
                     $data[$key] = filled($data[$key]) ? trim($data[$key]) : null;
+                }
+            }
+        }
+
+        foreach ($data['payment_methods'] ?? [] as $gateway => $values) {
+            foreach ((array) $values as $key => $value) {
+                if (is_string($value)) {
+                    $data['payment_methods'][$gateway][$key] = filled($value) ? trim($value) : null;
                 }
             }
         }

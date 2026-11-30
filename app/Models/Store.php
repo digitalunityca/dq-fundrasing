@@ -6,7 +6,6 @@ use App\Enums\Province;
 use App\Models\Concerns\HasLocalizedAttributes;
 use App\Support\Text;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,17 +13,17 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 
 /**
- * A DQ store. Its Stripe keys live encrypted in `payment_credentials`
- * as {secret_key, webhook_secret}; only a Super Admin ever sets them.
+ * A DQ store. The payment methods it accepts, with their encrypted
+ * credentials, hang off the payment_method_store pivot; only a Super
+ * Admin ever sets them.
  */
 #[Fillable([
     'name', 'address', 'city', 'province', 'postal_code', 'map_url', 'contact_email', 'phone',
     'opening_hours_fr', 'opening_hours_en', 'pickup_instructions_fr', 'pickup_instructions_en',
-    'payment_connector', 'payment_credentials',
 ])]
-#[Hidden(['payment_credentials'])]
 class Store extends Model
 {
     use HasFactory, HasLocalizedAttributes, SoftDeletes;
@@ -33,7 +32,6 @@ class Store extends Model
     {
         return [
             'province' => Province::class,
-            'payment_credentials' => 'encrypted:array',
         ];
     }
 
@@ -67,18 +65,42 @@ class Store extends Model
         return Attribute::set(fn (?string $value): ?string => Text::email($value));
     }
 
-    public function hasStripeCredentials(): bool
+    /** The store link to a payment method, or null when the store never set it up. */
+    public function paymentLink(PaymentMethod $method): ?StorePaymentMethod
     {
-        return filled($this->payment_credentials['secret_key'] ?? null)
-            && filled($this->payment_credentials['webhook_secret'] ?? null);
+        /** @var PaymentMethod|null $linked */
+        $linked = $this->paymentMethods->firstWhere('id', $method->id);
+
+        return $linked?->pivot;
     }
 
-    /** The last four characters of a saved credential, to recognize it without showing it. */
-    public function credentialHint(string $key): ?string
+    /** Payment methods turned on for this store with every credential filled in. */
+    public function readyPaymentMethods(): Collection
     {
-        $value = $this->payment_credentials[$key] ?? null;
+        return $this->paymentMethods
+            ->filter(fn (PaymentMethod $method): bool => $method->is_active
+                && $method->pivot->is_enabled
+                && $method->pivot->hasCompleteCredentials($method))
+            ->values();
+    }
 
-        return filled($value) ? '…'.substr($value, -4) : null;
+    public function acceptsOnlinePayment(): bool
+    {
+        return $this->readyPaymentMethods()->isNotEmpty();
+    }
+
+    /** "https://www.google.com/maps/search/?api=1&query=DQ Laval, 1600 boul. …" */
+    public function mapSearchUrl(): string
+    {
+        return 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($this->name.', '.$this->full_address);
+    }
+
+    public function paymentMethods(): BelongsToMany
+    {
+        return $this->belongsToMany(PaymentMethod::class)
+            ->using(StorePaymentMethod::class)
+            ->withPivot(['id', 'is_enabled', 'credentials'])
+            ->withTimestamps();
     }
 
     public function users(): BelongsToMany

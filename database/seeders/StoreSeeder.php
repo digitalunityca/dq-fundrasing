@@ -23,7 +23,8 @@ class StoreSeeder extends Seeder
         ];
 
         foreach ($stores as $store) {
-            Store::updateOrCreate(['name' => $store['name']], $store + $hours + ['province' => 'QC']);
+            $model = Store::updateOrCreate(['name' => $store['name']], $store + $hours + ['province' => 'QC']);
+            $model->update(['map_url' => $model->mapSearchUrl()]);
         }
     }
 }

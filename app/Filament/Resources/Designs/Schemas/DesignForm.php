@@ -3,7 +3,7 @@
 namespace App\Filament\Resources\Designs\Schemas;
 
 use App\Enums\Locale;
-use App\Filament\Schemas\Components\LocaleTabs;
+use App\Filament\Schemas\Components\LocaleFields;
 use App\Filament\Schemas\Components\ProductImageUpload;
 use App\Models\Category;
 use App\Models\Design;
@@ -38,7 +38,7 @@ class DesignForm
                                     ->required()
                                     ->native(false)
                                     ->live(),
-                                LocaleTabs::make(fn (Locale $locale): array => [
+                                LocaleFields::make(fn (Locale $locale): array => [
                                     TextInput::make("name_{$locale->value}")
                                         ->label(__('Name'))
                                         ->placeholder($locale === Locale::French ? 'Arc-en-ciel' : 'Rainbow')

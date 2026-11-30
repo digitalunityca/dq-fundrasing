@@ -3,7 +3,7 @@
 namespace App\Filament\Resources\Flavours\Schemas;
 
 use App\Enums\Locale;
-use App\Filament\Schemas\Components\LocaleTabs;
+use App\Filament\Schemas\Components\LocaleFields;
 use App\Filament\Schemas\Components\ProductImageUpload;
 use App\Models\Flavour;
 use App\Rules\UniqueCatalogueName;
@@ -25,7 +25,7 @@ class FlavourForm
                         Section::make(__('Flavour'))
                             ->description(__('Shared library: each category picks its flavours from this list.'))
                             ->schema([
-                                LocaleTabs::make(fn (Locale $locale): array => [
+                                LocaleFields::make(fn (Locale $locale): array => [
                                     TextInput::make("name_{$locale->value}")
                                         ->label(__('Name'))
                                         ->placeholder($locale === Locale::French ? 'Brownie au chocolat' : 'Chocolate Brownie')

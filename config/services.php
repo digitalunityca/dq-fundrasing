@@ -40,4 +40,10 @@ return [
         'secret_key' => env('TURNSTILE_SECRET_KEY'),
     ],
 
+    // Browser key for address autocomplete in the admin (Places API (New)).
+    // Restrict it by HTTP referrer to the admin domain.
+    'google' => [
+        'maps_browser_key' => env('GOOGLE_MAPS_BROWSER_KEY'),
+    ],
+
 ];

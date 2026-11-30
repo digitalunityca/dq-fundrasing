@@ -3,7 +3,7 @@
 namespace App\Filament\Resources\Campaigns\Schemas;
 
 use App\Enums\Locale;
-use App\Filament\Schemas\Components\LocaleTabs;
+use App\Filament\Schemas\Components\LocaleFields;
 use App\Models\Campaign;
 use App\Models\CampaignDesign;
 use App\Models\Category;
@@ -52,7 +52,7 @@ class CampaignForm
                         Section::make(__('Message'))
                             ->description(__('Shown on the campaign page, in the buyer\'s language. Optional.'))
                             ->schema([
-                                LocaleTabs::make(fn (Locale $locale): array => [
+                                LocaleFields::make(fn (Locale $locale): array => [
                                     Textarea::make("message_{$locale->value}")
                                         ->hiddenLabel()
                                         ->label(__('Message'))

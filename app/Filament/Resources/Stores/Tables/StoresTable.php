@@ -41,13 +41,13 @@ class StoresTable
                     ->counts('schools')
                     ->alignEnd()
                     ->sortable(),
-                IconColumn::make('stripe_ready')
-                    ->label(__('Stripe'))
-                    ->state(fn (Store $record): bool => $record->hasStripeCredentials())
+                IconColumn::make('online_payment')
+                    ->label(__('Online payment'))
+                    ->state(fn (Store $record): bool => $record->acceptsOnlinePayment())
                     ->boolean()
-                    ->alignCenter()
-                    ->visible(fn (): bool => self::actor()->isSuperAdmin()),
+                    ->alignCenter(),
             ])
+            ->modifyQueryUsing(fn ($query) => $query->with('paymentMethods'))
             ->defaultSort('name')
             ->filters([
                 TrashedFilter::make()

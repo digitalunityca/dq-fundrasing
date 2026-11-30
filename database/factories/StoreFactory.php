@@ -2,7 +2,9 @@
 
 namespace Database\Factories;
 
+use App\Enums\PaymentGateway;
 use App\Enums\Province;
+use App\Models\PaymentMethod;
 use App\Models\Store;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -24,11 +26,16 @@ class StoreFactory extends Factory
         ];
     }
 
-    public function withStripe(): static
+    public function withStripe(bool $enabled = true): static
     {
-        return $this->state(['payment_credentials' => [
-            'secret_key' => 'sk_test_'.str_repeat('a', 20).'1234',
-            'webhook_secret' => 'whsec_'.str_repeat('b', 20).'5678',
-        ]]);
+        return $this->afterCreating(function (Store $store) use ($enabled): void {
+            $store->paymentMethods()->attach(PaymentMethod::query()->where('gateway', PaymentGateway::Stripe)->value('id'), [
+                'is_enabled' => $enabled,
+                'credentials' => [
+                    'secret_key' => 'sk_test_'.str_repeat('a', 20).'1234',
+                    'webhook_secret' => 'whsec_'.str_repeat('b', 20).'5678',
+                ],
+            ]);
+        });
     }
 }

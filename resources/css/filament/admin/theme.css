@@ -433,3 +433,32 @@
 .fi-simple-header-heading {
     @apply text-xl font-bold tracking-[-0.02em];
 }
+
+/* ----- FR/EN content switch (LocaleFields) ----- */
+
+.dq-locale-switch {
+    @apply inline-flex items-center gap-0.5 rounded-(--dq-radius-control) bg-(--dq-surface) p-0.5 shadow-(--dq-shadow) ring-1 ring-(--dq-hairline-strong);
+}
+
+.dq-locale-switch > button {
+    @apply inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[0.8125rem] font-medium text-gray-500 transition-colors hover:text-gray-900;
+}
+
+.dq-locale-switch > button.dq-locale-switch-active {
+    @apply bg-(--dq-accent-soft) text-gray-950;
+}
+
+.dq-locale-switch-code {
+    @apply font-mono text-[0.6875rem] font-semibold tracking-wide opacity-70;
+}
+
+.dq-locale-fields .fi-fo-field-wrp-hint {
+    @apply font-mono text-[0.6875rem] font-semibold tracking-wide text-gray-400;
+}
+
+/* ----- Google address search (store form) ----- */
+
+.dq-address-search gmp-place-autocomplete {
+    @apply block w-full rounded-(--dq-radius-control) shadow-(--dq-shadow);
+    color-scheme: light;
+}

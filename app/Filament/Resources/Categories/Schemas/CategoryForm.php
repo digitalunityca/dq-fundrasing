@@ -3,7 +3,7 @@
 namespace App\Filament\Resources\Categories\Schemas;
 
 use App\Enums\Locale;
-use App\Filament\Schemas\Components\LocaleTabs;
+use App\Filament\Schemas\Components\LocaleFields;
 use App\Filament\Schemas\Components\ProductImageUpload;
 use App\Models\Category;
 use App\Models\Flavour;
@@ -34,7 +34,7 @@ class CategoryForm
                         Section::make(__('Category'))
                             ->description(__('Shown on campaign pages in the buyer\'s language.'))
                             ->schema([
-                                LocaleTabs::make(fn (Locale $locale): array => [
+                                LocaleFields::make(fn (Locale $locale): array => [
                                     TextInput::make("name_{$locale->value}")
                                         ->label(__('Name'))
                                         ->placeholder($locale === Locale::French ? 'Gâteaux Blizzard' : 'Blizzard Cakes')
