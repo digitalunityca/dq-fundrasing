@@ -426,20 +426,13 @@
     @apply rounded-(--dq-radius) bg-(--dq-surface) ring-(--dq-hairline);
 }
 
-/* The current tab looks like the current sidebar item: soft navy-gray pill, bold navy label and icon. */
+/* The current tab sits on the sidebar's soft navy-gray pill, label and icon at the same weight as the other tabs. */
 .fi-tabs-item.fi-active {
     @apply bg-(--dq-accent-soft) dark:bg-white/10;
 
-    & .fi-tabs-item-label {
-        @apply font-semibold text-gray-950 dark:text-white;
-    }
-
+    & .fi-tabs-item-label,
     & > .fi-icon {
-        @apply text-gray-950 dark:text-white;
-
-        & path {
-            stroke-width: 2.25;
-        }
+        @apply text-gray-800 dark:text-white;
     }
 }
 
