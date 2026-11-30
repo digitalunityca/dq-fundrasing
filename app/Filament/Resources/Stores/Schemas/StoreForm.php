@@ -8,7 +8,7 @@ use App\Filament\Schemas\Components\LocaleFields;
 use App\Models\PaymentMethod;
 use App\Models\Store;
 use App\Models\User;
-use App\Rules\PhoneNumber;
+use App\Rules\NorthAmericanPhoneNumber;
 use App\Rules\PostalCode;
 use App\Rules\UniqueStoreName;
 use App\Support\Text;
@@ -64,10 +64,10 @@ class StoreForm
                 TextInput::make('phone')
                     ->label(__('Phone'))
                     ->type('tel')
-                    ->placeholder('514-708-0782')
+                    ->mask('(999) 999-9999')
+                    ->placeholder('(514) 708-0782')
                     ->required()
-                    ->maxLength(30)
-                    ->rule(new PhoneNumber),
+                    ->rule(new NorthAmericanPhoneNumber),
                 TextInput::make('contact_email')
                     ->label(__('Email'))
                     ->email()

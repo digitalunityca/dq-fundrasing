@@ -8,7 +8,7 @@ use App\Enums\Province;
 use App\Models\PaymentMethod;
 use App\Models\Store;
 use App\Models\User;
-use App\Rules\PhoneNumber;
+use App\Rules\NorthAmericanPhoneNumber;
 use App\Rules\PostalCode;
 use App\Rules\UniqueStoreName;
 use App\Support\Text;
@@ -68,7 +68,7 @@ class SaveStore
             'province' => ['required', Rule::enum(Province::class)],
             'postal_code' => ['required', 'string', new PostalCode],
             'contact_email' => ['required', 'string', 'email', 'max:255'],
-            'phone' => ['required', 'string', 'max:30', new PhoneNumber],
+            'phone' => ['required', 'string', 'max:30', new NorthAmericanPhoneNumber],
             'opening_hours_fr' => ['required', 'string', 'max:1000'],
             'opening_hours_en' => ['required', 'string', 'max:1000'],
             'pickup_instructions_fr' => ['nullable', 'required_with:pickup_instructions_en', 'string', 'max:1000'],

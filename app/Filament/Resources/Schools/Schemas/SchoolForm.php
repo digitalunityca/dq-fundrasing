@@ -5,8 +5,8 @@ namespace App\Filament\Resources\Schools\Schemas;
 use App\Models\School;
 use App\Models\Store;
 use App\Models\User;
+use App\Rules\NorthAmericanPhoneNumber;
 use App\Rules\PersonName;
-use App\Rules\PhoneNumber;
 use App\Rules\UniqueSchoolName;
 use App\Support\Text;
 use Filament\Forms\Components\Select;
@@ -93,8 +93,9 @@ class SchoolForm
                 TextInput::make('contact_phone')
                     ->label(__('Contact phone'))
                     ->type('tel')
-                    ->maxLength(30)
-                    ->rule(new PhoneNumber),
+                    ->mask('(999) 999-9999')
+                    ->placeholder('(514) 555-0123')
+                    ->rule(new NorthAmericanPhoneNumber),
             ]);
     }
 

@@ -27,7 +27,7 @@ it('keeps payment methods to Super Admins even when a role is given "manage stor
     $manager = User::factory()->create()->assignRole(Role::Manager);
     $manager->stores()->attach($this->store);
 
-    expect(SaveStore::run($manager, ['phone' => '450-555-0000'] + $this->data, $this->store)->phone)->toBe('450-555-0000');
+    expect(SaveStore::run($manager, ['phone' => '450-555-0000'] + $this->data, $this->store)->phone)->toBe('(450) 555-0000');
 
     SaveStore::run($manager, $this->data + ['payment_method' => 'stripe'], $this->store);
 })->throws(AuthorizationException::class);

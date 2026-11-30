@@ -44,7 +44,7 @@ class School extends Model implements HasMedia
 
     protected function contactPhone(): Attribute
     {
-        return Attribute::set(fn (?string $value): ?string => Text::name($value));
+        return Attribute::set(fn (?string $value): ?string => Text::phone($value));
     }
 
     /** One logo per school; uploading a new one replaces it. */

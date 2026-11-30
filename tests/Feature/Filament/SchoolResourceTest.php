@@ -112,7 +112,7 @@ it('edits and soft deletes a school', function () {
         ->callAction(DeleteAction::class);
 
     expect($school->fresh())
-        ->contact_phone->toBe('450-555-0000')
+        ->contact_phone->toBe('(450) 555-0000')
         ->trashed()->toBeTrue();
 });
 
@@ -158,7 +158,7 @@ it('checks the contact fields and stores them cleaned up', function () {
         ->assertHasFormErrors(['contact_name', 'contact_phone', 'contact_email', 'default_earned_percentage']);
 
     Livewire::test(CreateSchool::class)
-        ->fillForm(['name' => '  École   Pierre-D’Iberville ', 'contact_name' => 'Josée  D’Amour', 'contact_phone' => '514-555-0199 poste 2', 'contact_email' => ' Direction@Example.com ', 'default_earned_percentage' => 12.5, 'logo' => [UploadedFile::fake()->image('logo.png', 400, 400)]])
+        ->fillForm(['name' => '  École   Pierre-D’Iberville ', 'contact_name' => 'Josée  D’Amour', 'contact_phone' => '514-555-0199', 'contact_email' => ' Direction@Example.com ', 'default_earned_percentage' => 12.5, 'logo' => [UploadedFile::fake()->image('logo.png', 400, 400)]])
         ->call('create')
         ->assertHasNoFormErrors();
 

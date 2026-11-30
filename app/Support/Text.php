@@ -50,4 +50,24 @@ class Text
 
         return strlen($compact) === 6 ? substr($compact, 0, 3).' '.substr($compact, 3) : $compact;
     }
+
+    /**
+     * A ten-digit North American number as "(514) 555-0123", whatever the
+     * punctuation typed or a leading +1. Anything else is only squished, so
+     * validation can still reject it.
+     */
+    public static function phone(?string $value): ?string
+    {
+        $value = self::name($value);
+
+        if ($value === null) {
+            return null;
+        }
+
+        if (preg_match('/^(?:\+?1[\s.\-]?)?\(?(\d{3})\)?[\s.\-]?(\d{3})[\s.\-]?(\d{4})$/', $value, $matches) !== 1) {
+            return $value;
+        }
+
+        return "({$matches[1]}) {$matches[2]}-{$matches[3]}";
+    }
 }

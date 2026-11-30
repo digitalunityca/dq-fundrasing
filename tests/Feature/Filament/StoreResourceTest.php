@@ -128,7 +128,7 @@ it('keeps the saved keys when left blank, and replaces one when typed', function
         ->call('save')
         ->assertHasNoFormErrors();
 
-    expect($store->fresh()->phone)->toBe('450-555-0000')
+    expect($store->fresh()->phone)->toBe('(450) 555-0000')
         ->and($store->fresh()->paymentLink($this->stripe)->credentials)->toBe([
             'webhook_secret' => 'whsec_newsecret0000',
             'publishable_key' => 'pk_test_'.str_repeat('c', 20).'0000',

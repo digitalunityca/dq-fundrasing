@@ -60,6 +60,11 @@ class Store extends Model
         return Attribute::set(fn (?string $value): ?string => Text::postalCode($value));
     }
 
+    protected function phone(): Attribute
+    {
+        return Attribute::set(fn (?string $value): ?string => Text::phone($value));
+    }
+
     protected function contactEmail(): Attribute
     {
         return Attribute::set(fn (?string $value): ?string => Text::email($value));

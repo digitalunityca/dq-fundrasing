@@ -4,8 +4,8 @@ namespace App\Actions\Schools;
 
 use App\Models\School;
 use App\Models\User;
+use App\Rules\NorthAmericanPhoneNumber;
 use App\Rules\PersonName;
-use App\Rules\PhoneNumber;
 use App\Rules\UniqueSchoolName;
 use App\Support\Text;
 use Closure;
@@ -57,7 +57,7 @@ class SaveSchool
             'name' => ['required', 'string', 'max:255', 'regex:/\pL/u', new UniqueSchoolName($data['store_id'] ?? null, $school)],
             'contact_name' => ['required', 'string', 'max:255', new PersonName],
             'contact_email' => ['nullable', 'string', 'email', 'max:255'],
-            'contact_phone' => ['nullable', 'string', 'max:30', new PhoneNumber],
+            'contact_phone' => ['nullable', 'string', 'max:30', new NorthAmericanPhoneNumber],
             'default_earned_percentage' => ['required', 'numeric', 'between:0,100', 'decimal:0,2'],
         ], [
             'name.regex' => __('The school name must contain letters.'),
