@@ -43,6 +43,26 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasRole(Role::SuperAdmin);
     }
 
+    /** Each user holds exactly one role. */
+    public function role(): ?Role
+    {
+        $name = $this->roles->first()?->name;
+
+        return $name === null ? null : Role::from($name);
+    }
+
+    /** Super Admins reach every store; everyone else only their assigned ones. */
+    public function canAccessStore(Store|int $store): bool
+    {
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
+        $storeId = $store instanceof Store ? $store->getKey() : $store;
+
+        return $this->stores->contains('id', $storeId);
+    }
+
     public function canAccessPanel(Panel $panel): bool
     {
         return $this->hasAnyRole(array_column(Role::cases(), 'value'));
