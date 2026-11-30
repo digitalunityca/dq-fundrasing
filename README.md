@@ -35,3 +35,4 @@ Tests run against the `testing` MySQL database created by the Sail MySQL contain
 - One Laravel Action per use case in `app/Actions`.
 - Roles and permissions are defined in `app/Enums` and synced by the `SyncRolesAndPermissions` action, which a deploy operation runs on every deploy.
 - All models use soft deletes; money is stored in cents; buyer personal data and store payment credentials are encrypted. Never rotate `APP_KEY` without `APP_PREVIOUS_KEYS`.
+- Atomic commits: one logical change per commit, each leaving the app working with tests passing.
