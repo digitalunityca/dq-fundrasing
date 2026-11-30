@@ -442,5 +442,11 @@
     "This order belongs to a store you do not manage.": "Cette commande appartient à une succursale que vous ne gérez pas.",
     "Unit price": "Prix unitaire",
     ":code (not recognized)": ":code (non reconnu)",
-    "No reference": "Sans référence"
+    "No reference": "Sans référence",
+    "Pickup day": "Jour de ramassage",
+    "Required": "Obligatoire",
+    "10 digits, e.g. 514-555-0123": "10 chiffres, p. ex. 514-555-0123",
+    "Choose a pickup day.": "Choisissez un jour de ramassage.",
+    "Choose a day within the pickup period.": "Choisissez un jour pendant la période de ramassage.",
+    "name@example.com": "nom@exemple.com"
 }

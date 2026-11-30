@@ -227,3 +227,24 @@ it('fails to the error page, leaving the order pending, when the store has no pa
         ->and(Order::sole()->status)->toBe(OrderStatus::PendingPayment);
     Http::assertNotSent(fn (HttpRequest $request): bool => str_starts_with($request->url(), StripeCheckoutConnector::API));
 });
+
+it('checks each field as soon as the buyer leaves it, without the robot check', function () {
+    Http::swap(new HttpFactory);
+    Http::fake();
+    Cart::for($this->campaign)->add($this->offer->id, $this->size->id);
+
+    Livewire::test(CheckoutPage::class, ['campaign' => $this->campaign])
+        ->set('email', 'helene@')
+        ->assertHasErrors(['email'])
+        ->assertHasNoErrors(['firstName', 'turnstileToken'])
+        ->set('email', ' helene@example.com ')
+        ->assertHasNoErrors(['email'])
+        ->assertSet('email', 'helene@example.com')
+        ->set('phone', '555-0123')
+        ->assertHasErrors(['phone'])
+        ->set('pickupDate', $this->campaign->pickup_ends_on->copy()->addDay()->toDateString())
+        ->assertHasErrors(['pickupDate' => 'in'])
+        ->assertSee('Choisissez un jour pendant la période de ramassage.');
+
+    Http::assertNothingSent();
+});

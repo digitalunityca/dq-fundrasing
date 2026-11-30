@@ -69,6 +69,20 @@ class CheckoutPage extends Component
         $this->dispatch('cart-updated');
     }
 
+    /** Checks each field as soon as the buyer leaves it (the robot check waits for the submit). */
+    public function updated(string $property): void
+    {
+        if ($property === 'turnstileToken' || ! array_key_exists($property, $this->rules())) {
+            return;
+        }
+
+        if (in_array($property, ['firstName', 'lastName', 'email', 'phone', 'studentCode'], true)) {
+            $this->{$property} = trim($this->{$property});
+        }
+
+        $this->validateOnly($property);
+    }
+
     /** @return array<string, mixed> */
     protected function rules(): array
     {
@@ -78,8 +92,19 @@ class CheckoutPage extends Component
             'email' => ['required', 'string', 'email', 'max:190'],
             'phone' => ['required', 'string', 'max:30', new PhoneNumber],
             'pickupDate' => ['required', 'date_format:Y-m-d', 'in:'.$this->pickupDates()->keys()->implode(',')],
-            'studentCode' => ['nullable', 'string', 'max:20'],
+            'studentCode' => ['nullable', 'string', 'alpha_num', 'max:20'],
             'turnstileToken' => ['required', new Turnstile(request()->ip())],
+        ];
+    }
+
+    /** @return array<string, string> */
+    protected function messages(): array
+    {
+        return [
+            'pickupDate.required' => __('Choose a pickup day.'),
+            'pickupDate.in' => __('Choose a day within the pickup period.'),
+            'pickupDate.date_format' => __('Choose a day within the pickup period.'),
+            'turnstileToken.required' => __('Please confirm you are not a robot.'),
         ];
     }
 

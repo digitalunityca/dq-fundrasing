@@ -1,8 +1,9 @@
 @php
     use App\Support\Money;
-    $input = 'mt-1 w-full rounded-xl border-0 bg-white px-3.5 py-2.5 text-sm ring-1 ring-line placeholder:text-muted/60 focus:ring-2 focus:ring-orange';
+    $input = 'mt-1 w-full rounded-xl border-0 bg-white px-3.5 py-2.5 text-sm ring-1 ring-line placeholder:text-muted/60 focus:ring-2 focus:ring-orange aria-invalid:ring-2 aria-invalid:ring-red-500';
     $label = 'block text-sm font-medium';
-    $error = 'mt-1 text-xs text-red-600';
+    $error = 'mt-1 block text-xs text-red-600';
+    $required = '<span class="text-orange-deep" aria-hidden="true">*</span>';
 @endphp
 <div>
     <a href="{{ route('storefront.home') }}" class="text-sm text-muted hover:text-ink">← {{ __('Keep shopping') }}</a>
@@ -14,46 +15,56 @@
             <a href="{{ route('storefront.home') }}" class="mt-4 inline-block rounded-xl bg-orange px-5 py-2.5 text-sm font-semibold text-navy hover:bg-orange-light">{{ __('See the cakes') }}</a>
         </div>
     @else
-        <form wire:submit="placeOrder" class="mt-6 grid gap-8 lg:grid-cols-3">
+        <form wire:submit="placeOrder" novalidate class="mt-6 grid gap-8 lg:grid-cols-3">
             <div class="space-y-6 lg:col-span-2">
                 {{-- Pickup --}}
                 <section class="rounded-3xl bg-white p-6">
-                    <h2 class="text-lg font-bold">{{ __('Pickup') }}</h2>
+                    <h2 id="pickup-heading" class="text-lg font-bold">{{ __('Pickup day') }} {!! $required !!}</h2>
                     <p class="mt-1 text-sm text-muted">
                         {{ __('At :store, :address, during opening hours.', ['store' => $campaign->store->name, 'address' => $campaign->store->full_address]) }}
                     </p>
-                    <div class="mt-4 grid gap-2 sm:grid-cols-3">
+                    <div class="mt-4 grid gap-2 sm:grid-cols-3" role="radiogroup" aria-labelledby="pickup-heading" aria-required="true">
                         @foreach ($dates as $value => $dateLabel)
                             <label wire:key="date-{{ $value }}" class="cursor-pointer">
-                                <input type="radio" wire:model="pickupDate" value="{{ $value }}" class="peer sr-only">
+                                <input type="radio" wire:model.live="pickupDate" value="{{ $value }}" class="peer sr-only">
                                 <span class="block rounded-xl px-3 py-2.5 text-center text-sm ring-1 ring-line transition peer-checked:bg-navy peer-checked:text-white peer-checked:ring-navy peer-focus-visible:ring-2 peer-focus-visible:ring-orange">{{ $dateLabel }}</span>
                             </label>
                         @endforeach
                     </div>
-                    @error('pickupDate') <p class="{{ $error }}">{{ $message }}</p> @enderror
+                    @error('pickupDate') <p class="{{ $error }} mt-2">{{ $message }}</p> @enderror
                 </section>
 
                 {{-- Buyer --}}
                 <section class="rounded-3xl bg-white p-6">
                     <h2 class="text-lg font-bold">{{ __('Your details') }}</h2>
                     <p class="mt-1 text-sm text-muted">{{ __('We send the confirmation by email. Your details are only used for this order.') }}</p>
+                    <p class="mt-1 text-xs text-muted">{!! $required !!} {{ __('Required') }}</p>
                     <div class="mt-4 grid gap-4 sm:grid-cols-2">
-                        <label class="{{ $label }}">{{ __('First name') }}
-                            <input type="text" wire:model="firstName" autocomplete="given-name" class="{{ $input }}">
-                            @error('firstName') <span class="{{ $error }} block">{{ $message }}</span> @enderror
-                        </label>
-                        <label class="{{ $label }}">{{ __('Last name') }}
-                            <input type="text" wire:model="lastName" autocomplete="family-name" class="{{ $input }}">
-                            @error('lastName') <span class="{{ $error }} block">{{ $message }}</span> @enderror
-                        </label>
-                        <label class="{{ $label }}">{{ __('Email') }}
-                            <input type="email" wire:model="email" autocomplete="email" class="{{ $input }}">
-                            @error('email') <span class="{{ $error }} block">{{ $message }}</span> @enderror
-                        </label>
-                        <label class="{{ $label }}">{{ __('Phone') }}
-                            <input type="tel" wire:model="phone" autocomplete="tel" placeholder="514-555-0123" class="{{ $input }}">
-                            @error('phone') <span class="{{ $error }} block">{{ $message }}</span> @enderror
-                        </label>
+                        <div>
+                            <label for="firstName" class="{{ $label }}">{{ __('First name') }} {!! $required !!}</label>
+                            <input id="firstName" type="text" wire:model.live.blur="firstName" autocomplete="given-name" required aria-required="true"
+                                   @error('firstName') aria-invalid="true" aria-describedby="firstName-error" @enderror class="{{ $input }}">
+                            @error('firstName') <span id="firstName-error" class="{{ $error }}">{{ $message }}</span> @enderror
+                        </div>
+                        <div>
+                            <label for="lastName" class="{{ $label }}">{{ __('Last name') }} {!! $required !!}</label>
+                            <input id="lastName" type="text" wire:model.live.blur="lastName" autocomplete="family-name" required aria-required="true"
+                                   @error('lastName') aria-invalid="true" aria-describedby="lastName-error" @enderror class="{{ $input }}">
+                            @error('lastName') <span id="lastName-error" class="{{ $error }}">{{ $message }}</span> @enderror
+                        </div>
+                        <div>
+                            <label for="email" class="{{ $label }}">{{ __('Email') }} {!! $required !!}</label>
+                            <input id="email" type="email" wire:model.live.blur="email" autocomplete="email" placeholder="{{ __('name@example.com') }}" required aria-required="true"
+                                   @error('email') aria-invalid="true" aria-describedby="email-error" @enderror class="{{ $input }}">
+                            @error('email') <span id="email-error" class="{{ $error }}">{{ $message }}</span> @enderror
+                        </div>
+                        <div>
+                            <label for="phone" class="{{ $label }}">{{ __('Phone') }} {!! $required !!}</label>
+                            <input id="phone" type="tel" wire:model.live.blur="phone" autocomplete="tel" placeholder="514-555-0123" required aria-required="true"
+                                   @error('phone') aria-invalid="true" aria-describedby="phone-error" @enderror class="{{ $input }}">
+                            @unless ($errors->has('phone')) <span class="mt-1 block text-xs text-muted">{{ __('10 digits, e.g. 514-555-0123') }}</span> @endunless
+                            @error('phone') <span id="phone-error" class="{{ $error }}">{{ $message }}</span> @enderror
+                        </div>
                     </div>
                 </section>
 
@@ -62,7 +73,7 @@
                     <h2 class="text-lg font-bold">{{ __('Student code (optional)') }}</h2>
                     <p class="mt-1 text-sm text-muted">{{ __('The 6-character code on the student\'s card, so the sale is credited to them.') }}</p>
                     <div class="mt-4 flex flex-wrap items-center gap-3">
-                        <input type="text" wire:model.live.debounce.400ms="studentCode" maxlength="20" autocomplete="off" placeholder="K7M2QP" class="{{ $input }} mt-0 w-40 font-mono uppercase tracking-widest">
+                        <input type="text" wire:model.live.debounce.400ms="studentCode" aria-label="{{ __('Student code (optional)') }}" @error('studentCode') aria-invalid="true" @enderror maxlength="20" autocomplete="off" placeholder="K7M2QP" class="{{ $input }} mt-0 w-40 font-mono uppercase tracking-widest">
                         @if ($supportedCode)
                             <span class="rounded-full bg-emerald-50 px-3 py-1 text-sm text-emerald-700">✓ {{ __('You are supporting student :code', ['code' => $supportedCode]) }}</span>
                         @endif
