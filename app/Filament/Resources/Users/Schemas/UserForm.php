@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Rules\ExistingEmailDomain;
 use App\Rules\PersonName;
 use App\Rules\UniqueUserEmail;
+use App\Support\PasswordPolicy;
 use App\Support\Text;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -59,7 +60,9 @@ class UserForm
                                     ->revealable()
                                     ->rule(Password::default())
                                     ->required(fn (string $operation): bool => $operation === 'create')
-                                    ->helperText(fn (string $operation): ?string => $operation === 'edit' ? __('Leave blank to keep the current password.') : null),
+                                    ->helperText(fn (string $operation): string => $operation === 'edit'
+                                        ? PasswordPolicy::description().' '.__('Leave blank to keep the current password.')
+                                        : PasswordPolicy::description()),
                             ]),
                         Tab::make(__('Access'))
                             ->key('access')

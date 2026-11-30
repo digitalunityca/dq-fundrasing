@@ -45,7 +45,7 @@ it('creates a manager for several stores', function () {
             'name' => 'Marie Tremblay',
             'email' => 'marie@example.com',
             'locale' => Locale::French->value,
-            'password' => 'secret-password',
+            'password' => 'Sucre-Glace-2026!',
             'role' => Role::Manager->value,
             'stores' => $stores->modelKeys(),
         ])
@@ -55,7 +55,7 @@ it('creates a manager for several stores', function () {
     $user = User::firstWhere('email', 'marie@example.com');
     expect($user->role())->toBe(Role::Manager)
         ->and($user->stores->modelKeys())->toEqualCanonicalizing($stores->modelKeys())
-        ->and(Hash::check('secret-password', $user->password))->toBeTrue();
+        ->and(Hash::check('Sucre-Glace-2026!', $user->password))->toBeTrue();
 });
 
 it('shows the store rule as a form error', function () {
@@ -67,7 +67,7 @@ it('shows the store rule as a form error', function () {
             'name' => 'Counter',
             'email' => 'counter@example.com',
             'locale' => Locale::French->value,
-            'password' => 'secret-password',
+            'password' => 'Sucre-Glace-2026!',
             'role' => Role::StoreStaff->value,
             'stores' => $stores->modelKeys(),
         ])
@@ -116,7 +116,7 @@ it('refuses an email already used, whatever its case', function () {
             'name' => 'Marie Tremblay',
             'email' => 'Marie@Example.com',
             'locale' => Locale::French->value,
-            'password' => 'secret-password',
+            'password' => 'Sucre-Glace-2026!',
             'role' => Role::SuperAdmin->value,
         ])
         ->call('create')
@@ -131,7 +131,7 @@ it('accepts accented names and stores the email in lowercase', function () {
             'name' => '  Marie-Ève   Côté ',
             'email' => ' Marie-Eve.Cote@Example.com ',
             'locale' => Locale::French->value,
-            'password' => 'secret-password',
+            'password' => 'Sucre-Glace-2026!',
             'role' => Role::SuperAdmin->value,
         ])
         ->call('create')
@@ -144,7 +144,21 @@ it('refuses a name with digits or symbols', function () {
     $this->actingAs($this->admin);
 
     Livewire::test(CreateUser::class)
-        ->fillForm(['name' => 'R2-D2', 'email' => 'r2@example.com', 'locale' => Locale::French->value, 'password' => 'secret-password', 'role' => Role::SuperAdmin->value])
+        ->fillForm(['name' => 'R2-D2', 'email' => 'r2@example.com', 'locale' => Locale::French->value, 'password' => 'Sucre-Glace-2026!', 'role' => Role::SuperAdmin->value])
         ->call('create')
         ->assertHasFormErrors(['name']);
 });
+
+it('refuses a password that breaks the password rule', function (string $password) {
+    $this->actingAs($this->admin);
+
+    Livewire::test(CreateUser::class)
+        ->fillForm(['name' => 'Marie Tremblay', 'email' => 'marie@example.com', 'locale' => Locale::French->value, 'password' => $password, 'role' => Role::SuperAdmin->value])
+        ->call('create')
+        ->assertHasFormErrors(['password']);
+})->with([
+    'too short' => ['Court-1!'],
+    'no capital' => ['sucre-glace-2026!'],
+    'no number' => ['Sucre-Glace-Bleue!'],
+    'no symbol' => ['SucreGlace2026'],
+]);

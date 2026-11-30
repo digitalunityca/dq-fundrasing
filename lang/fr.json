@@ -532,5 +532,7 @@
     "Your order :number is confirmed": "Votre commande :number est confirmée",
     "Your order for the :school campaign is paid and confirmed.": "Votre commande pour la campagne de :school est payée et confirmée.",
     "Your order is confirmed. A confirmation was sent to :email.": "Votre commande est confirmée. Une confirmation a été envoyée à :email.",
-    "Yukon": "Yukon"
+    "Yukon": "Yukon",
+    "At least :min characters, with upper and lower case letters, a number and a symbol.": "Au moins :min caractères, avec des majuscules et des minuscules, un chiffre et un symbole.",
+    "Needed to change your password or email.": "Requis pour changer votre mot de passe ou votre courriel."
 }

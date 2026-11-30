@@ -7,10 +7,12 @@ use App\Http\Middleware\ResolveStorefrontCampaign;
 use App\Http\Middleware\SetStorefrontLocale;
 use App\Policies\RolePolicy;
 use App\Support\AdminDates;
+use App\Support\PasswordPolicy;
 use Filament\Schemas\Components\Tabs\Tab;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
 
@@ -30,6 +32,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::policy(Role::class, RolePolicy::class);
+
+        Password::defaults(fn (): Password => PasswordPolicy::rule());
 
         $this->forceHttpsWhenAppUrlIsHttps();
 
