@@ -222,6 +222,20 @@
     @apply max-w-6xl;
 }
 
+/* The whole form, actions included, sits on one white panel; its sections become bordered cards inside it. */
+.fi-page.fi-resource-create-record-page .fi-sc-form,
+.fi-page.fi-resource-edit-record-page .fi-sc-form {
+    @apply rounded-(--dq-radius) bg-(--dq-surface) p-4 shadow-(--dq-shadow) sm:p-6 dark:ring-1 dark:ring-white/10;
+
+    & .fi-section:not(.fi-section-not-contained):not(.fi-aside) {
+        @apply shadow-none ring-1 ring-(--dq-hairline);
+    }
+
+    & > :last-child:has(.fi-sc-actions) {
+        @apply border-t border-(--dq-hairline) pt-5;
+    }
+}
+
 .fi-main {
     @apply px-4 md:px-8 lg:px-10;
 }
