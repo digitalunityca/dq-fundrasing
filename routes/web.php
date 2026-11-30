@@ -28,6 +28,7 @@ Route::domain('{campaignSlug}.'.$rootDomain)
         Route::get('/', CampaignPage::class)->name('home');
         Route::get('r/{code}', ReferralController::class)->name('referral');
         Route::get('langue/{locale}', SwitchLocaleController::class)->whereIn('locale', config('platform.locales'))->name('locale');
+        Route::view('politique', 'storefront.policy')->name('policy');
         Route::get('commande', CheckoutPage::class)->name('checkout');
         Route::get('commande/{order}', ConfirmationPage::class)->name('confirmation');
     });

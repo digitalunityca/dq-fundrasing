@@ -73,6 +73,12 @@
                 @endif
             </div>
         </footer>
+        <div class="border-t border-line bg-white">
+            <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-muted sm:px-6">
+                <span>{{ __('All sales are final.') }}</span>
+                <a href="{{ route('storefront.policy') }}" class="hover:text-ink hover:underline">{{ __('Sales and privacy policy') }}</a>
+            </div>
+        </div>
         @stack('scripts')
     </body>
 </html>

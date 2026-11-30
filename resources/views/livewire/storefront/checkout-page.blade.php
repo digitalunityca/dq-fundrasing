@@ -122,7 +122,10 @@
                         <span wire:loading wire:target="placeOrder">{{ __('One moment…') }}</span>
                     </button>
                     <p class="mt-3 text-center text-xs text-muted">{{ __('Secure payment by Stripe: card, Apple Pay or Google Pay.') }}</p>
-                    <p class="mt-1 text-center text-xs text-muted">{{ __('Orders can\'t be changed after payment.') }}</p>
+                    <p class="mt-3 rounded-xl bg-surface px-3 py-2 text-center text-xs text-ink">
+                        <strong>{{ __('All sales are final.') }}</strong> {{ __('No refunds or changes after payment.') }}
+                        <a href="{{ route('storefront.policy') }}" class="underline underline-offset-2 hover:text-orange-deep" target="_blank">{{ __('Sales policy') }}</a>
+                    </p>
                 </div>
             </aside>
         </form>

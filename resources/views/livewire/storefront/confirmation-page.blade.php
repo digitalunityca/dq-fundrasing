@@ -64,6 +64,9 @@
             <div class="flex justify-between pt-1 text-base font-bold"><dt>{{ __('Total') }}</dt><dd>{{ Money::format($order->total_cents) }}</dd></div>
         </dl>
 
-        <p class="mt-6 text-xs text-muted">{{ __('Need to change something? Contact the store: orders can\'t be changed online after payment.') }}</p>
+        <p class="mt-6 text-xs text-muted">
+            <strong class="text-ink">{{ __('All sales are final.') }}</strong> {{ __('No refunds or changes after payment.') }}
+            <a href="{{ route('storefront.policy') }}" class="underline underline-offset-2">{{ __('Sales policy') }}</a>
+        </p>
     </section>
 </div>

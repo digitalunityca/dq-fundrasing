@@ -131,3 +131,13 @@ it('has no quantity limit beyond a typo guard', function () {
     $cart->update($key, 0);
     expect($cart->isEmpty())->toBeTrue();
 });
+
+it('shows the sales and privacy policy, linked from every page', function () {
+    $this->get(storefrontUrl())->assertSee(storefrontUrl('politique'))->assertSee('Toutes les ventes sont finales.');
+
+    $this->get(storefrontUrl('politique'))
+        ->assertOk()
+        ->assertSee('Toutes les ventes sont finales')
+        ->assertSee($this->campaign->store->name)
+        ->assertSee('Stripe');
+});

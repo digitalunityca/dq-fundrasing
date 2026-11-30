@@ -34,7 +34,7 @@
 {{ __('See my order') }}
 </x-mail::button>
 
-{{ __('Orders can\'t be changed after payment. For any question, contact the store.') }}
+**{{ __('All sales are final.') }}** {{ __('No refunds or changes after payment.') }} {{ __('For any question, contact the store.') }}
 
 {{ $store->name }}
 @if ($store->phone)
