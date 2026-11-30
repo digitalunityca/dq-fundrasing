@@ -492,6 +492,38 @@
     }
 }
 
+/*
+ * Relation-manager tabs on record pages (e.g. a school report's sales and payouts):
+ * the same folder tabs as tabbed forms, the current tab running into the white table below.
+ */
+.fi-page:is(.fi-resource-view-record-page, .fi-resource-edit-record-page) .fi-sc-tabs:not(.fi-contained):has([aria-controls*="relationManagerTabs"]) {
+    & > .fi-tabs {
+        @apply relative z-10 mx-0 mb-0 gap-x-1 overflow-visible rounded-none bg-transparent p-0 shadow-none ring-0;
+    }
+
+    & > .fi-tabs .fi-tabs-item {
+        @apply rounded-b-none rounded-t-xl px-4 py-2.5;
+    }
+
+    & > .fi-tabs .fi-tabs-item:not(.fi-active) .fi-tabs-item-label,
+    & > .fi-tabs .fi-tabs-item:not(.fi-active) > .fi-icon {
+        @apply text-gray-600 dark:text-gray-400;
+    }
+
+    & > .fi-tabs .fi-tabs-item.fi-active {
+        /* Overlap the table's top edge so no shadow line shows between them. */
+        @apply -mb-1 bg-(--dq-surface) pb-3.5 shadow-none dark:bg-gray-900;
+    }
+
+    & > .fi-sc-tabs-tab {
+        @apply mt-0;
+    }
+
+    & > .fi-sc-tabs-tab.fi-active .fi-ta-ctn {
+        @apply rounded-tl-none;
+    }
+}
+
 /* The current tab sits on the sidebar's soft navy-gray pill, label and icon at the same weight as the other tabs. */
 .fi-tabs-item.fi-active {
     @apply bg-(--dq-accent-soft) dark:bg-white/10;

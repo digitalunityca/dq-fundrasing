@@ -5,7 +5,9 @@ namespace App\Filament\Resources\SchoolReports\RelationManagers;
 use App\Models\Campaign;
 use App\Models\Student;
 use App\Support\Money;
+use BackedEnum;
 use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -14,6 +16,8 @@ use Illuminate\Database\Eloquent\Model;
 /** Sales per student code: what the school uses to thank or reward each student. */
 class StudentSalesRelationManager extends RelationManager
 {
+    protected static string|BackedEnum|null $icon = Heroicon::OutlinedTableCells;
+
     protected static string $relationship = 'students';
 
     public static function getTitle(Model $ownerRecord, string $pageClass): string
@@ -33,6 +37,7 @@ class StudentSalesRelationManager extends RelationManager
         $campaign = $this->getOwnerRecord();
 
         return $table
+            ->heading(null)
             ->modelLabel(__('code'))
             ->pluralModelLabel(__('codes'))
             ->modifyQueryUsing(fn (Builder $query): Builder => $query

@@ -122,8 +122,8 @@ class SchoolReportResource extends Resource
     public static function getRelations(): array
     {
         return [
-            StudentSalesRelationManager::class,
-            PayoutsRelationManager::class,
+            'sales' => StudentSalesRelationManager::class,
+            'payouts' => PayoutsRelationManager::class,
         ];
     }
 

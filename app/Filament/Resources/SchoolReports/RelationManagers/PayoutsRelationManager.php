@@ -8,11 +8,13 @@ use App\Models\Campaign;
 use App\Models\Payout;
 use App\Models\User;
 use App\Support\Money;
+use BackedEnum;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -22,6 +24,8 @@ use Livewire\Component;
 /** The payouts to the school for this campaign, recorded and edited in place. */
 class PayoutsRelationManager extends RelationManager
 {
+    protected static string|BackedEnum|null $icon = Heroicon::OutlinedBanknotes;
+
     protected static string $relationship = 'payouts';
 
     public static function getTitle(Model $ownerRecord, string $pageClass): string
@@ -52,6 +56,7 @@ class PayoutsRelationManager extends RelationManager
         $changed = fn (Component $livewire) => $livewire->dispatch('payouts-changed');
 
         return $table
+            ->heading(null)
             ->modelLabel(__('payout'))
             ->pluralModelLabel(__('payouts'))
             ->columns([
