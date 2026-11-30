@@ -66,7 +66,7 @@
 
         <p class="mt-6 text-xs text-muted">
             <strong class="text-ink">{{ __('All sales are final.') }}</strong> {{ __('No refunds or changes after payment.') }}
-            <a href="{{ route('storefront.policy') }}" class="underline underline-offset-2">{{ __('Sales policy') }}</a>
+            @if ($policy = \App\Models\Page::policy())<a href="{{ $policy->url() }}" class="underline underline-offset-2">{{ $policy->localized('title') }}</a>@endif
         </p>
     </section>
 </div>

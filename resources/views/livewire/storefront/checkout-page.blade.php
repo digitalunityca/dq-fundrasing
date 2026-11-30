@@ -60,9 +60,9 @@
                         </div>
                         <div>
                             <label for="phone" class="{{ $label }}">{{ __('Phone') }} {!! $required !!}</label>
-                            <input id="phone" type="tel" wire:model.live.blur="phone" autocomplete="tel" placeholder="514-555-0123" required aria-required="true"
+                            <input id="phone" type="tel" inputmode="tel" x-mask="(999) 999-9999" wire:model.live.blur="phone" autocomplete="tel" placeholder="(514) 555-0123" required aria-required="true"
                                    @error('phone') aria-invalid="true" aria-describedby="phone-error" @enderror class="{{ $input }}">
-                            @unless ($errors->has('phone')) <span class="mt-1 block text-xs text-muted">{{ __('10 digits, e.g. 514-555-0123') }}</span> @endunless
+                            @unless ($errors->has('phone')) <span class="mt-1 block text-xs text-muted">{{ __('10 digits, e.g. (514) 555-0123') }}</span> @endunless
                             @error('phone') <span id="phone-error" class="{{ $error }}">{{ $message }}</span> @enderror
                         </div>
                     </div>
@@ -135,7 +135,7 @@
                     <p class="mt-3 text-center text-xs text-muted">{{ __('Secure payment by Stripe: card, Apple Pay or Google Pay.') }}</p>
                     <p class="mt-3 rounded-xl bg-surface px-3 py-2 text-center text-xs text-ink">
                         <strong>{{ __('All sales are final.') }}</strong> {{ __('No refunds or changes after payment.') }}
-                        <a href="{{ route('storefront.policy') }}" class="underline underline-offset-2 hover:text-orange-deep" target="_blank">{{ __('Sales policy') }}</a>
+                        @if ($policy = \App\Models\Page::policy())<a href="{{ $policy->url() }}" class="underline underline-offset-2 hover:text-orange-deep" target="_blank">{{ $policy->localized('title') }}</a>@endif
                     </p>
                 </div>
             </aside>

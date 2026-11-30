@@ -23,3 +23,29 @@
 [x-cloak] {
     display: none !important;
 }
+
+/* Rich text of content pages (written in the admin's editor) */
+.page-content {
+    @apply space-y-4 text-muted;
+}
+.page-content h2 {
+    @apply pt-4 text-lg font-bold text-ink;
+}
+.page-content h3 {
+    @apply pt-2 font-semibold text-ink;
+}
+.page-content a {
+    @apply text-orange-deep underline underline-offset-2;
+}
+.page-content ul {
+    @apply list-disc space-y-1 pl-5;
+}
+.page-content ol {
+    @apply list-decimal space-y-1 pl-5;
+}
+.page-content blockquote {
+    @apply border-l-4 border-orange pl-4 italic;
+}
+.page-content strong {
+    @apply text-ink;
+}

@@ -5,6 +5,7 @@
     $store = $campaign->store;
     $logo = $school->getFirstMediaUrl('logo', 'thumb');
     $otherLocale = app()->getLocale() === 'fr' ? 'en' : 'fr';
+    $footerPages = \App\Models\Page::footerLinks();
 @endphp
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}">
@@ -76,7 +77,13 @@
         <div class="border-t border-line bg-white">
             <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-muted sm:px-6">
                 <span>{{ __('All sales are final.') }}</span>
-                <a href="{{ route('storefront.policy') }}" class="hover:text-ink hover:underline">{{ __('Sales and privacy policy') }}</a>
+                @if ($footerPages->isNotEmpty())
+                    <nav class="flex flex-wrap gap-x-4 gap-y-1" aria-label="{{ __('Pages') }}">
+                        @foreach ($footerPages as $footerPage)
+                            <a href="{{ $footerPage->url() }}" class="hover:text-ink hover:underline">{{ $footerPage->localized('title') }}</a>
+                        @endforeach
+                    </nav>
+                @endif
             </div>
         </div>
         @stack('scripts')
