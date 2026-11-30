@@ -96,6 +96,15 @@ it('lets a Super Admin create a store that accepts Stripe, cleaned up', function
         ->and($store->paymentLink($this->stripe)->credentials)->toBe(['secret_key' => 'sk_test_abcdefghij1234', 'webhook_secret' => 'whsec_abcdefghij5678']);
 });
 
+it('shows the map link as soon as the address is typed', function () {
+    $this->actingAs($this->admin);
+
+    Livewire::test(CreateStore::class)
+        ->assertSee(__('Fill in the address to get the map link.'))
+        ->fillForm(['name' => 'DQ Test', 'address' => '600 boul. des Laurentides', 'city' => 'Saint-Jérôme', 'postal_code' => 'j7z4m5'])
+        ->assertSeeHtml('https://www.google.com/maps/search/?api=1&amp;query=DQ%20Test%2C%20600%20boul.%20des%20Laurentides%2C%20Saint-J%C3%A9r%C3%B4me%2C%20QC%20J7Z%204M5');
+});
+
 it('requires French and English opening hours, and both pickup texts or neither', function () {
     $this->actingAs($this->admin);
 

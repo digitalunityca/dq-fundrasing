@@ -92,7 +92,22 @@ class Store extends Model
     /** "https://www.google.com/maps/search/?api=1&query=DQ Laval, 1600 boul. …" */
     public function mapSearchUrl(): string
     {
-        return 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($this->name.', '.$this->full_address);
+        return self::mapSearchUrlFor($this->name, $this->address, $this->city, $this->province?->value, $this->postal_code);
+    }
+
+    /** The same link built from raw form values, so the form can show it while typing. */
+    public static function mapSearchUrlFor(?string $name, ?string $address, ?string $city, ?string $province, ?string $postalCode): ?string
+    {
+        if (blank($address) || blank($city)) {
+            return null;
+        }
+
+        $query = collect([$name, $address, $city, trim($province.' '.Text::postalCode($postalCode))])
+            ->map(fn (?string $part): ?string => Text::name($part))
+            ->filter()
+            ->implode(', ');
+
+        return 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($query);
     }
 
     public function paymentMethods(): BelongsToMany

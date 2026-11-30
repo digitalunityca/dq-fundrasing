@@ -54,6 +54,7 @@ class StoreForm
             ->schema([
                 TextInput::make('name')
                     ->label(__('Name'))
+                    ->live(onBlur: true)
                     ->placeholder('DQ Saint-Jérôme')
                     ->required()
                     ->maxLength(255)
@@ -91,12 +92,14 @@ class StoreForm
                     ->dehydrated(false)
                     ->columnSpanFull(),
                 TextInput::make('address')
+                    ->live(onBlur: true)
                     ->label(__('Street address'))
                     ->placeholder('600 boul. des Laurentides')
                     ->required()
                     ->maxLength(255)
                     ->columnSpanFull(),
                 TextInput::make('city')
+                    ->live(onBlur: true)
                     ->label(__('City'))
                     ->placeholder('Saint-Jérôme')
                     ->required()
@@ -105,6 +108,7 @@ class StoreForm
                     ->validationMessages(['regex' => __('The city must contain letters.')])
                     ->columnSpan(['default' => 6, 'sm' => 3]),
                 Select::make('province')
+                    ->live()
                     ->label(__('Province'))
                     ->options(Province::class)
                     ->default(Province::Quebec->value)
@@ -112,20 +116,21 @@ class StoreForm
                     ->native(false)
                     ->columnSpan(['default' => 6, 'sm' => 2]),
                 TextInput::make('postal_code')
+                    ->live(onBlur: true)
                     ->label(__('Postal code'))
                     ->placeholder('J7Z 4M5')
                     ->required()
                     ->maxLength(7)
                     ->rule(new PostalCode)
                     ->columnSpan(['default' => 6, 'sm' => 1]),
-                TextEntry::make('map_url')
+                TextEntry::make('map_preview')
                     ->label(__('Map'))
-                    ->state(fn (?Store $record): ?string => $record?->map_url)
+                    ->state(fn (Get $get): ?string => self::mapUrl($get))
                     ->formatStateUsing(fn (): string => __('Open in Google Maps'))
-                    ->url(fn (?Store $record): ?string => $record?->map_url, shouldOpenInNewTab: true)
+                    ->url(fn (Get $get): ?string => self::mapUrl($get), shouldOpenInNewTab: true)
                     ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
                     ->color('primary')
-                    ->visible(fn (?Store $record): bool => filled($record?->map_url))
+                    ->placeholder(__('Fill in the address to get the map link.'))
                     ->columnSpanFull(),
             ]);
     }
@@ -214,6 +219,19 @@ class StoreForm
                         ? __('Online payment is set up (:methods).', ['methods' => $record->readyPaymentMethods()->pluck('name')->join(', ')])
                         : __('Online payment is not set up yet. Ask a Super Admin.')),
             ]);
+    }
+
+    private static function mapUrl(Get $get): ?string
+    {
+        $province = $get('province');
+
+        return Store::mapSearchUrlFor(
+            $get('name'),
+            $get('address'),
+            $get('city'),
+            $province instanceof Province ? $province->value : $province,
+            $get('postal_code'),
+        );
     }
 
     private static function savedHint(?Store $record, PaymentMethod $method, string $key): string
