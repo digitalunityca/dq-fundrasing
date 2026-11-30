@@ -18,7 +18,7 @@
         @stack('head')
     </head>
     <body class="min-h-screen bg-surface font-sans text-ink antialiased">
-        <header class="bg-navy text-white">
+        <header class="sticky top-0 z-30 bg-navy text-white">
             <div class="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3 sm:px-6">
                 <a href="{{ route('storefront.home') }}" class="flex min-w-0 items-center gap-3">
                     @if ($logo)

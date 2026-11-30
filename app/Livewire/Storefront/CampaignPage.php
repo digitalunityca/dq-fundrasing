@@ -37,16 +37,6 @@ class CampaignPage extends Component
         }
     }
 
-    public function updateQuantity(string $key, int $quantity): void
-    {
-        Cart::for($this->campaign)->update($key, $quantity);
-    }
-
-    public function remove(string $key): void
-    {
-        Cart::for($this->campaign)->remove($key);
-    }
-
     public function isSelling(): bool
     {
         return $this->campaign->currentStatus() === CampaignStatus::Open;

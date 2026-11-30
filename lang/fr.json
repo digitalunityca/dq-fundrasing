@@ -422,5 +422,7 @@
     "Your order": "Votre commande",
     "Your order :number is confirmed": "Votre commande :number est confirmée",
     "Your order for the :school campaign is paid and confirmed.": "Votre commande pour la campagne de :school est payée et confirmée.",
-    "Your order is confirmed. A confirmation was sent to :email.": "Votre commande est confirmée. Une confirmation a été envoyée à :email."
+    "Your order is confirmed. A confirmation was sent to :email.": "Votre commande est confirmée. Une confirmation a été envoyée à :email.",
+    ":count in cart|:count in cart": ":count dans le panier|:count dans le panier",
+    "Add": "Ajouter"
 }

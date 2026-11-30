@@ -18,6 +18,8 @@ class CartBadge extends Component
 
     public function render(): View
     {
-        return view('livewire.storefront.cart-badge', ['count' => Cart::for($this->campaign)->itemCount()]);
+        $cart = Cart::for($this->campaign);
+
+        return view('livewire.storefront.cart-badge', ['count' => $cart->itemCount(), 'totalCents' => $cart->totalCents()]);
     }
 }
