@@ -80,6 +80,36 @@ class BuildProductionList
         return $next ? Carbon::parse($next)->startOfDay() : today();
     }
 
+    /**
+     * The pickup days with something to make at this store, from a month ago
+     * to a year ahead: the number of orders and cakes on each.
+     *
+     * @return array<string, array{orders: int, cakes: int}> keyed by Y-m-d
+     */
+    public static function pickupDays(Store $store): array
+    {
+        $orders = Order::query()
+            ->counted()
+            ->whereBetween('pickup_date', [today()->subMonth()->toDateString(), today()->addYear()->toDateString()])
+            ->whereHas('campaign', fn ($query) => $query->withTrashed()->where('store_id', $store->id));
+
+        $cakes = OrderItem::query()
+            ->whereIn('order_id', (clone $orders)->select('id'))
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->selectRaw('orders.pickup_date as day, sum(order_items.quantity) as cakes')
+            ->groupBy('orders.pickup_date')
+            ->pluck('cakes', 'day');
+
+        return (clone $orders)
+            ->selectRaw('pickup_date as day, count(*) as orders')
+            ->groupBy('pickup_date')
+            ->pluck('orders', 'day')
+            ->mapWithKeys(fn (int $count, string $day): array => [
+                Carbon::parse($day)->toDateString() => ['orders' => $count, 'cakes' => (int) ($cakes[$day] ?? 0)],
+            ])
+            ->all();
+    }
+
     /** "production-dq-laval-2027-03-20.pdf" */
     public static function fileName(Store $store, CarbonInterface $date): string
     {

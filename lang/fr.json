@@ -520,5 +520,9 @@
     "Created at Stripe": "Créé chez Stripe",
     "Stripe returned nothing for this event.": "Stripe n'a rien renvoyé pour cet événement.",
     "Stripe's full response": "Réponse complète de Stripe",
-    "Close": "Fermer"
+    "Close": "Fermer",
+    "No order to pick up": "Aucune commande à ramasser",
+    "Previous month": "Mois précédent",
+    "Next month": "Mois suivant",
+    "Days with orders to pick up": "Jours avec des commandes à ramasser"
 }

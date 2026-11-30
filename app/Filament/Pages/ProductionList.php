@@ -9,8 +9,8 @@ use App\Models\User;
 use BackedEnum;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Filament\Actions\Action;
-use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\ViewField;
 use Filament\Pages\Page;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -77,9 +77,13 @@ class ProductionList extends Page
                     ->options(fn (): array => $this->stores()->pluck('name', 'id')->all())
                     ->selectablePlaceholder(false)
                     ->live(),
-                DatePicker::make('pickup_date')
+                ViewField::make('pickup_date')
                     ->label(__('Pickup date'))
-                    ->native(false)
+                    ->view('filament.forms.pickup-calendar')
+                    ->viewData(fn (): array => [
+                        'storeId' => $this->selectedStore()?->id,
+                        'pickupDays' => ($store = $this->selectedStore()) ? BuildProductionList::pickupDays($store) : [],
+                    ])
                     ->live(),
             ]);
     }

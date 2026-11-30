@@ -54,7 +54,11 @@ it('counts the cakes to make per design, size and flavour for the store and day,
             'Arc-en-ciel 10 po rond Oreo = 1',
             'Soccer 8 po rond  = 1',
         ])
-        ->and(BuildProductionList::nextPickupDate($this->store)->toDateString())->toBe($this->day->toDateString());
+        ->and(BuildProductionList::nextPickupDate($this->store)->toDateString())->toBe($this->day->toDateString())
+        ->and(BuildProductionList::pickupDays($this->store))->toBe([
+            $this->day->toDateString() => ['orders' => 2, 'cakes' => 5],
+            $this->day->copy()->addDay()->toDateString() => ['orders' => 1, 'cakes' => 5],
+        ]);
 });
 
 it('is open to store staff for their own store only, and prints as PDF', function () {
@@ -70,6 +74,7 @@ it('is open to store staff for their own store only, and prints as PDF', functio
     Livewire::test(ProductionList::class)
         ->assertSchemaStateSet(['store_id' => $this->store->id, 'pickup_date' => $this->day->toDateString()], 'form')
         ->assertSee('Arc-en-ciel')
+        ->assertSee($this->day->toDateString())
         ->assertDontSee('DQ Autre')
         ->callAction('download_pdf')
         ->assertFileDownloaded(BuildProductionList::fileName($this->store, $this->day));
