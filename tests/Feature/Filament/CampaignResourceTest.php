@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Filament\Resources\Campaigns\Pages\CreateCampaign;
 use App\Filament\Resources\Campaigns\Pages\EditCampaign;
 use App\Filament\Resources\Campaigns\Pages\ListCampaigns;
+use App\Filament\Resources\Campaigns\RelationManagers\StudentsRelationManager;
 use App\Models\Campaign;
 use App\Models\Category;
 use App\Models\Design;
@@ -116,4 +117,25 @@ it('publishes and duplicates from the edit page', function () {
     expect(Campaign::firstWhere('slug', 'laurier-2028'))
         ->status->toBe(CampaignStatus::Draft)
         ->name->toBe($campaign->name);
+});
+
+it('generates codes from the codes tab', function () {
+    $campaign = Campaign::factory()->for($this->school)->create();
+    $this->actingAs($this->manager);
+
+    Livewire::test(StudentsRelationManager::class, ['ownerRecord' => $campaign, 'pageClass' => EditCampaign::class])
+        ->callTableAction('generateCodes', data: ['quantity' => 12])
+        ->assertHasNoTableActionErrors()
+        ->assertCountTableRecords(12);
+});
+
+it('refuses more than the batch limit in the codes form', function () {
+    $campaign = Campaign::factory()->for($this->school)->create();
+    $this->actingAs($this->manager);
+
+    Livewire::test(StudentsRelationManager::class, ['ownerRecord' => $campaign, 'pageClass' => EditCampaign::class])
+        ->callTableAction('generateCodes', data: ['quantity' => 5000])
+        ->assertHasTableActionErrors(['quantity' => 'max']);
+
+    expect($campaign->students()->count())->toBe(0);
 });

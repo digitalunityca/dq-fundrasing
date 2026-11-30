@@ -25,17 +25,25 @@ class Student extends Model
         });
     }
 
+    /** A code no student has, archived ones included. */
     public static function generateCode(): string
     {
-        $alphabet = config('platform.referral.alphabet');
-        $length = config('platform.referral.code_length');
-
         do {
-            $code = '';
-            for ($i = 0; $i < $length; $i++) {
-                $code .= $alphabet[random_int(0, strlen($alphabet) - 1)];
-            }
+            $code = static::randomCode();
         } while (static::withTrashed()->where('code', $code)->exists());
+
+        return $code;
+    }
+
+    /** Random characters from an alphabet without look-alikes (no 0/O, 1/I). */
+    public static function randomCode(): string
+    {
+        $alphabet = config('platform.referral.alphabet');
+        $code = '';
+
+        for ($i = 0; $i < config('platform.referral.code_length'); $i++) {
+            $code .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+        }
 
         return $code;
     }
@@ -53,5 +61,17 @@ class Student extends Model
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class);
+    }
+
+    /** The link encoded in the student's QR code. */
+    public function referralUrl(): string
+    {
+        return $this->campaign->url("r/{$this->code}");
+    }
+
+    /** The same link without the scheme, printed under the QR for typing or texting. */
+    public function shortLink(): string
+    {
+        return $this->campaign->host()."/r/{$this->code}";
     }
 }

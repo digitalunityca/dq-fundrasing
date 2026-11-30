@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Campaigns\DuplicateCampaign;
+use App\Actions\Campaigns\GenerateStudentCodes;
 use App\Actions\Campaigns\PublishCampaign;
 use App\Actions\Campaigns\UnpublishCampaign;
 use App\Actions\SyncRolesAndPermissions;
@@ -13,6 +14,7 @@ use App\Models\School;
 use App\Models\Store;
 use App\Models\Student;
 use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Validation\ValidationException;
 
 beforeEach(function () {
@@ -74,3 +76,32 @@ it('refuses to publish a campaign whose sales are over', function () {
 
     PublishCampaign::run($this->manager, $this->campaign);
 })->throws(ValidationException::class);
+
+it('generates the requested number of unique codes, and more later', function () {
+    $first = GenerateStudentCodes::run($this->manager, $this->campaign, 30);
+    $more = GenerateStudentCodes::run($this->manager, $this->campaign, 5);
+
+    $codes = $this->campaign->students()->pluck('code');
+    expect($first)->toHaveCount(30)
+        ->and($more)->toHaveCount(5)
+        ->and($codes->unique())->toHaveCount(35)
+        ->and($codes->every(fn (string $code): bool => (bool) preg_match('/^[A-HJ-NP-Z2-9]{6}$/', $code)))->toBeTrue();
+});
+
+it('builds the referral link on the campaign subdomain', function () {
+    config(['app.url' => 'https://dq-fundraising.ca', 'platform.root_domain' => 'dq-fundraising.ca']);
+    $student = Student::factory()->for($this->campaign)->create(['code' => 'K7M2QP']);
+
+    expect($student->referralUrl())->toBe('https://laurier.dq-fundraising.ca/r/K7M2QP')
+        ->and($student->shortLink())->toBe('laurier.dq-fundraising.ca/r/K7M2QP');
+});
+
+it('refuses a quantity out of range', function (int $quantity) {
+    GenerateStudentCodes::run($this->manager, $this->campaign, $quantity);
+})->with([0, GenerateStudentCodes::MAX_PER_BATCH + 1])->throws(ValidationException::class);
+
+it('refuses to generate codes for a campaign of another store', function () {
+    $foreign = Campaign::factory()->create();
+
+    GenerateStudentCodes::run($this->manager, $foreign, 10);
+})->throws(AuthorizationException::class);
