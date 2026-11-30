@@ -19,11 +19,11 @@ class UserSeeder extends Seeder
         $stores = Store::query()->orderBy('id')->pluck('id', 'name');
 
         $users = [
-            ['admin@example.com', 'Super Admin', Locale::English, Role::SuperAdmin, []],
+            ['admin@example.com', 'Super Admin', Locale::French, Role::SuperAdmin, []],
             ['manager@example.com', 'Marie Gestionnaire', Locale::French, Role::Manager, ['DQ Laval', 'DQ Montréal Plateau']],
-            ['manager2@example.com', 'Mark Manager', Locale::English, Role::Manager, ['DQ Longueuil']],
+            ['manager2@example.com', 'Mark Manager', Locale::French, Role::Manager, ['DQ Longueuil']],
             ['staff@example.com', 'Sam Comptoir', Locale::French, Role::StoreStaff, ['DQ Laval']],
-            ['staff2@example.com', 'Sophie Counter', Locale::English, Role::StoreStaff, ['DQ Longueuil']],
+            ['staff2@example.com', 'Sophie Counter', Locale::French, Role::StoreStaff, ['DQ Longueuil']],
         ];
 
         foreach ($users as [$email, $name, $locale, $role, $storeNames]) {
