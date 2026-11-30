@@ -25,6 +25,31 @@ services:
                 condition: service_started
         networks: [app]
 
+    # Laravel Nightwatch agent; the app sends to it at nightwatch:2407.
+    # With NIGHTWATCH_TOKEN empty in .env it idles instead of restart-looping.
+    # After setting the token: docker compose up -d nightwatch
+    nightwatch:
+        image: dq-fundraising/php:local
+        init: true
+        command:
+            - sh
+            - -c
+            - |
+                if [ -z "$$NIGHTWATCH_TOKEN" ]; then
+                    echo "Nightwatch: NIGHTWATCH_TOKEN is empty in .env; agent idle."
+                    exec sleep infinity
+                fi
+                exec php artisan nightwatch:agent --listen-on=0.0.0.0:2407
+        restart: unless-stopped
+        environment:
+            NIGHTWATCH_TOKEN: '${NIGHTWATCH_TOKEN:-}'
+        volumes:
+            - .:/var/www/html
+        depends_on:
+            app:
+                condition: service_started
+        networks: [app]
+
     web:
         image: nginx:1.29-alpine
         # HTTPS on APP_SSL_PORT; plain HTTP on APP_PORT redirects to it.
