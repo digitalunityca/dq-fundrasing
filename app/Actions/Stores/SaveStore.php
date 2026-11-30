@@ -23,7 +23,7 @@ use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
  * Creates or updates a store and, for a Super Admin, the one payment
- * method it accepts: 'payment_method' => 'stripe' (or null for none) and
+ * method it accepts (required when given): 'payment_method' => 'stripe' and
  * 'payment_credentials' => ['stripe' => ['secret_key' => …, 'webhook_secret' => …]].
  * A blank credential keeps the one already saved for that method.
  */
@@ -73,7 +73,7 @@ class SaveStore
             'opening_hours_en' => ['required', 'string', 'max:1000'],
             'pickup_instructions_fr' => ['nullable', 'required_with:pickup_instructions_en', 'string', 'max:1000'],
             'pickup_instructions_en' => ['nullable', 'required_with:pickup_instructions_fr', 'string', 'max:1000'],
-            ...$this->paymentRules($methods),
+            ...($settingPayment ? $this->paymentRules($methods) : []),
         ], [
             'name.regex' => __('The store name must contain letters.'),
             'city.regex' => __('The city must contain letters.'),
@@ -86,7 +86,7 @@ class SaveStore
             $store->save();
 
             if ($settingPayment) {
-                $this->savePaymentMethod($store, $methods, $data['payment_method'] ?? null, $data['payment_credentials'] ?? []);
+                $this->savePaymentMethod($store, $methods, $data['payment_method'], $data['payment_credentials'] ?? []);
             }
 
             return $store;
@@ -99,7 +99,7 @@ class SaveStore
      * @param  Collection<string, PaymentMethod>  $methods
      * @param  array<string, array<string, ?string>>  $credentialsByGateway
      */
-    private function savePaymentMethod(Store $store, Collection $methods, ?string $chosen, array $credentialsByGateway): void
+    private function savePaymentMethod(Store $store, Collection $methods, string $chosen, array $credentialsByGateway): void
     {
         $store->load('paymentMethods');
 
@@ -118,12 +118,15 @@ class SaveStore
             $typed = Arr::only(array_filter($credentialsByGateway[$gateway] ?? [], 'filled'), $fields);
             $credentials = $typed + ($link?->credentials ?? []);
 
-            $missing = array_filter($fields, fn (string $key): bool => blank($credentials[$key] ?? null));
+            $errors = collect($method->gateway->requiredCredentials())
+                ->filter(fn (string $key): bool => blank($credentials[$key] ?? null))
+                ->mapWithKeys(fn (string $key): array => [$key => __('Enter this key to turn on :method.', ['method' => $method->name])])
+                ->all() ?: ($method->gateway->credentialMismatch($credentials) ?? []);
 
-            if ($missing !== []) {
-                throw ValidationException::withMessages(collect($missing)->mapWithKeys(fn (string $key): array => [
-                    "payment_credentials.{$gateway}.{$key}" => __('Enter this key to turn on :method.', ['method' => $method->name]),
-                ])->all());
+            if ($errors !== []) {
+                throw ValidationException::withMessages(collect($errors)
+                    ->mapWithKeys(fn (string $message, string $key): array => ["payment_credentials.{$gateway}.{$key}" => $message])
+                    ->all());
             }
 
             $store->paymentMethods()->syncWithoutDetaching([
@@ -140,7 +143,7 @@ class SaveStore
      */
     private function paymentRules($methods): array
     {
-        $rules = ['payment_method' => ['nullable', 'string', Rule::in($methods->keys()->all())]];
+        $rules = ['payment_method' => ['required', 'string', Rule::in($methods->keys()->all())]];
 
         foreach ($methods as $gateway => $method) {
             foreach ($method->gateway->credentialFields() as $key => $field) {

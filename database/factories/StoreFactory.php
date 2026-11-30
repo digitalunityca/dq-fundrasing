@@ -32,6 +32,7 @@ class StoreFactory extends Factory
             $store->paymentMethods()->attach(PaymentMethod::query()->where('gateway', PaymentGateway::Stripe)->value('id'), [
                 'is_enabled' => $enabled,
                 'credentials' => [
+                    'publishable_key' => 'pk_test_'.str_repeat('c', 20).'0000',
                     'secret_key' => 'sk_test_'.str_repeat('a', 20).'1234',
                     'webhook_secret' => 'whsec_'.str_repeat('b', 20).'5678',
                 ],

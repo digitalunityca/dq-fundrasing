@@ -38,8 +38,9 @@ function storeFormData(array $overrides = []): array
         'payment_method' => 'stripe',
         'payment_credentials' => [
             'stripe' => [
+                'publishable_key' => 'pk_test_abcdefghij0000',
                 'secret_key' => 'sk_test_abcdefghij1234',
-                'webhook_secret' => 'whsec_abcdefghij5678',
+                'webhook_secret' => null,
             ],
         ],
     ], $overrides);
@@ -93,7 +94,7 @@ it('lets a Super Admin create a store that accepts Stripe, cleaned up', function
         ->contact_email->toBe('dq600@example.com')
         ->map_url->toStartWith('https://www.google.com/maps/search/')
         ->acceptsOnlinePayment()->toBeTrue()
-        ->and($store->paymentLink($this->stripe)->credentials)->toBe(['secret_key' => 'sk_test_abcdefghij1234', 'webhook_secret' => 'whsec_abcdefghij5678']);
+        ->and($store->paymentLink($this->stripe)->credentials)->toBe(['publishable_key' => 'pk_test_abcdefghij0000', 'secret_key' => 'sk_test_abcdefghij1234']);
 });
 
 it('shows the map link as soon as the address is typed', function () {
@@ -127,6 +128,7 @@ it('keeps the saved keys when left blank, and replaces one when typed', function
     expect($store->fresh()->phone)->toBe('450-555-0000')
         ->and($store->fresh()->paymentLink($this->stripe)->credentials)->toBe([
             'webhook_secret' => 'whsec_newsecret0000',
+            'publishable_key' => 'pk_test_'.str_repeat('c', 20).'0000',
             'secret_key' => 'sk_test_'.str_repeat('a', 20).'1234',
         ]);
 });
@@ -135,24 +137,22 @@ it('asks for the keys of the chosen payment method only', function () {
     $this->actingAs($this->admin);
 
     Livewire::test(CreateStore::class)
-        ->fillForm(storeFormData(['payment_credentials' => ['stripe' => ['secret_key' => null, 'webhook_secret' => null]]]))
+        ->fillForm(storeFormData(['payment_credentials' => ['stripe' => ['publishable_key' => null, 'secret_key' => null]]]))
         ->call('create')
-        ->assertHasFormErrors(['payment_credentials.stripe.secret_key' => 'required', 'payment_credentials.stripe.webhook_secret' => 'required']);
+        ->assertHasFormErrors(['payment_credentials.stripe.publishable_key' => 'required', 'payment_credentials.stripe.secret_key' => 'required'])
+        ->assertHasNoFormErrors(['payment_credentials.stripe.webhook_secret']);
 
     expect(Store::where('name', 'DQ Saint-Jérôme')->exists())->toBeFalse();
 });
 
-it('saves a store without online payment, and turns a method off when none is chosen', function () {
-    $store = Store::factory()->withStripe()->create();
+it('requires a payment method, Stripe by default', function () {
     $this->actingAs($this->admin);
 
-    Livewire::test(EditStore::class, ['record' => $store->getRouteKey()])
-        ->fillForm(['payment_method' => null])
-        ->call('save')
-        ->assertHasNoFormErrors();
-
-    expect($store->fresh()->acceptsOnlinePayment())->toBeFalse()
-        ->and($store->fresh()->paymentLink($this->stripe)->credentials)->not->toBeEmpty();
+    Livewire::test(CreateStore::class)
+        ->assertSchemaStateSet(['payment_method' => 'stripe'])
+        ->fillForm(storeFormData(['payment_method' => null]))
+        ->call('create')
+        ->assertHasFormErrors(['payment_method' => 'required']);
 });
 
 it('refuses a duplicate name however it is typed, in French', function () {
@@ -175,10 +175,21 @@ it('checks the address, contact and key formats', function () {
             'phone' => '555-01',
             'contact_email' => 'pas-un-courriel',
             'opening_hours_fr' => '',
-            'payment_credentials' => ['stripe' => ['secret_key' => 'pk_test_abcdefghij1234', 'webhook_secret' => 'secret']],
+            'payment_credentials' => ['stripe' => ['publishable_key' => 'sk_test_abcdefghij1234', 'secret_key' => 'pk_test_abcdefghij1234', 'webhook_secret' => 'secret']],
         ]))
         ->call('create')
-        ->assertHasFormErrors(['postal_code', 'phone', 'contact_email', 'opening_hours_fr', 'payment_credentials.stripe.secret_key', 'payment_credentials.stripe.webhook_secret']);
+        ->assertHasFormErrors(['postal_code', 'phone', 'contact_email', 'opening_hours_fr', 'payment_credentials.stripe.publishable_key', 'payment_credentials.stripe.secret_key', 'payment_credentials.stripe.webhook_secret']);
+
+    expect(Store::count())->toBe(2);
+});
+
+it('refuses mixing a test key with a live key', function () {
+    $this->actingAs($this->admin);
+
+    Livewire::test(CreateStore::class)
+        ->fillForm(storeFormData(['payment_credentials' => ['stripe' => ['publishable_key' => 'pk_live_abcdefghij0000']]]))
+        ->call('create')
+        ->assertHasFormErrors(['payment_credentials.stripe.secret_key']);
 
     expect(Store::count())->toBe(2);
 });

@@ -21,10 +21,10 @@ class StorePaymentMethod extends Pivot
         ];
     }
 
-    /** Every credential the gateway needs is filled in. */
+    /** Every credential the gateway requires is filled in. */
     public function hasCompleteCredentials(PaymentMethod $method): bool
     {
-        foreach (array_keys($method->gateway->credentialFields()) as $key) {
+        foreach ($method->gateway->requiredCredentials() as $key) {
             if (blank($this->credentials[$key] ?? null)) {
                 return false;
             }

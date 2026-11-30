@@ -12,6 +12,7 @@ use App\Rules\PhoneNumber;
 use App\Rules\PostalCode;
 use App\Rules\UniqueStoreName;
 use App\Support\Text;
+use Closure;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -173,7 +174,9 @@ class StoreForm
                     Select::make('payment_method')
                         ->label(__('Payment method'))
                         ->options($methods->mapWithKeys(fn (PaymentMethod $method): array => [$method->gateway->value => $method->name])->all())
-                        ->placeholder(__('No online payment'))
+                        ->default($methods->first()?->gateway->value)
+                        ->required()
+                        ->selectablePlaceholder(false)
                         ->helperText(__('Keys from this store\'s own accounts. They are stored encrypted and never shown again.'))
                         ->native(false)
                         ->live()
@@ -197,15 +200,24 @@ class StoreForm
             $fields[] = TextInput::make("payment_credentials.{$gateway}.{$key}")
                 ->label($field['label'])
                 ->placeholder($field['placeholder'])
-                ->password()
-                ->revealable()
+                ->password($field['secret'])
+                ->revealable($field['secret'])
                 ->autocomplete('off')
                 ->maxLength(255)
                 ->visible(fn (Get $get): bool => $get('payment_method') === $gateway)
-                ->required(fn (?Store $record): bool => blank($record?->paymentLink($method)?->credentials[$key] ?? null))
+                ->required(fn (?Store $record): bool => $field['required'] && blank($record?->paymentLink($method)?->credentials[$key] ?? null))
                 ->regex($field['pattern'])
                 ->validationMessages(['regex' => $field['message']])
-                ->helperText(fn (?Store $record): string => self::savedHint($record, $method, $key));
+                ->rule(fn (Get $get, ?Store $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get, $record, $method, $gateway, $key): void {
+                    $typed = array_filter((array) $get("payment_credentials.{$gateway}"), 'filled');
+                    $mismatch = $method->gateway->credentialMismatch($typed + ($record?->paymentLink($method)?->credentials ?? []));
+
+                    if (isset($mismatch[$key])) {
+                        $fail($mismatch[$key]);
+                    }
+                })
+                ->helperText(fn (?Store $record): string => trim(self::savedHint($record, $method, $key).' '.($field['help'] ?? '')))
+                ->columnSpan($field['required'] ? 1 : 'full');
         }
 
         return $fields;
