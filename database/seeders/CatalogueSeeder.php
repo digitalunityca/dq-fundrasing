@@ -67,8 +67,8 @@ class CatalogueSeeder extends Seeder
                 ]);
             }
 
-            foreach ($data['designs'] as [$nameFr, $nameEn]) {
-                $category->designs()->firstOrCreate(['name_fr' => $nameFr], ['name_en' => $nameEn]);
+            foreach ($data['designs'] as $designPosition => [$nameFr, $nameEn]) {
+                $category->designs()->firstOrCreate(['name_fr' => $nameFr], ['name_en' => $nameEn, 'position' => $designPosition]);
             }
 
             if ($data['flavours']) {

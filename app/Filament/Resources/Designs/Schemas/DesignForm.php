@@ -12,6 +12,7 @@ use App\Support\Money;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
@@ -57,6 +58,13 @@ class DesignForm
                 Group::make()
                     ->columnSpan(['lg' => 1])
                     ->schema([
+                        Section::make(__('Status'))
+                            ->schema([
+                                Toggle::make('is_active')
+                                    ->label(__('Active'))
+                                    ->helperText(__('An inactive design can\'t be added to new campaigns. Campaigns that already sell it keep it.'))
+                                    ->default(true),
+                            ]),
                         Section::make(__('Picture'))
                             ->schema([ProductImageUpload::make()]),
                         Section::make(__('Sizes and prices'))

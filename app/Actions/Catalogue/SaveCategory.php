@@ -28,7 +28,7 @@ class SaveCategory
 
     /**
      * @param  array{
-     *     name_fr: string, name_en: string, description_fr?: ?string, description_en?: ?string,
+     *     name_fr: string, name_en: string, description_fr?: ?string, description_en?: ?string, is_active?: bool,
      *     flavour_ids?: list<int|string>,
      *     sizes: list<array{id?: ?int, name_fr: string, name_en: string, servings_fr?: ?string, servings_en?: ?string, price?: string|int|float|null, price_cents?: ?int}>,
      * }  $data
@@ -49,6 +49,7 @@ class SaveCategory
             'name_en' => ['required', 'string', 'max:255', 'regex:/\pL/u', UniqueCatalogueName::category('name_en', $category)],
             'description_fr' => ['nullable', 'string', 'max:2000'],
             'description_en' => ['nullable', 'string', 'max:2000'],
+            'is_active' => ['sometimes', 'boolean'],
             'flavour_ids' => ['array'],
             'flavour_ids.*' => ['integer', Rule::exists('flavours', 'id')->withoutTrashed()],
             'sizes' => ['required', 'array', 'min:1', 'max:20'],
@@ -64,7 +65,7 @@ class SaveCategory
         ])->validate();
 
         return DB::transaction(function () use ($category, $data): Category {
-            $category->fill(Arr::only($data, ['name_fr', 'name_en', 'description_fr', 'description_en']))->save();
+            $category->fill(Arr::only($data, ['name_fr', 'name_en', 'description_fr', 'description_en', 'is_active']))->save();
 
             $keptIds = [];
 

@@ -48,3 +48,14 @@ it('refuses an archived category', function () {
 it('is reserved to whoever manages the catalogue', function () {
     SaveDesign::run(User::factory()->create()->assignRole(Role::Manager), ['category_id' => $this->category->id, 'name_fr' => 'A', 'name_en' => 'A']);
 })->throws(AuthorizationException::class);
+
+it('puts a new design, or one moved to another category, last in its category', function () {
+    Design::factory()->for($this->category)->create(['position' => 4]);
+    $other = Category::factory()->create();
+
+    $design = SaveDesign::run($this->admin, ['category_id' => $this->category->id, 'name_fr' => 'Arc-en-ciel', 'name_en' => 'Rainbow', 'is_active' => false]);
+    expect($design)->position->toBe(5)->is_active->toBeFalse();
+
+    SaveDesign::run($this->admin, ['category_id' => $other->id, 'name_fr' => 'Arc-en-ciel', 'name_en' => 'Rainbow'], $design);
+    expect($design->fresh()->position)->toBe(1);
+});

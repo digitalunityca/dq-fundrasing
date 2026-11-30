@@ -10,11 +10,15 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\SpatieMediaLibraryImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Filters\TrashedFilter;
+use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class DesignsTable
 {
@@ -41,9 +45,26 @@ class DesignsTable
                     ->state(fn (Design $record): ?string => $record->category?->localized('name'))
                     ->placeholder(__('Archived category'))
                     ->badge(),
+                IconColumn::make('is_active')
+                    ->label(__('Active'))
+                    ->boolean(),
             ])
-            ->defaultSort('name_fr')
+            ->defaultSort('position')
+            ->reorderable('position')
+            ->defaultGroup(
+                Group::make('category_id')
+                    ->label(__('Category'))
+                    ->getTitleFromRecordUsing(fn (Design $record): string => (string) $record->category?->localized('name'))
+                    ->orderQueryUsing(fn (Builder $query, string $direction): Builder => $query->orderBy(
+                        Category::select('position')->whereColumn('categories.id', 'designs.category_id'),
+                        $direction,
+                    ))
+                    ->collapsible(),
+            )
             ->filters([
+                TernaryFilter::make('is_active')
+                    ->label(__('Active'))
+                    ->default(true),
                 SelectFilter::make('category_id')
                     ->label(__('Category'))
                     ->options(fn (): array => Category::query()->orderBy('position')->pluck('name_'.app()->getLocale(), 'id')->all()),

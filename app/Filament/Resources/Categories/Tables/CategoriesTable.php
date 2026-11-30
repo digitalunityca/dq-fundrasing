@@ -10,8 +10,10 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\SpatieMediaLibraryImageColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 
@@ -47,10 +49,16 @@ class CategoriesTable
                 TextColumn::make('flavours_count')
                     ->label(__('Flavours'))
                     ->numeric(),
+                IconColumn::make('is_active')
+                    ->label(__('Active'))
+                    ->boolean(),
             ])
             ->defaultSort('position')
             ->reorderable('position')
             ->filters([
+                TernaryFilter::make('is_active')
+                    ->label(__('Active'))
+                    ->default(true),
                 TrashedFilter::make(),
             ])
             ->recordActions([

@@ -157,3 +157,15 @@ it('creates a flavour without a picture', function () {
 
     expect(Flavour::sole()->name_en)->toBe('Cookie Dough');
 });
+
+it('lists active designs by default and hides inactive ones until asked', function () {
+    $active = Design::factory()->create();
+    $inactive = Design::factory()->create(['is_active' => false]);
+    $this->actingAs($this->admin);
+
+    Livewire::test(ListDesigns::class)
+        ->assertCanSeeTableRecords([$active])
+        ->assertCanNotSeeTableRecords([$inactive])
+        ->filterTable('is_active', false)
+        ->assertCanSeeTableRecords([$inactive]);
+});
