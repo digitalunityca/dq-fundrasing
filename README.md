@@ -15,7 +15,7 @@ docker compose exec app php artisan migrate --seed
 docker compose exec app php artisan operations
 ```
 
-Run every artisan, composer or test command inside the `app` container (`docker compose exec app ...`): it has the PHP extensions the app needs (redis, gd, intl).
+Run every artisan, composer or test command inside the `app` container (`docker compose exec app ...`): it has the PHP extensions the app needs (redis, gd, intl). For a shell in it, use `docker compose exec app zsh` (aliases: `art` for `php artisan`, `pest`; history is kept in `storage/.zsh_history`).
 
 | Service | URL |
 | --- | --- |

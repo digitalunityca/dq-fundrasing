@@ -1,0 +1,8 @@
+autoload -Uz compinit && compinit
+HISTFILE=/var/www/html/storage/.zsh_history
+HISTSIZE=5000
+SAVEHIST=5000
+setopt share_history hist_ignore_dups
+PROMPT='%F{cyan}dq-app%f %F{yellow}%~%f %# '
+alias art='php artisan'
+alias pest='./vendor/bin/pest'
