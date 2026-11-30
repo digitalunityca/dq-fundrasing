@@ -4,11 +4,13 @@ namespace App\Models;
 
 use App\Enums\Locale;
 use App\Enums\Role;
+use App\Support\Text;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -30,6 +32,16 @@ class User extends Authenticatable implements FilamentUser
             'password' => 'hashed',
             'locale' => Locale::class,
         ];
+    }
+
+    protected function name(): Attribute
+    {
+        return Attribute::set(fn (?string $value): ?string => Text::name($value));
+    }
+
+    protected function email(): Attribute
+    {
+        return Attribute::set(fn (?string $value): ?string => Text::email($value));
     }
 
     /** Managers link to many stores, Store staff to one. */

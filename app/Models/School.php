@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToStore;
+use App\Support\Text;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -19,6 +21,26 @@ class School extends Model
         return [
             'default_earned_percentage' => 'decimal:2',
         ];
+    }
+
+    protected function name(): Attribute
+    {
+        return Attribute::set(fn (?string $value): ?string => Text::name($value));
+    }
+
+    protected function contactName(): Attribute
+    {
+        return Attribute::set(fn (?string $value): ?string => Text::name($value));
+    }
+
+    protected function contactEmail(): Attribute
+    {
+        return Attribute::set(fn (?string $value): ?string => Text::email($value));
+    }
+
+    protected function contactPhone(): Attribute
+    {
+        return Attribute::set(fn (?string $value): ?string => Text::name($value));
     }
 
     public function campaigns(): HasMany
