@@ -24,6 +24,7 @@ class UserForm
             ->columns(3)
             ->components([
                 Section::make(__('Account'))
+                    ->collapsible()
                     ->columns(2)
                     ->columnSpan(['lg' => 2])
                     ->schema([
@@ -53,6 +54,7 @@ class UserForm
                             ->helperText(fn (string $operation): ?string => $operation === 'edit' ? __('Leave blank to keep the current password.') : null),
                     ]),
                 Section::make(__('Access'))
+                    ->collapsible()
                     ->columnSpan(['lg' => 1])
                     ->schema([
                         Select::make('role')

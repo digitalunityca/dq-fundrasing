@@ -14,6 +14,7 @@ class RoleForm
         return $schema
             ->components([
                 Section::make(__('Permissions'))
+                    ->collapsible()
                     ->description(__('Choose the admin sections this role can use.'))
                     ->schema([
                         CheckboxList::make('permissions')
