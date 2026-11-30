@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\EditProfile;
 use App\Filament\Resources\Pages\PageResource;
 use App\Filament\Resources\Roles\RoleResource;
@@ -44,7 +45,7 @@ class AdminPanelProvider extends PanelProvider
             ->brandName(config('app.name'))
             ->brandLogo(fn (): View => view('filament.admin.brand'))
             ->brandLogoHeight('2.25rem')
-            ->login()
+            ->login(Login::class)
             ->passwordReset()
             ->profile(EditProfile::class)
             ->colors([
