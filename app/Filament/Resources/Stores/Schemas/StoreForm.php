@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Stores\Schemas;
 
 use App\Enums\Locale;
+use App\Enums\PaymentGateway;
 use App\Enums\Province;
 use App\Filament\Schemas\Components\LocaleFields;
 use App\Models\PaymentMethod;
@@ -186,6 +187,7 @@ class StoreForm
                         ->live()
                         ->columnSpanFull(),
                     ...$methods->flatMap(fn (PaymentMethod $method): array => self::credentialFields($method))->all(),
+                    self::stripeWebhookUrlEntry(),
                 ];
             });
     }
@@ -225,6 +227,23 @@ class StoreForm
         }
 
         return $fields;
+    }
+
+    /**
+     * The address to paste in Stripe > Developers > Webhooks for this store.
+     * It follows APP_URL and PLATFORM_ROOT_DOMAIN, so it differs per environment.
+     */
+    private static function stripeWebhookUrlEntry(): TextEntry
+    {
+        return TextEntry::make('stripe_webhook_url')
+            ->label(__('Stripe webhook'))
+            ->state(fn (?Store $record): string => $record?->exists
+                ? route('webhooks.stripe', $record)
+                : __('Save the store first to get its webhook address.'))
+            ->copyable(fn (?Store $record): bool => (bool) $record?->exists)
+            ->helperText(__('In Stripe, add this endpoint and send it the payment_intent.succeeded event, then paste its signing secret above.'))
+            ->visible(fn (Get $get): bool => $get('payment_method') === PaymentGateway::Stripe->value)
+            ->columnSpanFull();
     }
 
     /** What a Manager sees instead of the keys. */

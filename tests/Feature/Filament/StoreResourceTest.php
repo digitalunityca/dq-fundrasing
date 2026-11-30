@@ -136,6 +136,17 @@ it('keeps the saved keys when left blank, and replaces one when typed', function
         ]);
 });
 
+it('shows a Super Admin the store\'s Stripe webhook address once saved', function () {
+    $store = Store::factory()->withStripe()->create();
+    $this->actingAs($this->admin);
+
+    Livewire::test(CreateStore::class)
+        ->assertSee(__('Save the store first to get its webhook address.'));
+
+    Livewire::test(EditStore::class, ['record' => $store->getRouteKey()])
+        ->assertSee(route('webhooks.stripe', $store));
+});
+
 it('asks for the keys of the chosen payment method only', function () {
     $this->actingAs($this->admin);
 
