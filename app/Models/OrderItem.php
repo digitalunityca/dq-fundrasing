@@ -26,6 +26,14 @@ class OrderItem extends Model
         return $this->quantity * $this->unit_price_cents;
     }
 
+    /** "Blizzard Oreo — 8 po rond, Vanille", as on the receipt. */
+    public function description(?string $locale = null): string
+    {
+        $details = collect([$this->size?->localized('name', $locale), $this->flavour?->localized('name', $locale)])->filter()->implode(', ');
+
+        return $this->design?->localized('name', $locale).($details === '' ? '' : ' — '.$details);
+    }
+
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
