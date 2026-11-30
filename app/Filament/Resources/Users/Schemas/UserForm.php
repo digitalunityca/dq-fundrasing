@@ -5,11 +5,16 @@ namespace App\Filament\Resources\Users\Schemas;
 use App\Enums\Locale;
 use App\Enums\Role;
 use App\Models\Store;
+use App\Models\User;
+use App\Rules\PersonName;
+use App\Rules\UniqueUserEmail;
+use App\Support\Text;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Illuminate\Validation\Rules\Password;
 
 class UserForm
 {
@@ -23,13 +28,15 @@ class UserForm
                         TextInput::make('name')
                             ->label(__('Name'))
                             ->required()
-                            ->maxLength(255),
+                            ->maxLength(255)
+                            ->rule(new PersonName),
                         TextInput::make('email')
                             ->label(__('Email'))
                             ->email()
+                            ->mutateStateForValidationUsing(fn (?string $state): ?string => Text::email($state))
                             ->required()
                             ->maxLength(255)
-                            ->unique(ignoreRecord: true),
+                            ->rule(fn (?User $record): UniqueUserEmail => new UniqueUserEmail($record)),
                         Select::make('locale')
                             ->label(__('Language'))
                             ->options(Locale::class)
@@ -39,7 +46,7 @@ class UserForm
                             ->label(__('Password'))
                             ->password()
                             ->revealable()
-                            ->minLength(8)
+                            ->rule(Password::default())
                             ->required(fn (string $operation): bool => $operation === 'create')
                             ->helperText(fn (string $operation): ?string => $operation === 'edit' ? __('Leave blank to keep the current password.') : null),
                     ]),

@@ -2,6 +2,7 @@
 
 namespace App\Actions\Users;
 
+use App\Actions\Users\Concerns\ValidatesUserData;
 use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -9,7 +10,7 @@ use Lorisleiva\Actions\Concerns\AsAction;
 
 class UpdateUser
 {
-    use AsAction;
+    use AsAction, ValidatesUserData;
 
     /**
      * A blank password keeps the current one.
@@ -18,6 +19,8 @@ class UpdateUser
      */
     public function handle(User $user, array $data): User
     {
+        $data = $this->validateUserData($data, $user);
+
         return DB::transaction(function () use ($user, $data): User {
             $user->fill([
                 'name' => $data['name'],

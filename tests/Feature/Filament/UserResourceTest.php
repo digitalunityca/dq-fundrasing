@@ -106,3 +106,45 @@ it('soft deletes users but never the signed-in one', function () {
     Livewire::test(EditUser::class, ['record' => $this->admin->getRouteKey()])
         ->assertActionHidden(DeleteAction::class);
 });
+
+it('refuses an email already used, whatever its case', function () {
+    User::factory()->create(['email' => 'marie@example.com']);
+    $this->actingAs($this->admin);
+
+    Livewire::test(CreateUser::class)
+        ->fillForm([
+            'name' => 'Marie Tremblay',
+            'email' => 'Marie@Example.com',
+            'locale' => Locale::French->value,
+            'password' => 'secret-password',
+            'role' => Role::SuperAdmin->value,
+        ])
+        ->call('create')
+        ->assertHasFormErrors(['email']);
+});
+
+it('accepts accented names and stores the email in lowercase', function () {
+    $this->actingAs($this->admin);
+
+    Livewire::test(CreateUser::class)
+        ->fillForm([
+            'name' => '  Marie-Ève   Côté ',
+            'email' => ' Marie-Eve.Cote@Example.com ',
+            'locale' => Locale::French->value,
+            'password' => 'secret-password',
+            'role' => Role::SuperAdmin->value,
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    expect(User::firstWhere('name', 'Marie-Ève Côté')->email)->toBe('marie-eve.cote@example.com');
+});
+
+it('refuses a name with digits or symbols', function () {
+    $this->actingAs($this->admin);
+
+    Livewire::test(CreateUser::class)
+        ->fillForm(['name' => 'R2-D2', 'email' => 'r2@example.com', 'locale' => Locale::French->value, 'password' => 'secret-password', 'role' => Role::SuperAdmin->value])
+        ->call('create')
+        ->assertHasFormErrors(['name']);
+});

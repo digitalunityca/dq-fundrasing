@@ -2,11 +2,17 @@
 
 namespace App\Filament\Resources\Schools\Schemas;
 
+use App\Models\School;
 use App\Models\Store;
 use App\Models\User;
+use App\Rules\PersonName;
+use App\Rules\PhoneNumber;
+use App\Rules\UniqueSchoolName;
+use App\Support\Text;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 
 class SchoolForm
@@ -21,7 +27,10 @@ class SchoolForm
                         TextInput::make('name')
                             ->label(__('Name'))
                             ->required()
-                            ->maxLength(255),
+                            ->maxLength(255)
+                            ->regex('/\pL/u')
+                            ->validationMessages(['regex' => __('The school name must contain letters.')])
+                            ->rule(fn (Get $get, ?School $record): UniqueSchoolName => new UniqueSchoolName($get('store_id'), $record)),
                         Select::make('store_id')
                             ->label(__('Store'))
                             ->options(fn (): array => self::storeOptions())
@@ -34,6 +43,7 @@ class SchoolForm
                             ->minValue(0)
                             ->maxValue(100)
                             ->step(0.01)
+                            ->rule('decimal:0,2')
                             ->suffix('%')
                             ->default(config('platform.default_school_earned_percentage'))
                             ->required(),
@@ -43,15 +53,18 @@ class SchoolForm
                     ->schema([
                         TextInput::make('contact_name')
                             ->label(__('Contact name'))
-                            ->maxLength(255),
+                            ->maxLength(255)
+                            ->rule(new PersonName),
                         TextInput::make('contact_email')
                             ->label(__('Contact email'))
                             ->email()
+                            ->mutateStateForValidationUsing(fn (?string $state): ?string => Text::email($state))
                             ->maxLength(255),
                         TextInput::make('contact_phone')
                             ->label(__('Contact phone'))
-                            ->tel()
-                            ->maxLength(255),
+                            ->type('tel')
+                            ->maxLength(30)
+                            ->rule(new PhoneNumber),
                     ]),
             ]);
     }

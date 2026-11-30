@@ -110,3 +110,36 @@ it('edits and soft deletes a school', function () {
         ->contact_phone->toBe('450-555-0000')
         ->trashed()->toBeTrue();
 });
+
+it('refuses a duplicate school name in the same store, in French for French users', function () {
+    School::factory()->for($this->store)->create(['name' => 'École Laurier']);
+    $this->manager->update(['locale' => 'fr']);
+    app()->setLocale('fr');
+    $this->actingAs($this->manager);
+
+    Livewire::test(CreateSchool::class)
+        ->fillForm(['name' => 'ecole  LAURIER', 'default_earned_percentage' => 20])
+        ->call('create')
+        ->assertHasFormErrors(['name' => 'Cette succursale a déjà une école portant ce nom.']);
+
+    expect(School::count())->toBe(1);
+});
+
+it('checks the contact fields and stores them cleaned up', function () {
+    $this->actingAs($this->manager);
+
+    Livewire::test(CreateSchool::class)
+        ->fillForm(['name' => 'École Laurier', 'contact_name' => 'Julie 2000', 'contact_phone' => '555-01', 'contact_email' => 'pas-un-courriel', 'default_earned_percentage' => 12.345])
+        ->call('create')
+        ->assertHasFormErrors(['contact_name', 'contact_phone', 'contact_email', 'default_earned_percentage']);
+
+    Livewire::test(CreateSchool::class)
+        ->fillForm(['name' => '  École   Pierre-D’Iberville ', 'contact_name' => 'Josée  D’Amour', 'contact_phone' => '514-555-0199 poste 2', 'contact_email' => ' Direction@Example.com ', 'default_earned_percentage' => 12.5])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    expect(School::sole())
+        ->name->toBe("École Pierre-D'Iberville")
+        ->contact_name->toBe("Josée D'Amour")
+        ->contact_email->toBe('direction@example.com');
+});

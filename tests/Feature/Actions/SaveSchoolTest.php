@@ -7,6 +7,7 @@ use App\Models\School;
 use App\Models\Store;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Validation\ValidationException;
 
 beforeEach(function () {
     SyncRolesAndPermissions::run();
@@ -53,3 +54,9 @@ it('lets a Super Admin save a school in any store', function () {
 
     expect($school->store->is($this->otherStore))->toBeTrue();
 });
+
+it('refuses a school name already used in the store, even typed differently', function () {
+    School::factory()->for($this->store)->create(['name' => 'École Laurier']);
+
+    SaveSchool::run($this->manager, ['store_id' => $this->store->id, 'name' => 'ECOLE LAURIER', 'default_earned_percentage' => 20]);
+})->throws(ValidationException::class);
