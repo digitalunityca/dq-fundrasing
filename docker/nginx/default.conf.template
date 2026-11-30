@@ -37,3 +37,30 @@ server {
         deny all;
     }
 }
+
+# Cloudflare Tunnel origin (see README, "Testing on a phone"). Reachable only
+# inside the Docker network: cloudflared terminates HTTPS at Cloudflare and
+# forwards plain HTTP here, so PHP is told the request was HTTPS.
+server {
+    listen 8080;
+    server_name _;
+
+    root /var/www/html/public;
+    index index.php;
+    client_max_body_size 25M;
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location ~ \.php$ {
+        fastcgi_pass app:9000;
+        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+        fastcgi_param HTTPS on;
+        include fastcgi_params;
+    }
+
+    location ~ /\.(?!well-known) {
+        deny all;
+    }
+}

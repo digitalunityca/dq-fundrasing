@@ -66,6 +66,19 @@ services:
         depends_on: [app]
         networks: [app]
 
+    # Cloudflare Tunnel for testing on a phone (see README). Only starts with
+    # the "tunnel" profile: docker compose --profile tunnel up -d tunnel
+    # The tunnel's public hostnames point at http://web:8080 (Cloudflare dashboard).
+    tunnel:
+        image: cloudflare/cloudflared:2026.10.0
+        command: tunnel --no-autoupdate run
+        profiles: [tunnel]
+        restart: unless-stopped
+        environment:
+            TUNNEL_TOKEN: '${CLOUDFLARE_TUNNEL_TOKEN:-}'
+        depends_on: [web]
+        networks: [app]
+
     mysql:
         image: mysql:8.4
         ports:
