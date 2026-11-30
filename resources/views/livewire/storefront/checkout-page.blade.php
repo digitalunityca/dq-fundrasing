@@ -19,7 +19,8 @@
         </div>
     @else
         {{-- Stepper --}}
-        <ol class="mt-5 flex items-center gap-2 text-sm" aria-label="{{ __('Checkout steps') }}">
+        {{-- On phones the steps and the folded summary stay under the header while scrolling --}}
+        <ol class="sticky top-16 z-20 -mx-4 mt-3 flex items-center gap-2 bg-surface/95 px-4 py-2 text-sm backdrop-blur sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:mt-5 lg:bg-transparent lg:p-0 lg:backdrop-blur-none" aria-label="{{ __('Checkout steps') }}">
             @foreach ($steps as $number => $stepLabel)
                 <li class="flex items-center gap-2" @if ($number === $step) aria-current="step" @endif>
                     <span @class([
@@ -114,12 +115,9 @@
                             @endif
 
                             <div class="mt-6 lg:hidden" wire:ignore
-                                 x-data="{ id: null }"
-                                 x-init="
-                                    const render = () => { id = turnstile.render($refs.widget, { sitekey: @js(config('services.turnstile.site_key')), language: @js(app()->getLocale()), callback: (token) => $wire.turnstileToken = token, 'expired-callback': () => $wire.turnstileToken = '' }) };
-                                    if (! $el.offsetParent) return;
-                                    window.turnstile ? render() : window.addEventListener('turnstile-ready', render, { once: true });
-                                 "
+                                 x-data="{ id: null, render() { if (this.id !== null || ! this.$el.offsetParent || ! window.turnstile) { return; } this.id = turnstile.render(this.$refs.widget, { sitekey: @js(config('services.turnstile.site_key')), language: @js(app()->getLocale()), callback: (token) => this.$wire.turnstileToken = token, 'expired-callback': () => this.$wire.turnstileToken = '' }); } }"
+                                 x-init="render(); window.addEventListener('turnstile-ready', () => render(), { once: true })"
+                                 x-on:resize.window.debounce.200ms="render()"
                                  x-on:turnstile-reset.window="id !== null && turnstile.reset(id)">
                                 <div x-ref="widget"></div>
                             </div>
@@ -171,11 +169,19 @@
                         <p class="mt-1 text-sm text-muted">{{ __('The card form opens once your details are entered.') }}</p>
                     @endif
                 </section>
+
+                <div class="lg:hidden">
+                    <p class="flex items-center justify-center gap-1.5 text-sm font-medium text-ink"><svg class="size-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 1a4.5 4.5 0 0 0-4.5 4.5V9H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-.5V5.5A4.5 4.5 0 0 0 10 1Zm3 8V5.5a3 3 0 1 0-6 0V9h6Z" clip-rule="evenodd"/></svg> {{ __('Secure payment by Stripe') }}</p>
+                    <p class="mt-3 rounded-xl bg-white px-3 py-2 text-center text-xs text-ink">
+                        <strong>{{ __('All sales are final.') }}</strong> {{ __('No refunds or changes after payment.') }}
+                        @if ($policy)<a href="{{ $policy->url() }}" class="underline underline-offset-2 hover:text-orange-deep" target="_blank">{{ $policy->localized('title') }}</a>@endif
+                    </p>
+                </div>
             </div>
 
             {{-- Summary --}}
-            <aside class="order-first lg:sticky lg:top-24 lg:order-none lg:self-start" x-data="{ open: false, wide: window.matchMedia('(min-width: 1024px)').matches }" x-on:resize.window="wide = window.matchMedia('(min-width: 1024px)').matches">
-                <div class="rounded-3xl bg-white p-5 sm:p-6">
+            <aside class="sticky top-[108px] z-10 order-first lg:top-24 lg:order-none lg:self-start" x-data="{ open: false, wide: window.matchMedia('(min-width: 1024px)').matches }" x-on:resize.window="wide = window.matchMedia('(min-width: 1024px)').matches">
+                <div class="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-line lg:p-6 lg:shadow-none lg:ring-0">
                     {{-- On phones the summary starts folded to one line with the total --}}
                     <button type="button" x-on:click="open = ! open" x-bind:aria-expanded="open" class="flex w-full items-center justify-between gap-3 text-left lg:hidden">
                         <span>
@@ -190,7 +196,7 @@
                     <div class="hidden lg:block">
                         <h2 class="text-lg font-bold">{{ __('Your order') }}</h2>
                     </div>
-                    <div x-show="open || wide">
+                    <div x-show="open || wide" class="max-lg:max-h-[50vh] max-lg:overflow-y-auto">
                     <p class="mt-1 text-sm text-muted">{{ __('For :school', ['school' => $campaign->school->name]) }}</p>
 
                     <ul class="mt-4 divide-y divide-line">
@@ -229,22 +235,21 @@
 
                     @if ($step < 3)
                     <div class="mt-4 hidden lg:block" wire:ignore
-                         x-data="{ id: null }"
-                         x-init="
-                            const render = () => { id = turnstile.render($refs.widget, { sitekey: @js(config('services.turnstile.site_key')), language: @js(app()->getLocale()), callback: (token) => $wire.turnstileToken = token, 'expired-callback': () => $wire.turnstileToken = '' }) };
-                            if (! $el.offsetParent) return;
-                            window.turnstile ? render() : window.addEventListener('turnstile-ready', render, { once: true });
-                         "
+                         x-data="{ id: null, render() { if (this.id !== null || ! this.$el.offsetParent || ! window.turnstile) { return; } this.id = turnstile.render(this.$refs.widget, { sitekey: @js(config('services.turnstile.site_key')), language: @js(app()->getLocale()), callback: (token) => this.$wire.turnstileToken = token, 'expired-callback': () => this.$wire.turnstileToken = '' }); } }"
+                         x-init="render(); window.addEventListener('turnstile-ready', () => render(), { once: true })"
+                         x-on:resize.window.debounce.200ms="render()"
                          x-on:turnstile-reset.window="id !== null && turnstile.reset(id)">
                         <div x-ref="widget"></div>
                     </div>
                     @error('turnstileToken') <p class="{{ $error }}">{{ $message }}</p> @enderror
                     @endif
+                    <div class="hidden lg:block">
                     <p class="mt-4 flex items-center justify-center gap-1.5 text-sm font-medium text-ink"><svg class="size-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 1a4.5 4.5 0 0 0-4.5 4.5V9H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-.5V5.5A4.5 4.5 0 0 0 10 1Zm3 8V5.5a3 3 0 1 0-6 0V9h6Z" clip-rule="evenodd"/></svg> {{ __('Secure payment by Stripe') }}</p>
                     <p class="mt-3 rounded-xl bg-surface px-3 py-2 text-center text-xs text-ink">
                         <strong>{{ __('All sales are final.') }}</strong> {{ __('No refunds or changes after payment.') }}
                         @if ($policy)<a href="{{ $policy->url() }}" class="underline underline-offset-2 hover:text-orange-deep" target="_blank">{{ $policy->localized('title') }}</a>@endif
                     </p>
+                    </div>
                 </div>
             </aside>
         </div>
