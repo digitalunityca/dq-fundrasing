@@ -78,7 +78,7 @@
                             @endphp
                             <article wire:key="offer-{{ $offer->id }}"
                                      x-data="{
-                                        size: {{ $sizes->first()?->id ?? 'null' }}, flavour: '', qty: 1, added: false,
+                                        size: {{ $sizes->first()?->id ?? 'null' }}, flavour: '', qty: 1, added: false, needsFlavour: false, requiresFlavour: {{ $offer->flavours->isNotEmpty() ? 'true' : 'false' }},
                                         prices: @js($prices),
                                         money(cents) { return new Intl.NumberFormat(@js(app()->getLocale() === 'fr' ? 'fr-CA' : 'en-CA'), { style: 'currency', currency: 'CAD' }).format(cents / 100) },
                                      }"
@@ -126,12 +126,18 @@
                                     </fieldset>
 
                                     @if ($offer->flavours->isNotEmpty())
-                                        <select x-model="flavour" aria-label="{{ __('Flavour') }}" class="mt-3 min-h-11 w-full rounded-lg border-0 bg-surface px-3 py-2 text-base sm:min-h-0 sm:text-sm ring-1 ring-line focus:ring-2 focus:ring-orange">
-                                            <option value="">{{ __('Choose a flavour') }}</option>
-                                            @foreach ($offer->flavours as $flavour)
-                                                <option value="{{ $flavour->id }}">{{ $flavour->localized('name') }}</option>
-                                            @endforeach
-                                        </select>
+                                        <fieldset class="mt-3">
+                                            <legend class="mb-1.5 text-xs font-semibold" x-bind:class="needsFlavour ? 'text-red-600' : 'text-muted'">{{ __('Choose a flavour') }}</legend>
+                                            <div class="flex flex-wrap gap-1.5">
+                                                @foreach ($offer->flavours as $flavour)
+                                                    <label wire:key="flavour-{{ $offer->id }}-{{ $flavour->id }}" class="cursor-pointer">
+                                                        <input type="radio" class="peer sr-only" name="flavour-{{ $offer->id }}" value="{{ $flavour->id }}" x-model="flavour" x-on:change="needsFlavour = false">
+                                                        <span class="flex min-h-10 items-center rounded-lg px-3 text-sm ring-1 ring-line transition peer-checked:bg-navy peer-checked:text-white peer-checked:ring-navy peer-focus-visible:ring-2 peer-focus-visible:ring-orange sm:min-h-8 sm:px-2.5 sm:text-xs">{{ $flavour->localized('name') }}</span>
+                                                    </label>
+                                                @endforeach
+                                            </div>
+                                            <p x-show="needsFlavour" x-cloak class="mt-1.5 text-xs text-red-600">{{ __('Pick a flavour first.') }}</p>
+                                        </fieldset>
                                     @endif
 
                                     <div class="mt-auto flex items-center gap-2 pt-4">
@@ -141,8 +147,7 @@
                                             <button type="button" class="flex size-11 items-center justify-center text-lg leading-none text-muted hover:text-ink sm:size-9" x-on:click="qty++" aria-label="{{ __('More') }}">+</button>
                                         </div>
                                         <button type="button"
-                                                x-bind:disabled="{{ $offer->flavours->isNotEmpty() ? '! flavour' : 'false' }}"
-                                                x-on:click="$wire.add({{ $offer->id }}, size, flavour ? Number(flavour) : null, qty).then(() => { added = true; qty = 1; setTimeout(() => added = false, 1500) })"
+                                                x-on:click="if (requiresFlavour && ! flavour) { needsFlavour = true; return; } $wire.add({{ $offer->id }}, size, flavour ? Number(flavour) : null, qty).then(() => { added = true; qty = 1; setTimeout(() => added = false, 1500) })"
                                                 class="min-h-11 flex-1 whitespace-nowrap rounded-lg bg-orange px-2 text-sm font-semibold sm:min-h-9 sm:text-[13px] text-navy transition hover:bg-orange-light disabled:cursor-not-allowed disabled:opacity-40">
                                             <span x-show="! added">{{ __('Add') }} · <span x-text="money(prices[size] * Math.max(1, qty || 1))"></span></span>
                                             <span x-show="added" x-cloak>{{ __('Added') }} ✓</span>
