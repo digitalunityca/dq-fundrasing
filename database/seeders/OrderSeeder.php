@@ -43,9 +43,12 @@ class OrderSeeder extends Seeder
         $placedAt = Carbon::instance(fake()->dateTimeBetween($campaign->sale_starts_on, $saleEnd->copy()->endOfDay()))->min(now());
         $pickupDate = Carbon::instance(fake()->dateTimeBetween($campaign->pickup_starts_on, $campaign->pickup_ends_on))->startOfDay();
 
-        if ($status === OrderStatus::PickedUp && $pickupDate->isFuture()) {
-            $status = OrderStatus::Paid;
-        }
+        // Paid orders whose pickup day has passed were picked up, and none was picked up early.
+        $status = match (true) {
+            $status === OrderStatus::Paid && $pickupDate->isPast() => OrderStatus::PickedUp,
+            $status === OrderStatus::PickedUp && $pickupDate->isFuture() => OrderStatus::Paid,
+            default => $status,
+        };
 
         $order = Order::create([
             'campaign_id' => $campaign->id,
