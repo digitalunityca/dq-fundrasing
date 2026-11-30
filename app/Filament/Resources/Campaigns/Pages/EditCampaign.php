@@ -53,6 +53,15 @@ class EditCampaign extends EditRecord
         return CampaignForm::fillFrom($record) + $data;
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        return CampaignForm::mergeDesigns($data);
+    }
+
     /** @param  array<string, mixed>  $data */
     protected function handleRecordUpdate(Model $record, array $data): Model
     {

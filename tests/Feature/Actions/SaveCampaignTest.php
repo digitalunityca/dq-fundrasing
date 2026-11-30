@@ -134,3 +134,12 @@ it('locks the subdomain and school once the campaign has codes or is published',
 
     expect(SaveCampaign::run($this->manager, campaignData(['name' => 'Renommée']), $campaign)->name)->toBe('Renommée');
 })->with(['codes', 'published']);
+
+it('suggests a unique subdomain from the school and campaign names', function () {
+    Campaign::factory()->create(['slug' => 'ecole-laurier-printemps-2027', 'deleted_at' => now()]);
+
+    expect(Campaign::suggestSlug('École Laurier', 'Printemps 2027'))->toBe('ecole-laurier-printemps-2027-2')
+        ->and(Campaign::suggestSlug('École primaire Les Explorateurs de Saint-Jérôme-des-Laurentides', 'Printemps 2027'))
+        ->toHaveLength(60)->not->toEndWith('-')
+        ->and(Campaign::suggestSlug(null, null))->toBe('');
+});

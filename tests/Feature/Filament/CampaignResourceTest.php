@@ -47,27 +47,28 @@ it('lists only the campaigns of the manager\'s stores', function () {
     $this->get(route('filament.admin.resources.campaigns.edit', $foreign))->assertNotFound();
 });
 
-it('creates a campaign, prefilling the percentage and subdomain from the school', function () {
+it('creates a campaign, prefilling the percentage from the school and the subdomain from the school and name', function () {
     $this->actingAs($this->manager);
     $undoRepeaterFake = Repeater::fake();
 
     Livewire::test(CreateCampaign::class)
         ->fillForm(['school_id' => $this->school->id])
         ->assertSchemaStateSet(['earned_percentage' => '18.00', 'slug' => 'ecole-laurier'])
+        ->fillForm(['name' => 'Printemps 2027'])
+        ->assertSchemaStateSet(['slug' => 'ecole-laurier-printemps-2027'])
         ->fillForm([
-            'name' => 'Printemps 2027',
             'sale_starts_on' => '2027-03-01',
             'sale_ends_on' => '2027-03-14',
             'pickup_starts_on' => '2027-03-20',
             'pickup_ends_on' => '2027-03-22',
-            'designs' => [['design_id' => $this->design->id, 'size_ids' => $this->design->category->sizes->modelKeys(), 'flavour_ids' => []]],
+            "designs_{$this->design->category_id}" => [['design_id' => $this->design->id, 'size_ids' => $this->design->category->sizes->modelKeys(), 'flavour_ids' => []]],
         ])
         ->call('create')
         ->assertHasNoFormErrors();
 
     $undoRepeaterFake();
 
-    $campaign = Campaign::firstWhere('slug', 'ecole-laurier');
+    $campaign = Campaign::firstWhere('slug', 'ecole-laurier-printemps-2027');
     expect($campaign->store_id)->toBe($this->store->id)
         ->and($campaign->designs)->toHaveCount(1);
 });
@@ -89,9 +90,9 @@ it('fills the edit form with the designs and shows the subdomain locked once cod
     $undoRepeaterFake = Repeater::fake();
 
     Livewire::test(EditCampaign::class, ['record' => $campaign->getRouteKey()])
-        ->assertSchemaStateSet(['designs' => [['design_id' => $this->design->id, 'size_ids' => $this->design->category->sizes->modelKeys(), 'flavour_ids' => []]]])
-        ->assertFormFieldDisabled('slug')
-        ->assertFormFieldDisabled('school_id')
+        ->assertSchemaStateSet(["designs_{$this->design->category_id}" => [['design_id' => $this->design->id, 'size_ids' => $this->design->category->sizes->modelKeys(), 'flavour_ids' => []]]])
+        ->assertFormFieldDisabled('campaign_tabs.slug')
+        ->assertFormFieldDisabled('campaign_tabs.school_id')
         ->fillForm(['name' => 'Renommée'])
         ->call('save')
         ->assertHasNoFormErrors();
@@ -102,7 +103,7 @@ it('fills the edit form with the designs and shows the subdomain locked once cod
 });
 
 it('publishes and duplicates from the edit page', function () {
-    $campaign = Campaign::factory()->for($this->school)->create(['slug' => 'laurier']);
+    $campaign = Campaign::factory()->for($this->school)->create(['slug' => 'laurier', 'name' => 'Printemps 2026']);
     $campaign->designs()->create(['design_id' => $this->design->id])->sizes()->attach($this->design->category->sizes);
     $this->actingAs($this->manager);
 
@@ -113,12 +114,12 @@ it('publishes and duplicates from the edit page', function () {
     expect($campaign->fresh()->status)->toBe(CampaignStatus::Scheduled);
 
     Livewire::test(EditCampaign::class, ['record' => $campaign->getRouteKey()])
-        ->callAction('duplicate', ['slug' => 'laurier-2028'])
+        ->callAction('duplicate')
         ->assertHasNoActionErrors();
 
-    expect(Campaign::firstWhere('slug', 'laurier-2028'))
+    expect(Campaign::firstWhere('slug', 'ecole-laurier-printemps-2027'))
         ->status->toBe(CampaignStatus::Draft)
-        ->name->toBe($campaign->name);
+        ->name->toBe('Printemps 2027');
 });
 
 it('generates codes from the codes tab', function () {
@@ -157,4 +158,73 @@ it('downloads the QR archive and sends it to the school from the codes tab', fun
         ->assertNotified('Archive QR en route vers direction@laurier.example.');
 
     Mail::assertQueued(QrArchiveMail::class);
+});
+
+it('stops following the names once the subdomain is typed by hand, and follows them again when cleared', function () {
+    $this->actingAs($this->manager);
+
+    Livewire::test(CreateCampaign::class)
+        ->fillForm(['school_id' => $this->school->id, 'slug' => 'laurier'])
+        ->fillForm(['name' => 'Printemps 2027'])
+        ->assertSchemaStateSet(['slug' => 'laurier'])
+        ->fillForm(['slug' => ''])
+        ->assertSchemaStateSet(['slug' => 'ecole-laurier-printemps-2027']);
+});
+
+it('keeps following the names on a draft whose subdomain was never typed by hand', function () {
+    $campaign = Campaign::factory()->for($this->school)->create(['name' => 'Printemps 2027', 'slug' => 'ecole-laurier-printemps-2027']);
+    $custom = Campaign::factory()->for($this->school)->create(['name' => 'Automne 2027', 'slug' => 'laurier-automne']);
+    $this->actingAs($this->manager);
+
+    Livewire::test(EditCampaign::class, ['record' => $campaign->getRouteKey()])
+        ->fillForm(['name' => 'Printemps 2028'])
+        ->assertSchemaStateSet(['slug' => 'ecole-laurier-printemps-2028']);
+
+    Livewire::test(EditCampaign::class, ['record' => $custom->getRouteKey()])
+        ->fillForm(['name' => 'Automne 2028'])
+        ->assertSchemaStateSet(['slug' => 'laurier-automne']);
+});
+
+it('groups the designs by category and saves them in catalogue order', function () {
+    $this->design->category->update(['position' => 2]);
+    $firstCategory = Category::factory()->withSizes()->create(['position' => 1]);
+    $firstDesign = Design::factory()->for($firstCategory)->create();
+    $this->actingAs($this->manager);
+    $undoRepeaterFake = Repeater::fake();
+
+    Livewire::test(CreateCampaign::class)
+        ->fillForm([
+            'school_id' => $this->school->id,
+            'name' => 'Printemps 2027',
+            'sale_starts_on' => '2027-03-01',
+            'sale_ends_on' => '2027-03-14',
+            'pickup_starts_on' => '2027-03-20',
+            'pickup_ends_on' => '2027-03-22',
+            "designs_{$this->design->category_id}" => [['design_id' => $this->design->id, 'size_ids' => $this->design->category->sizes->modelKeys(), 'flavour_ids' => []]],
+            "designs_{$firstCategory->id}" => [['design_id' => $firstDesign->id, 'size_ids' => $firstCategory->sizes->modelKeys(), 'flavour_ids' => []]],
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $undoRepeaterFake();
+
+    expect(Campaign::sole()->designs->pluck('design_id')->all())->toBe([$firstDesign->id, $this->design->id]);
+});
+
+it('asks for at least one design', function () {
+    $this->actingAs($this->manager);
+
+    Livewire::test(CreateCampaign::class)
+        ->fillForm([
+            'school_id' => $this->school->id,
+            'name' => 'Printemps 2027',
+            'sale_starts_on' => '2027-03-01',
+            'sale_ends_on' => '2027-03-14',
+            'pickup_starts_on' => '2027-03-20',
+            'pickup_ends_on' => '2027-03-22',
+        ])
+        ->call('create')
+        ->assertHasFormErrors(["designs_{$this->design->category_id}"]);
+
+    expect(Campaign::count())->toBe(0);
 });

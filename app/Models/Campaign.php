@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 #[Fillable([
     'store_id', 'school_id', 'name', 'slug', 'message_fr', 'message_en',
@@ -25,6 +26,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class Campaign extends Model
 {
+    /** A DNS label holds at most 63 characters. */
+    public const int SLUG_MAX_LENGTH = 63;
+
     use BelongsToStore, HasFactory, HasLocalizedAttributes, SoftDeletes;
 
     protected function casts(): array
@@ -128,5 +132,30 @@ class Campaign extends Model
         $scheme = parse_url((string) config('app.url'), PHP_URL_SCHEME) ?: 'https';
 
         return "{$scheme}://{$this->host()}".($path === '' ? '' : '/'.ltrim($path, '/'));
+    }
+
+    /**
+     * The subdomain suggested from the school and campaign names, e.g.
+     * "ecole-laurier-printemps-2027", made unique among all campaigns
+     * (archived ones included) with a -2, -3… suffix when needed.
+     */
+    public static function suggestSlug(?string $schoolName, ?string $campaignName, ?self $ignore = null): string
+    {
+        $base = Str::of(Str::slug(trim("{$schoolName} {$campaignName}")))
+            ->limit(self::SLUG_MAX_LENGTH - 3, '')
+            ->trim('-')
+            ->toString();
+
+        if (strlen($base) < 3) {
+            return '';
+        }
+
+        $slug = $base;
+
+        for ($suffix = 2; static::withTrashed()->where('slug', $slug)->when($ignore?->exists, fn ($query) => $query->whereKeyNot($ignore->getKey()))->exists(); $suffix++) {
+            $slug = "{$base}-{$suffix}";
+        }
+
+        return $slug;
     }
 }

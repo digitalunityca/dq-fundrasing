@@ -14,83 +14,99 @@ use App\Rules\CampaignSlug;
 use App\Support\Money;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Schemas\Components\Grid;
-use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class CampaignForm
 {
     public static function configure(Schema $schema): Schema
     {
         return $schema
-            ->columns(3)
+            ->columns(1)
             ->components([
-                Group::make()
-                    ->columnSpan(['lg' => 2])
-                    ->schema([
-                        Section::make(__('Campaign'))
-                            ->columns(2)
-                            ->schema([
-                                self::schoolSelect(),
-                                TextInput::make('name')
-                                    ->label(__('Name'))
-                                    ->placeholder(__('Spring :year', ['year' => now()->year + 1]))
-                                    ->required()
-                                    ->maxLength(255)
-                                    ->regex('/\pL/u')
-                                    ->validationMessages(['regex' => __('The name must contain letters.')]),
-                                self::slugInput()->columnSpanFull(),
-                            ]),
-                        Section::make(__('Message'))
-                            ->description(__('Shown on the campaign page, in the buyer\'s language. Optional.'))
-                            ->schema([
-                                LocaleFields::make(fn (Locale $locale): array => [
-                                    Textarea::make("message_{$locale->value}")
-                                        ->hiddenLabel()
-                                        ->label(__('Message'))
-                                        ->rows(3)
-                                        ->maxLength(2000),
-                                ]),
-                            ]),
+                Tabs::make(__('Campaign'))
+                    ->key('campaign_tabs')
+                    ->persistTabInQueryString()
+                    ->tabs([
+                        self::generalTab(),
+                        self::datesTab(),
+                        self::messageTab(),
+                        self::designsTab(),
                     ]),
-                Group::make()
-                    ->columnSpan(['lg' => 1])
-                    ->schema([
-                        Section::make(__('Dates'))
-                            ->schema([
-                                Grid::make(2)->schema([
-                                    self::datePicker('sale_starts_on', __('Sales start')),
-                                    self::datePicker('sale_ends_on', __('Sales end'), after: 'sale_starts_on', message: __('Sales must end on or after the day they start.')),
-                                    self::datePicker('pickup_starts_on', __('Pickup starts'), after: 'sale_ends_on', message: __('Pickup must start on or after the last day of sales.')),
-                                    self::datePicker('pickup_ends_on', __('Pickup ends'), after: 'pickup_starts_on', message: __('Pickup must end on or after the day it starts.')),
-                                ]),
-                            ]),
-                        Section::make(__('School share'))
-                            ->schema([
-                                TextInput::make('earned_percentage')
-                                    ->label(__('Earned percentage'))
-                                    ->helperText(__('Of paid sales before tax. Copied from the school, can be changed.'))
-                                    ->numeric()
-                                    ->minValue(0)
-                                    ->maxValue(100)
-                                    ->step(0.01)
-                                    ->rule('decimal:0,2')
-                                    ->suffix('%')
-                                    ->required(),
-                            ]),
-                    ]),
-                Section::make(__('Designs'))
-                    ->description(__('The cakes sold in this campaign, in display order (drag to reorder), each with the sizes and flavours offered.'))
-                    ->columnSpanFull()
-                    ->schema([self::designsRepeater()]),
+            ]);
+    }
+
+    private static function generalTab(): Tab
+    {
+        return Tab::make(__('General'))
+            ->icon(Heroicon::OutlinedMegaphone)
+            ->columns(2)
+            ->schema([
+                self::schoolSelect(),
+                TextInput::make('name')
+                    ->label(__('Name'))
+                    ->placeholder(__('Spring :year', ['year' => now()->year + 1]))
+                    ->live(onBlur: true)
+                    ->afterStateUpdated(fn (Get $get, Set $set, ?Campaign $record) => self::refreshSlug($get, $set, $record))
+                    ->required()
+                    ->maxLength(255)
+                    ->regex('/\pL/u')
+                    ->validationMessages(['regex' => __('The name must contain letters.')]),
+                self::slugInput()->columnSpanFull(),
+                self::slugFollowsNamesInput(),
+                TextInput::make('earned_percentage')
+                    ->label(__('Earned percentage'))
+                    ->helperText(__('Of paid sales before tax. Copied from the school, can be changed.'))
+                    ->numeric()
+                    ->minValue(0)
+                    ->maxValue(100)
+                    ->step(0.01)
+                    ->rule('decimal:0,2')
+                    ->suffix('%')
+                    ->default(config('platform.default_school_earned_percentage'))
+                    ->required(),
+            ]);
+    }
+
+    private static function datesTab(): Tab
+    {
+        return Tab::make(__('Dates'))
+            ->icon(Heroicon::OutlinedCalendarDays)
+            ->columns(2)
+            ->schema([
+                self::datePicker('sale_starts_on', __('Sales start')),
+                self::datePicker('sale_ends_on', __('Sales end'), after: 'sale_starts_on', message: __('Sales must end on or after the day they start.')),
+                self::datePicker('pickup_starts_on', __('Pickup starts'), after: 'sale_ends_on', message: __('Pickup must start on or after the last day of sales.')),
+                self::datePicker('pickup_ends_on', __('Pickup ends'), after: 'pickup_starts_on', message: __('Pickup must end on or after the day it starts.')),
+            ]);
+    }
+
+    private static function messageTab(): Tab
+    {
+        return Tab::make(__('Message'))
+            ->icon(Heroicon::OutlinedChatBubbleBottomCenterText)
+            ->schema([
+                LocaleFields::make(fn (Locale $locale): array => [
+                    Textarea::make("message_{$locale->value}")
+                        ->label(__('Message'))
+                        ->helperText(__('Shown on the campaign page, in the buyer\'s language. Optional.'))
+                        ->rows(4)
+                        ->maxLength(2000),
+                ]),
             ]);
     }
 
@@ -113,10 +129,7 @@ class CampaignForm
                 }
 
                 $set('earned_percentage', $school->default_earned_percentage);
-
-                if (blank($get('slug')) && ! $record?->exists) {
-                    $set('slug', Str::limit(Str::slug($school->name), 40, ''));
-                }
+                self::refreshSlug($get, $set, $record);
             });
     }
 
@@ -126,16 +139,48 @@ class CampaignForm
             ->label(__('Subdomain'))
             ->prefix('https://')
             ->suffix('.'.config('platform.root_domain'))
-            ->placeholder('ecole-laurier')
+            ->placeholder('ecole-laurier-printemps-2027')
             ->required()
-            ->maxLength(40)
+            ->maxLength(Campaign::SLUG_MAX_LENGTH)
+            ->live(onBlur: true)
+            ->afterStateUpdated(function (?string $state, Get $get, Set $set, ?Campaign $record): void {
+                // Typed by hand: stop following the names. Cleared: follow them again.
+                $set('slug_follows_names', blank($state));
+
+                if (blank($state)) {
+                    self::refreshSlug($get, $set, $record);
+                }
+            })
             ->mutateStateForValidationUsing(fn (?string $state): string => Str::lower(trim((string) $state)))
             ->rule(fn (?Campaign $record): CampaignSlug => new CampaignSlug($record))
             ->disabled(fn (?Campaign $record): bool => (bool) $record?->isSlugLocked())
             ->dehydrated()
             ->helperText(fn (?Campaign $record): string => $record?->isSlugLocked()
                 ? __('Locked: the QR cards already point to this address.')
-                : __('The campaign\'s web address. It is printed on the QR cards and locked once the campaign is published or has codes.'));
+                : __('Follows the school and campaign names until you type your own. Printed on the QR cards and locked once the campaign is published or has codes.'));
+    }
+
+    /** Whether the subdomain still follows the names: always on a new campaign, on an existing one only if it was never typed by hand. */
+    private static function slugFollowsNamesInput(): Hidden
+    {
+        return Hidden::make('slug_follows_names')
+            ->default(true)
+            ->afterStateHydrated(function (Hidden $component, ?Campaign $record): void {
+                if ($record?->exists) {
+                    $component->state($record->slug === Campaign::suggestSlug($record->school?->name, $record->name, $record));
+                }
+            })
+            ->dehydrated(false);
+    }
+
+    /** Re-derives the subdomain from the school and campaign names, unless it is locked or was typed by hand. */
+    public static function refreshSlug(Get $get, Set $set, ?Campaign $record): void
+    {
+        if ($record?->isSlugLocked() || ! $get('slug_follows_names')) {
+            return;
+        }
+
+        $set('slug', Campaign::suggestSlug(School::find($get('school_id'))?->name, $get('name'), $record));
     }
 
     private static function datePicker(string $name, string $label, ?string $after = null, ?string $message = null): DatePicker
@@ -143,7 +188,6 @@ class CampaignForm
         $picker = DatePicker::make($name)
             ->label($label)
             ->native(false)
-            ->displayFormat('j M Y')
             ->firstDayOfWeek(7)
             ->closeOnDateSelection()
             ->required();
@@ -158,77 +202,113 @@ class CampaignForm
         return $picker;
     }
 
-    private static function designsRepeater(): Repeater
+    /** One block per catalogue category, each listing the designs of that category sold in the campaign. */
+    private static function designsTab(): Tab
     {
-        return Repeater::make('designs')
+        return Tab::make(__('Designs'))
+            ->icon(Heroicon::OutlinedCake)
+            ->schema(fn (): array => [
+                Text::make(__('The cakes sold in this campaign, by category. Within a category, drag to set the display order.')),
+                ...self::categories()->map(fn (Category $category): Section => Section::make($category->localized('name'))
+                    ->compact()
+                    ->collapsible()
+                    ->schema([self::designsRepeater($category)]))->all(),
+            ]);
+    }
+
+    private static function designsRepeater(Category $category): Repeater
+    {
+        $sizeOptions = $category->sizes
+            ->mapWithKeys(fn ($size): array => [$size->id => $size->localized('name').' · '.Money::format($size->price_cents)])
+            ->all();
+        $flavourOptions = $category->flavours
+            ->sortBy(fn ($flavour): string => Str::lower(Str::ascii((string) $flavour->localized('name'))))
+            ->mapWithKeys(fn ($flavour): array => [$flavour->id => $flavour->localized('name')])
+            ->all();
+        $designOptions = $category->designs
+            ->sortBy(fn (Design $design): string => Str::lower(Str::ascii((string) $design->localized('name'))))
+            ->mapWithKeys(fn (Design $design): array => [$design->id => $design->localized('name')])
+            ->all();
+
+        return Repeater::make(self::designsField($category))
             ->hiddenLabel()
-            ->label(__('Designs'))
+            ->label($category->localized('name'))
             ->schema([
                 Select::make('design_id')
                     ->label(__('Design'))
-                    ->options(fn (): array => self::designOptions())
-                    ->searchable()
+                    ->options($designOptions)
                     ->required()
                     ->distinct()
                     ->validationMessages(['distinct' => __('This design is already in the campaign.')])
-                    ->live()
-                    ->afterStateUpdated(function (?string $state, Set $set): void {
-                        $category = self::categoryOf($state);
-                        $set('size_ids', $category?->sizes->modelKeys() ?? []);
-                        $set('flavour_ids', $category?->flavours->modelKeys() ?? []);
-                    }),
+                    ->native(false)
+                    ->live(),
                 CheckboxList::make('size_ids')
                     ->label(__('Sizes offered'))
-                    ->options(fn (Get $get): array => self::categoryOf($get('design_id'))?->sizes
-                        ->mapWithKeys(fn ($size): array => [$size->id => $size->localized('name').' · '.Money::format($size->price_cents)])
-                        ->all() ?? [])
-                    ->visible(fn (Get $get): bool => filled($get('design_id')))
+                    ->options($sizeOptions)
+                    ->default(array_keys($sizeOptions))
                     ->required()
                     ->validationMessages(['required' => __('Pick at least one size.')])
                     ->bulkToggleable(),
                 CheckboxList::make('flavour_ids')
                     ->label(__('Flavours offered'))
-                    ->options(fn (Get $get): array => self::categoryOf($get('design_id'))?->flavours
-                        ->sortBy(fn ($flavour): string => (string) $flavour->localized('name'))
-                        ->mapWithKeys(fn ($flavour): array => [$flavour->id => $flavour->localized('name')])
-                        ->all() ?? [])
-                    ->visible(fn (Get $get): bool => (bool) self::categoryOf($get('design_id'))?->flavours->isNotEmpty())
-                    ->required(fn (Get $get): bool => (bool) self::categoryOf($get('design_id'))?->flavours->isNotEmpty())
+                    ->options($flavourOptions)
+                    ->default(array_keys($flavourOptions))
+                    ->visible($flavourOptions !== [])
+                    ->required($flavourOptions !== [])
                     ->validationMessages(['required' => __('Pick at least one flavour.')])
                     ->columns(2)
                     ->bulkToggleable(),
             ])
             ->columns(3)
-            ->itemLabel(fn (array $state): ?string => Design::find($state['design_id'] ?? null)?->localized('name'))
+            ->itemLabel(fn (array $state): ?string => $designOptions[$state['design_id'] ?? null] ?? null)
             ->collapsible()
-            ->minItems(1)
-            ->maxItems(50)
-            ->defaultItems(1)
+            ->defaultItems(0)
+            ->maxItems(max(count($designOptions), 1))
             ->reorderableWithDragAndDrop()
-            ->addActionLabel(__('Add a design'))
-            ->validationMessages(['min' => __('Add at least one design.')]);
+            ->addActionLabel(__('Add a design'));
     }
 
-    /** @return array<string, array<int, string>> designs grouped by category */
-    private static function designOptions(): array
+    /** The form field holding a category's designs, e.g. "designs_3". */
+    public static function designsField(Category $category): string
     {
-        return once(fn (): array => Design::query()
-            ->with('category')
-            ->whereHas('category')
-            ->get()
-            ->sortBy(fn (Design $design): string => sprintf('%05d %s', $design->category->position, Str::lower(Str::ascii((string) $design->localized('name')))))
-            ->groupBy(fn (Design $design): string => (string) $design->category->localized('name'))
-            ->map(fn ($designs): array => $designs->mapWithKeys(fn (Design $design): array => [$design->id => $design->localized('name')])->all())
-            ->all());
+        return "designs_{$category->getKey()}";
     }
 
-    private static function categoryOf(int|string|null $designId): ?Category
+    /** @return Collection<int, Category> catalogue categories that have designs, in catalogue order */
+    private static function categories(): Collection
     {
-        if (blank($designId)) {
-            return null;
+        return once(fn (): Collection => Category::query()
+            ->with(['sizes', 'flavours', 'designs'])
+            ->whereHas('designs')
+            ->orderBy('position')
+            ->orderBy('id')
+            ->get());
+    }
+
+    /**
+     * Turns the per-category blocks into the single ordered design list
+     * SaveCampaign expects: categories in catalogue order, designs in the
+     * order set within each one.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function mergeDesigns(array $data): array
+    {
+        $designs = [];
+
+        foreach (self::categories() as $category) {
+            array_push($designs, ...array_values($data[self::designsField($category)] ?? []));
+            unset($data[self::designsField($category)]);
         }
 
-        return once(fn (): ?Category => Design::with(['category.sizes', 'category.flavours'])->find($designId)?->category);
+        if ($designs === []) {
+            throw ValidationException::withMessages([
+                'data.'.self::designsField(self::categories()->first() ?? new Category) => __('Add at least one design.'),
+            ]);
+        }
+
+        return $data + ['designs' => $designs];
     }
 
     /** @return array<int, string> */
@@ -247,19 +327,22 @@ class CampaignForm
     }
 
     /**
-     * The form state of a campaign's designs, in display order.
+     * The form state of a campaign's designs: one ordered list per category.
      *
      * @return array<string, mixed>
      */
     public static function fillFrom(Campaign $campaign): array
     {
-        return [
-            'designs' => $campaign->designs()->with(['sizes', 'flavours'])->get()
+        $items = $campaign->designs()->with(['design', 'sizes', 'flavours'])->get();
+
+        return self::categories()->mapWithKeys(fn (Category $category): array => [
+            self::designsField($category) => $items
+                ->filter(fn (CampaignDesign $item): bool => $item->design?->category_id === $category->getKey())
                 ->map(fn (CampaignDesign $item): array => [
                     'design_id' => $item->design_id,
                     'size_ids' => $item->sizes->modelKeys(),
                     'flavour_ids' => $item->flavours->modelKeys(),
-                ])->all(),
-        ];
+                ])->values()->all(),
+        ])->all();
     }
 }

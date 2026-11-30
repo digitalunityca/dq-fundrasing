@@ -7,7 +7,7 @@ use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
 /**
- * A campaign subdomain: 3 to 40 lowercase letters, digits and inner
+ * A campaign subdomain: 3 to 63 lowercase letters, digits and inner
  * hyphens ("ecole-laurier-2027"), not one the platform keeps for itself,
  * and not used by any other campaign, archived ones included, so an old
  * QR card never lands on another school's shop.
@@ -23,8 +23,8 @@ class CampaignSlug implements ValidationRule
     {
         $slug = (string) $value;
 
-        if (! preg_match('/^[a-z0-9](?:[a-z0-9-]{1,38})[a-z0-9]$/', $slug) || str_contains($slug, '--')) {
-            $fail(__('Use 3 to 40 lowercase letters, digits or hyphens, without accents or spaces, e.g. ecole-laurier.'));
+        if (! preg_match('/^[a-z0-9](?:[a-z0-9-]{1,61})[a-z0-9]$/', $slug) || str_contains($slug, '--')) {
+            $fail(__('Use 3 to 63 lowercase letters, digits or hyphens, without accents or spaces, e.g. ecole-laurier.'));
 
             return;
         }
