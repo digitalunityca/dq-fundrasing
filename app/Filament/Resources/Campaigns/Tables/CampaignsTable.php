@@ -7,6 +7,7 @@ use App\Filament\Resources\Campaigns\Actions\DuplicateCampaignAction;
 use App\Models\Campaign;
 use App\Models\Store;
 use App\Models\User;
+use App\Support\AdminDates;
 use Carbon\CarbonInterface;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
@@ -91,15 +92,13 @@ class CampaignsTable
             ]);
     }
 
-    /** "3 févr. → 14 févr. 2027" */
+    /** "03/02/2027 → 14/02/2027" */
     private static function period(?CarbonInterface $start, ?CarbonInterface $end): string
     {
         if ($start === null || $end === null) {
             return '';
         }
 
-        $startFormat = $start->year === $end->year ? 'j M' : 'j M Y';
-
-        return $start->translatedFormat($startFormat).' → '.$end->translatedFormat('j M Y');
+        return $start->format(AdminDates::DATE).' → '.$end->format(AdminDates::DATE);
     }
 }

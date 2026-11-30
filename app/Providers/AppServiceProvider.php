@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Filament\Schemas\Components\TabErrorCount;
 use App\Policies\RolePolicy;
+use App\Support\AdminDates;
 use Filament\Schemas\Components\Tabs\Tab;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
@@ -30,6 +31,7 @@ class AppServiceProvider extends ServiceProvider
         $this->forceHttpsWhenAppUrlIsHttps();
 
         Tab::configureUsing(fn (Tab $tab): Tab => TabErrorCount::apply($tab));
+        AdminDates::configure();
     }
 
     /**

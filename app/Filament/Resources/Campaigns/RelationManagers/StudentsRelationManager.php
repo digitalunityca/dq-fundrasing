@@ -76,7 +76,7 @@ class StudentsRelationManager extends RelationManager
                     ->numeric(),
                 TextColumn::make('created_at')
                     ->label(__('Generated on'))
-                    ->date('j M Y')
+                    ->date()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->defaultSort('id')
