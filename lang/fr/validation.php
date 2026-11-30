@@ -32,7 +32,7 @@ return [
     'digits' => 'Le champ :attribute doit contenir :digits chiffres.',
     'digits_between' => 'Le champ :attribute doit contenir entre :min et :max chiffres.',
     'distinct' => 'Le champ :attribute contient une valeur en double.',
-    'email' => 'Le champ :attribute doit être une adresse courriel valide.',
+    'email' => "Le domaine de ce courriel n'existe pas.",
     'enum' => 'La valeur choisie pour :attribute n\'est pas valide.',
     'exists' => 'La valeur choisie pour :attribute n\'est pas valide.',
     'file' => 'Le champ :attribute doit être un fichier.',

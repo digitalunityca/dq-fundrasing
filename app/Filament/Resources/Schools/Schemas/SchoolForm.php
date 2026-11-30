@@ -5,9 +5,8 @@ namespace App\Filament\Resources\Schools\Schemas;
 use App\Models\School;
 use App\Models\Store;
 use App\Models\User;
-use App\Rules\CanadianPhoneNumber;
-use App\Rules\ExistingEmailDomain;
 use App\Rules\PersonName;
+use App\Rules\PhoneNumber;
 use App\Rules\UniqueSchoolName;
 use App\Support\Text;
 use Filament\Forms\Components\Select;
@@ -90,14 +89,14 @@ class SchoolForm
                     ->label(__('Contact email'))
                     ->email()
                     ->mutateStateForValidationUsing(fn (?string $state): ?string => Text::email($state))
-                    ->rule(new ExistingEmailDomain)
+                    ->rule('email:rfc,dns')
                     ->maxLength(255),
                 TextInput::make('contact_phone')
                     ->label(__('Contact phone'))
                     ->type('tel')
                     ->mask('(999) 999-9999')
                     ->placeholder('(514) 555-0123')
-                    ->rule(new CanadianPhoneNumber),
+                    ->rule(new PhoneNumber),
             ]);
     }
 

@@ -6,7 +6,6 @@ use App\Enums\Locale;
 use App\Enums\Role;
 use App\Models\Store;
 use App\Models\User;
-use App\Rules\ExistingEmailDomain;
 use App\Rules\PersonName;
 use App\Rules\UniqueUserEmail;
 use App\Support\PasswordPolicy;
@@ -45,7 +44,7 @@ class UserForm
                                     ->label(__('Email'))
                                     ->email()
                                     ->mutateStateForValidationUsing(fn (?string $state): ?string => Text::email($state))
-                                    ->rule(new ExistingEmailDomain)
+                                    ->rule('email:rfc,dns')
                                     ->required()
                                     ->maxLength(255)
                                     ->rule(fn (?User $record): UniqueUserEmail => new UniqueUserEmail($record)),

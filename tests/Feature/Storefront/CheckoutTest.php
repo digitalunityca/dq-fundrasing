@@ -156,11 +156,11 @@ it('validates the buyer, the pickup day and the robot check', function () {
     expect(Order::count())->toBe(0);
 });
 
-it('refuses an email domain that does not exist and a phone number outside Canada', function () {
+it('refuses an email domain that does not exist and a phone number that is not ten digits', function () {
     fakeServices();
     Cart::for($this->campaign)->add($this->offer->id, $this->size->id);
 
-    fillCheckout(['email' => 'helene@nowhere.invalid', 'phone' => '(212) 555-0123'])
+    fillCheckout(['email' => 'helene@nowhere.invalid', 'phone' => '(514) 555-012'])
         ->call('placeOrder')
         ->assertHasErrors(['email', 'phone']);
 

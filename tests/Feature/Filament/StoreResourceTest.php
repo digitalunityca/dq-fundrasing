@@ -186,11 +186,11 @@ it('checks the address, contact and key formats', function () {
     expect(Store::count())->toBe(2);
 });
 
-it('refuses a US phone number and an email domain that does not exist', function () {
+it('refuses a short phone number and an email domain that does not exist', function () {
     $this->actingAs($this->admin);
 
     Livewire::test(CreateStore::class)
-        ->fillForm(storeFormData(['phone' => '(212) 555-0123', 'contact_email' => 'dq600@nowhere.invalid']))
+        ->fillForm(storeFormData(['phone' => '(514) 555-012', 'contact_email' => 'dq600@nowhere.invalid']))
         ->call('create')
         ->assertHasFormErrors(['phone', 'contact_email']);
 

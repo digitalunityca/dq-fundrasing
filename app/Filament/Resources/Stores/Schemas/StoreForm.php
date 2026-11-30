@@ -8,8 +8,7 @@ use App\Filament\Schemas\Components\LocaleFields;
 use App\Models\PaymentMethod;
 use App\Models\Store;
 use App\Models\User;
-use App\Rules\CanadianPhoneNumber;
-use App\Rules\ExistingEmailDomain;
+use App\Rules\PhoneNumber;
 use App\Rules\PostalCode;
 use App\Rules\UniqueStoreName;
 use App\Support\Text;
@@ -68,12 +67,12 @@ class StoreForm
                     ->mask('(999) 999-9999')
                     ->placeholder('(514) 708-0782')
                     ->required()
-                    ->rule(new CanadianPhoneNumber),
+                    ->rule(new PhoneNumber),
                 TextInput::make('contact_email')
                     ->label(__('Email'))
                     ->email()
                     ->mutateStateForValidationUsing(fn (?string $state): ?string => Text::email($state))
-                    ->rule(new ExistingEmailDomain)
+                    ->rule('email:rfc,dns')
                     ->required()
                     ->maxLength(255),
             ]);
