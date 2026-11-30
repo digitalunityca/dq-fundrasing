@@ -4,6 +4,8 @@ namespace App\Providers\Filament;
 
 use App\Filament\Pages\EditProfile;
 use App\Http\Middleware\SetLocaleFromUser;
+use Filament\Enums\GlobalSearchPosition;
+use Filament\Enums\UserMenuPosition;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -12,7 +14,9 @@ use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Support\Enums\Width;
 use Filament\Widgets\AccountWidget;
+use Illuminate\Contracts\View\View;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -29,13 +33,25 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->domain(config('platform.admin_subdomain').'.'.config('platform.root_domain'))
             ->path('')
+            ->viteTheme('resources/css/filament/admin/theme.css')
             ->brandName(config('app.name'))
+            ->brandLogo(fn (): View => view('filament.admin.brand'))
+            ->brandLogoHeight('2.25rem')
             ->login()
             ->passwordReset()
             ->profile(EditProfile::class)
             ->colors([
-                'primary' => Color::Neutral,
+                'primary' => Color::Blue,
+                'gray' => Color::Zinc,
             ])
+            ->font('Inter')
+            ->monoFont('JetBrains Mono')
+            ->topbar(false)
+            ->sidebarCollapsibleOnDesktop()
+            ->sidebarWidth('16rem')
+            ->userMenu(position: UserMenuPosition::Sidebar)
+            ->globalSearch(position: GlobalSearchPosition::Sidebar)
+            ->maxContentWidth(Width::Full)
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([

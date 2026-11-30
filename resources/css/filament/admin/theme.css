@@ -1,0 +1,395 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+
+/*
+ * DQ admin theme: a calm, neutral operations console.
+ * Light canvas, white hairline-bordered surfaces, a compact sidebar that sits on the canvas,
+ * small uppercase mono labels for structure, large tabular numbers, blue only for intent.
+ *
+ * Rules are left unlayered on purpose so they win over Filament's `components` layer
+ * without `!important`.
+ */
+
+:root {
+    --dq-canvas: var(--color-gray-100);
+    --dq-surface: var(--color-white);
+    --dq-hairline: color-mix(in oklab, var(--color-gray-950) 8%, transparent);
+    --dq-hairline-strong: color-mix(in oklab, var(--color-gray-950) 12%, transparent);
+    --dq-radius: 0.625rem;
+    --dq-radius-control: 0.5rem;
+    --dq-shadow: 0 1px 2px 0 color-mix(in oklab, var(--color-gray-950) 5%, transparent);
+}
+
+.dark {
+    --dq-canvas: var(--color-gray-950);
+    --dq-surface: var(--color-gray-900);
+    --dq-hairline: color-mix(in oklab, var(--color-white) 8%, transparent);
+    --dq-hairline-strong: color-mix(in oklab, var(--color-white) 12%, transparent);
+    --dq-shadow: none;
+}
+
+/* ----- Browser surfaces ----- */
+
+.fi-body {
+    @apply bg-(--dq-canvas) text-[0.875rem] text-gray-950 dark:text-white;
+    font-feature-settings: 'cv11', 'ss01';
+}
+
+.fi-body ::selection {
+    @apply bg-primary-100 text-primary-950 dark:bg-primary-500/30 dark:text-white;
+}
+
+.fi-body * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-gray-300) transparent;
+}
+
+.dark .fi-body * {
+    scrollbar-color: var(--color-gray-700) transparent;
+}
+
+.fi-body :focus-visible {
+    @apply outline-primary-600 dark:outline-primary-400;
+}
+
+.fi-body input,
+.fi-body textarea {
+    @apply caret-primary-600 dark:caret-primary-400;
+}
+
+/* ----- Brand / workspace block ----- */
+
+.dq-brand {
+    @apply flex h-full min-w-0 items-center gap-x-2.5;
+}
+
+.dq-brand-mark {
+    @apply grid aspect-square h-full max-h-8 shrink-0 place-items-center rounded-md bg-gray-950 font-mono text-[0.6875rem] font-semibold tracking-wide text-white dark:bg-white dark:text-gray-950;
+}
+
+.dq-brand-text {
+    @apply grid min-w-0 leading-tight;
+}
+
+.dq-brand-name {
+    @apply truncate text-sm font-semibold tracking-tight text-gray-950 dark:text-white;
+}
+
+.dq-brand-context {
+    @apply truncate font-mono text-[0.625rem] font-medium tracking-[0.08em] text-gray-500 uppercase dark:text-gray-400;
+}
+
+.fi-logo {
+    @apply text-base;
+}
+
+/* ----- Sidebar ----- */
+
+.fi-sidebar {
+    @apply lg:border-e lg:border-(--dq-hairline);
+}
+
+.fi-sidebar.fi-sidebar-open {
+    @apply bg-(--dq-canvas) lg:bg-(--dq-canvas);
+}
+
+.fi-sidebar-header {
+    @apply h-16;
+}
+
+:not(.fi-body-has-topbar) .fi-sidebar-header {
+    @apply gap-x-1 px-3;
+
+    .fi-logo {
+        @apply ms-0;
+    }
+}
+
+.fi-sidebar-header-logo-ctn {
+    @apply order-1 min-w-0;
+}
+
+.fi-sidebar-close-collapse-sidebar-btn {
+    @apply order-2;
+}
+
+.fi-sidebar-header-logo-ctn > a {
+    @apply block rounded-lg p-1.5 transition duration-75 hover:bg-gray-950/[0.04] dark:hover:bg-white/5;
+}
+
+.fi-sidebar-header-controls {
+    @apply px-0 after:mx-4;
+}
+
+.fi-sidebar-nav {
+    @apply gap-y-6 px-5 py-5;
+}
+
+.fi-sidebar-nav-groups {
+    @apply gap-y-6;
+}
+
+.fi-sidebar-group,
+.fi-sidebar-group-items,
+.fi-sidebar-sub-group-items {
+    @apply gap-y-px;
+}
+
+.fi-sidebar-group-btn {
+    @apply px-2 pt-0 pb-1.5;
+
+    & .fi-icon {
+        @apply size-3.5;
+    }
+}
+
+.fi-sidebar-group-label {
+    @apply font-mono text-[0.6875rem] leading-4 font-medium tracking-[0.08em] text-gray-500 uppercase dark:text-gray-500;
+}
+
+.fi-sidebar-item-btn {
+    @apply gap-x-2.5 rounded-md px-2 py-1.5;
+
+    & > .fi-icon {
+        @apply size-4 text-gray-500 dark:text-gray-400;
+    }
+}
+
+.fi-sidebar-item-label {
+    @apply text-[0.8125rem] leading-5 font-medium text-gray-700 dark:text-gray-300;
+}
+
+.fi-sidebar-item.fi-sidebar-item-has-url > .fi-sidebar-item-btn {
+    @apply hover:bg-gray-950/[0.04] focus-visible:bg-gray-950/[0.04] dark:hover:bg-white/5 dark:focus-visible:bg-white/5;
+}
+
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    @apply bg-(--dq-surface) shadow-(--dq-shadow) ring-1 ring-(--dq-hairline) hover:bg-(--dq-surface) dark:bg-white/[0.07];
+
+    & > .fi-icon {
+        @apply text-primary-600 dark:text-primary-400;
+    }
+
+    & > .fi-sidebar-item-label {
+        @apply text-gray-950 dark:text-white;
+    }
+}
+
+.fi-sidebar-footer {
+    @apply mx-3 mb-3 border-(--dq-hairline) pt-3;
+}
+
+.fi-sidebar .fi-user-menu-trigger {
+    @apply gap-x-2.5 rounded-lg p-1.5 hover:bg-gray-950/[0.04] dark:hover:bg-white/5;
+
+    .fi-user-menu-trigger-text {
+        @apply text-[0.8125rem];
+    }
+}
+
+/* ----- Global search ----- */
+
+.fi-sidebar .fi-global-search .fi-input-wrp {
+    @apply bg-(--dq-surface) dark:bg-white/5;
+}
+
+.fi-global-search-results-ctn {
+    @apply rounded-(--dq-radius) ring-(--dq-hairline-strong);
+}
+
+/* ----- Page header ----- */
+
+.fi-main {
+    @apply px-4 md:px-8 lg:px-10;
+}
+
+.fi-page-header-main-ctn {
+    @apply gap-y-6 py-8;
+}
+
+.fi-header-heading {
+    @apply text-xl font-semibold tracking-[-0.015em] sm:text-2xl;
+}
+
+.fi-header-subheading {
+    @apply text-sm text-gray-500 dark:text-gray-400;
+}
+
+.fi-breadcrumbs {
+    @apply font-mono text-[0.6875rem] tracking-[0.06em] uppercase;
+}
+
+/* ----- Surfaces: sections, tables, widgets, modals ----- */
+
+.fi-section:not(.fi-section-not-contained):not(.fi-aside),
+.fi-section:not(.fi-section-not-contained).fi-aside > .fi-section-content-ctn,
+.fi-ta-ctn,
+.fi-wi-stats-overview-stat,
+.fi-wi-chart .fi-section,
+.fi-fo-repeater-item,
+.fi-fo-builder-item,
+.fi-sc-tabs.fi-contained {
+    @apply rounded-(--dq-radius) bg-(--dq-surface) shadow-(--dq-shadow) ring-(--dq-hairline);
+}
+
+.fi-section:not(.fi-section-not-contained):not(.fi-aside) {
+    & > .fi-section-header {
+        @apply px-5 py-3.5;
+    }
+
+    &.fi-section-has-header:not(.fi-collapsed) > .fi-section-content-ctn {
+        @apply border-(--dq-hairline);
+    }
+}
+
+.fi-section:not(.fi-section-not-contained):not(.fi-divided) > .fi-section-content-ctn > .fi-section-content {
+    @apply p-5;
+}
+
+.fi-section:not(.fi-section-not-contained) > .fi-section-content-ctn > .fi-section-footer {
+    @apply border-(--dq-hairline) bg-gray-50/60 px-5 py-3 dark:bg-white/[0.02];
+}
+
+.fi-section-header-heading {
+    @apply text-sm font-semibold tracking-tight;
+}
+
+.fi-section-header-description {
+    @apply text-[0.8125rem] text-gray-500 dark:text-gray-400;
+}
+
+.fi-modal-window {
+    @apply rounded-xl ring-(--dq-hairline-strong);
+}
+
+.fi-dropdown-panel {
+    @apply rounded-(--dq-radius) ring-(--dq-hairline-strong);
+}
+
+/* ----- Tables ----- */
+
+.fi-ta-header-ctn,
+.fi-ta-header-toolbar {
+    @apply border-(--dq-hairline);
+}
+
+.fi-ta-table > thead > tr {
+    @apply bg-gray-50/80 dark:bg-white/[0.02];
+}
+
+.fi-ta-header-cell,
+.fi-ta-header-cell .fi-ta-header-cell-sort-btn {
+    @apply font-mono text-[0.6875rem] font-medium tracking-[0.08em] text-gray-500 uppercase dark:text-gray-400;
+}
+
+.fi-ta-header-cell {
+    @apply py-2.5;
+}
+
+.fi-ta-table > tbody,
+.fi-ta-table > thead,
+.fi-ta-table {
+    @apply divide-(--dq-hairline);
+}
+
+.fi-ta-row {
+    @apply transition-colors duration-75;
+}
+
+.fi-ta-text-item,
+.fi-ta-text {
+    @apply text-[0.8125rem];
+}
+
+.fi-ta-cell .fi-ta-text-item.fi-ta-text-has-badges,
+.fi-ta-cell [class*='fi-font-mono'] {
+    @apply tabular-nums;
+}
+
+.fi-pagination {
+    @apply text-[0.8125rem];
+}
+
+/* ----- Stats ----- */
+
+.fi-wi-stats-overview-stat {
+    @apply p-5;
+
+    & .fi-wi-stats-overview-stat-content {
+        @apply gap-y-3;
+    }
+
+    & .fi-wi-stats-overview-stat-label {
+        @apply font-mono text-[0.6875rem] font-medium tracking-[0.08em] text-gray-500 uppercase;
+    }
+
+    & .fi-wi-stats-overview-stat-value {
+        @apply text-[2rem] leading-none font-semibold tracking-[-0.025em];
+    }
+
+    & .fi-wi-stats-overview-stat-chart {
+        @apply rounded-b-(--dq-radius);
+    }
+}
+
+/* ----- Controls ----- */
+
+.fi-btn {
+    @apply rounded-(--dq-radius-control) px-3 py-1.5 text-[0.8125rem];
+}
+
+.fi-btn.fi-size-xs,
+.fi-btn.fi-size-sm {
+    @apply rounded-md;
+}
+
+.fi-btn.fi-color.fi-color-gray:not(.fi-outlined),
+.fi-btn:not(.fi-color):not(.fi-outlined) {
+    @apply shadow-(--dq-shadow) ring-(--dq-hairline-strong);
+}
+
+.fi-icon-btn {
+    @apply rounded-md;
+}
+
+.fi-input-wrp {
+    @apply rounded-(--dq-radius-control) shadow-(--dq-shadow) ring-(--dq-hairline-strong);
+}
+
+.fi-input,
+.fi-select-input,
+.fi-input-wrp .fi-input-wrp-label {
+    @apply text-[0.8125rem];
+}
+
+.fi-fo-field-label-content {
+    @apply text-[0.8125rem];
+}
+
+.fi-badge {
+    @apply rounded-md;
+}
+
+.fi-tabs:not(.fi-contained) {
+    @apply rounded-(--dq-radius) bg-(--dq-surface) ring-(--dq-hairline);
+}
+
+/* ----- Auth / simple pages ----- */
+
+.fi-simple-layout {
+    @apply bg-(--dq-canvas);
+}
+
+.fi-simple-main {
+    @apply rounded-xl bg-(--dq-surface) shadow-(--dq-shadow) ring-(--dq-hairline) sm:rounded-xl sm:px-10;
+}
+
+.fi-simple-header .fi-logo {
+    @apply mb-2;
+}
+
+.fi-simple-header-heading {
+    @apply text-xl font-semibold tracking-[-0.015em];
+}
