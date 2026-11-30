@@ -69,3 +69,39 @@ it('marks the paid payment refunded, with who did it, when the order is marked r
         ->source->toBe(PaymentEvent::SOURCE_ADMIN)
         ->user_id->toBe($manager->id);
 });
+
+it('keeps what Stripe returned with each transaction, without the client secret, and reads the key details from it', function () {
+    $declined = new ProviderPayment('pi_123', 'pi_123_secret_x', false, [
+        'id' => 'pi_123', 'object' => 'payment_intent', 'status' => 'requires_payment_method', 'amount' => 4999, 'currency' => 'cad',
+        'client_secret' => 'pi_123_secret_x', 'webhook_event' => 'payment_intent.payment_failed', 'webhook_event_id' => 'evt_9',
+        'last_payment_error' => ['code' => 'card_declined', 'decline_code' => 'insufficient_funds', 'message' => 'Your card has insufficient funds.', 'payment_method' => ['id' => 'pm_1', 'card' => ['brand' => 'visa', 'last4' => '9995', 'exp_month' => 4, 'exp_year' => 2030]]],
+    ]);
+
+    ConfirmPayment::run($this->payment, $declined, 'webhook');
+
+    $event = PaymentEvent::sole();
+
+    expect($event->payload)->not->toHaveKey('client_secret')
+        ->and($event->payload['last_payment_error']['decline_code'])->toBe('insufficient_funds')
+        ->and($event->details())->toMatchArray([
+            __('Card') => 'Visa •••• 9995 · 04/2030',
+            __('Decline code') => 'insufficient_funds',
+            __('Error message') => 'Your card has insufficient funds.',
+            __('Webhook event ID') => 'evt_9',
+            __('PaymentIntent') => 'pi_123',
+        ]);
+});
+
+it('reads the card and 3D Secure outcome from the expanded charge on return', function () {
+    ConfirmPayment::run($this->payment, new ProviderPayment('pi_123', null, true, [
+        'id' => 'pi_123', 'status' => 'succeeded', 'amount' => 4999, 'amount_received' => 4999,
+        'latest_charge' => ['id' => 'ch_1', 'outcome' => ['risk_level' => 'normal', 'seller_message' => 'Payment complete.'], 'payment_method_details' => ['card' => ['brand' => 'mastercard', 'last4' => '4444', 'three_d_secure' => ['result' => 'authenticated']]]],
+    ]), 'return');
+
+    expect(PaymentEvent::sole()->details())->toMatchArray([
+        __('Card') => 'Mastercard •••• 4444',
+        __('3D Secure') => 'authenticated',
+        __('Charge') => 'ch_1',
+        __('Risk') => 'normal · Payment complete.',
+    ]);
+});

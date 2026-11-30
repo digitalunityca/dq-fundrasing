@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Actions\Storefront\StartPayment;
 use App\Enums\PaymentStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -48,6 +49,7 @@ class Payment extends Model
             'amount_cents' => $raw['amount'] ?? null,
             'is_live' => (bool) ($raw['livemode'] ?? $this->isLive()),
             'user_id' => $user?->id,
+            'payload' => $raw === [] ? null : StartPayment::withoutSecret($raw),
             'occurred_at' => now(),
         ]);
     }

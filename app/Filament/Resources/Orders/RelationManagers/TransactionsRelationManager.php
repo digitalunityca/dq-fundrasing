@@ -5,17 +5,20 @@ namespace App\Filament\Resources\Orders\RelationManagers;
 use App\Models\PaymentEvent;
 use App\Support\Money;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
  * Every payment attempt of the order (one Stripe PaymentIntent each) and
  * what happened to it: created, checked on the buyer's return, reported by
- * a webhook, marked refunded. Read-only.
+ * a webhook, marked refunded. Read-only; each row opens what Stripe returned.
  */
 class TransactionsRelationManager extends RelationManager
 {
@@ -83,6 +86,18 @@ class TransactionsRelationManager extends RelationManager
                     ->color(fn (PaymentEvent $record): string => $record->is_live ? 'success' : 'warning')
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
+            ->recordActions([
+                Action::make('details')
+                    ->label(__('Details'))
+                    ->icon(Heroicon::OutlinedEye)
+                    ->color('gray')
+                    ->modalHeading(fn (PaymentEvent $record): string => $record->label().' · '.$record->occurred_at->format('d/m/Y H:i:s'))
+                    ->modalContent(fn (PaymentEvent $record): View => view('filament.orders.payment-event-details', ['event' => $record]))
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel(__('Close'))
+                    ->modalWidth(Width::ThreeExtraLarge),
+            ])
+            ->recordAction('details')
             ->defaultSort('occurred_at')
             ->paginated(false)
             ->emptyStateHeading(__('No transaction yet'))

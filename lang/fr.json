@@ -504,5 +504,21 @@
     "This sale is credited to student :code.": "Cette vente est créditée à l'élève :code.",
     "The check is under your order summary.": "La vérification se trouve sous le résumé de votre commande.",
     "Secure payment by Stripe": "Paiement sécurisé par Stripe",
-    "Pick a flavour first.": "Choisissez d'abord une saveur."
+    "Pick a flavour first.": "Choisissez d'abord une saveur.",
+    "Amount received": "Montant reçu",
+    "Card": "Carte",
+    "Wallet": "Portefeuille",
+    "3D Secure": "3D Secure",
+    "Risk": "Risque",
+    "Decline code": "Code de refus",
+    "Error message": "Message d'erreur",
+    "Cancellation reason": "Raison de l'annulation",
+    "Webhook event": "Événement webhook",
+    "Webhook event ID": "ID de l'événement webhook",
+    "PaymentIntent": "PaymentIntent",
+    "Charge": "Charge",
+    "Created at Stripe": "Créé chez Stripe",
+    "Stripe returned nothing for this event.": "Stripe n'a rien renvoyé pour cet événement.",
+    "Stripe's full response": "Réponse complète de Stripe",
+    "Close": "Fermer"
 }

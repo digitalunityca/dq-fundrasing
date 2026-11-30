@@ -55,7 +55,8 @@ class StripeConnector implements PaymentConnector
 
     public function retrievePayment(string $id): ProviderPayment
     {
-        return $this->payment($this->client()->get('/payment_intents/'.rawurlencode($id)));
+        // The charge and payment method carry the card, 3D Secure and risk details shown on the order.
+        return $this->payment($this->client()->get('/payment_intents/'.rawurlencode($id), ['expand' => ['latest_charge', 'payment_method']]));
     }
 
     public function paymentFromWebhook(Request $request): ?ProviderPayment
@@ -70,7 +71,7 @@ class StripeConnector implements PaymentConnector
             return null;
         }
 
-        return $this->toPayment(['webhook_event' => $event['type'] ?? null] + $object);
+        return $this->toPayment(['webhook_event' => $event['type'] ?? null, 'webhook_event_id' => $event['id'] ?? null] + $object);
     }
 
     private function verifySignature(string $payload, string $header): void

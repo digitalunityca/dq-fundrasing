@@ -97,5 +97,7 @@ it('shows the order details and its transactions in tabs, with a link to Stripe'
     Livewire::test(TransactionsRelationManager::class, ['ownerRecord' => $this->order, 'pageClass' => ViewOrder::class])
         ->assertCanSeeTableRecords($this->order->paymentEvents)
         ->assertSee('payment_intent.succeeded')
-        ->assertSee('https://dashboard.stripe.com/test/payments/pi_abc');
+        ->assertSee('https://dashboard.stripe.com/test/payments/pi_abc')
+        ->mountTableAction('details', $this->order->paymentEvents()->first())
+        ->assertMountedActionModalSee(['payment_intent.succeeded', __('Stripe\'s full response')]);
 });
