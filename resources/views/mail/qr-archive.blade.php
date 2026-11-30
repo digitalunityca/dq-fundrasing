@@ -7,6 +7,7 @@
 
 **{{ __('In the attached ZIP file') }}**
 
+- {{ __('the QR cards ready to print (PDF, 8 per page, cut along the dotted lines);') }}
 - {{ __('the list of codes (CSV), to match each code with a student on your side;') }}
 - {{ __('one QR image per code, named by the code (e.g. K7M2QP.png).') }}
 

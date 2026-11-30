@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Campaigns\BuildQrArchive;
+use App\Actions\Campaigns\BuildQrCardsPdf;
 use App\Actions\Campaigns\SendQrArchiveToSchool;
 use App\Actions\SyncRolesAndPermissions;
 use App\Enums\Role;
@@ -23,7 +24,7 @@ beforeEach(function () {
     $this->campaign = Campaign::factory()->for($this->school)->create(['slug' => 'laurier']);
 });
 
-it('packs the code list and one QR image per code, named by the code', function () {
+it('packs the printable cards, the code list and one QR image per code, named by the code', function () {
     Student::factory()->for($this->campaign)->create(['code' => 'K7M2QP']);
     Student::factory()->for($this->campaign)->create(['code' => 'ABCDEF']);
 
@@ -31,7 +32,8 @@ it('packs the code list and one QR image per code, named by the code', function 
     $zip = new ZipArchive;
     $zip->open($path);
 
-    expect($zip->numFiles)->toBe(3)
+    expect($zip->numFiles)->toBe(4)
+        ->and($zip->getFromName('cartes-qr-laurier.pdf'))->toStartWith('%PDF')
         ->and(getimagesizefromstring($zip->getFromName('qr/K7M2QP.png'))['mime'])->toBe('image/png')
         ->and($zip->getFromName('qr/ABCDEF.png'))->not->toBeFalse()
         ->and($zip->getFromName('codes-laurier.csv'))->toContain('K7M2QP,laurier.'.config('platform.root_domain'));
@@ -75,3 +77,12 @@ it('refuses to send without a school email or without codes', function (bool $ha
 it('refuses to send the archive of another store\'s campaign', function () {
     SendQrArchiveToSchool::run($this->manager, Campaign::factory()->create());
 })->throws(AuthorizationException::class);
+
+it('prints one card per code, eight to a page', function () {
+    Student::factory()->for($this->campaign)->count(9)->create();
+
+    $pdf = BuildQrCardsPdf::run($this->campaign);
+
+    expect($pdf)->toStartWith('%PDF')
+        ->and(preg_match_all('/\/Type\s*\/Page[^s]/', $pdf))->toBe(2);
+});

@@ -49,7 +49,7 @@ class QrArchiveActions
                 $school = $campaign()->school;
 
                 return filled($school?->contact_email)
-                    ? __('The code list and QR images go to :email (:school), with the store\'s email as reply address.', ['email' => $school->contact_email, 'school' => $school->name])
+                    ? __('The printable QR cards, the code list and the QR images go to :email (:school), with the store\'s email as reply address.', ['email' => $school->contact_email, 'school' => $school->name])
                     : __('The school has no contact email. Add one on the school first.');
             })
             ->modalSubmitActionLabel(__('Send'))

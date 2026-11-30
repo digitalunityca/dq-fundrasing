@@ -11,9 +11,9 @@ use RuntimeException;
 use ZipArchive;
 
 /**
- * Packs what the school needs to hand out the codes into a ZIP: the code
- * list (CSV: code, short link, full link) and one QR image per code named
- * by the code (K7M2QP.png). Returns the path of a temporary file the
+ * Packs what the school needs to hand out the codes into a ZIP: the
+ * printable QR cards (PDF), the code list (CSV: code, short link, full
+ * link) and one QR image per code named by the code (K7M2QP.png). Returns the path of a temporary file the
  * caller deletes once it is downloaded or sent.
  */
 class BuildQrArchive
@@ -35,6 +35,7 @@ class BuildQrArchive
             throw new RuntimeException("Unable to create the QR archive at {$path}.");
         }
 
+        $zip->addFromString(BuildQrCardsPdf::fileName($campaign), BuildQrCardsPdf::run($campaign));
         $zip->addFromString(self::csvName($campaign), $this->csv($students));
 
         foreach ($students as $student) {
