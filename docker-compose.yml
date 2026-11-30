@@ -2,12 +2,26 @@
 services:
     app:
         build: ./docker/php
+        image: dq-fundraising/php:local
         volumes:
             - .:/var/www/html
         depends_on:
             mysql:
                 condition: service_healthy
             redis:
+                condition: service_started
+        networks: [app]
+
+    # Sends queued mail (e.g. the QR archive to a school). Restart it after
+    # changing PHP code: docker compose restart queue
+    queue:
+        image: dq-fundraising/php:local
+        command: php artisan queue:work --tries=3 --backoff=10
+        restart: unless-stopped
+        volumes:
+            - .:/var/www/html
+        depends_on:
+            app:
                 condition: service_started
         networks: [app]
 
