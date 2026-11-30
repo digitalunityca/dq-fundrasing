@@ -23,6 +23,9 @@ class PayoutResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBanknotes;
 
+    /** The plural label is already written as a title ("Rapports aux écoles"). */
+    protected static bool $hasTitleCaseModelLabel = false;
+
     protected static ?int $navigationSort = 2;
 
     public static function getNavigationGroup(): ?string
@@ -37,7 +40,7 @@ class PayoutResource extends Resource
 
     public static function getPluralModelLabel(): string
     {
-        return __('school payouts');
+        return __('School payouts');
     }
 
     public static function form(Schema $schema): Schema

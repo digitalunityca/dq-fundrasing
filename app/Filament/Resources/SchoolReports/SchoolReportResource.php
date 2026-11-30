@@ -33,6 +33,9 @@ class SchoolReportResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChartBar;
 
+    /** The plural label is already written as a title ("Rapports aux écoles"). */
+    protected static bool $hasTitleCaseModelLabel = false;
+
     protected static ?int $navigationSort = 1;
 
     protected static bool $isGloballySearchable = false;
@@ -56,7 +59,7 @@ class SchoolReportResource extends Resource
 
     public static function getPluralModelLabel(): string
     {
-        return __('school reports');
+        return __('School reports');
     }
 
     public static function canViewAny(): bool

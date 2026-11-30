@@ -80,6 +80,7 @@
         </tbody>
     </table>
 
+    <div style="page-break-inside: avoid">
     <h2>{{ __('Payouts') }}</h2>
     @if ($report['payouts']->isEmpty())
         <p class="muted">{{ __('No payout recorded yet.') }}</p>
@@ -109,6 +110,7 @@
             </tbody>
         </table>
     @endif
+    </div>
 
     <p class="note">{{ __('Sales count paid orders, before tax; refunded and cancelled orders are excluded. The amount earned is the sales before tax times the campaign percentage; each line is rounded to the cent, so their sum can differ from the total by a few cents.') }}</p>
 </body>

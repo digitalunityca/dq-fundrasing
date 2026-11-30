@@ -280,7 +280,6 @@
     "Yukon": "Yukon",
     "Reports": "Rapports",
     "payout": "versement",
-    "school payouts": "versements aux écoles",
     "Payout": "Versement",
     "Note": "Note",
     "Amount": "Montant",
@@ -304,7 +303,6 @@
     "Payouts can only be recorded for published campaigns.": "Les versements ne peuvent être inscrits que pour des campagnes publiées.",
     "School reports": "Rapports aux écoles",
     "school report": "rapport à l'école",
-    "school reports": "rapports aux écoles",
     "School report": "Rapport à l'école",
     "Sales before tax": "Ventes avant taxes",
     "Sales before tax ($)": "Ventes avant taxes ($)",
@@ -358,5 +356,7 @@
     "Next pickups": "Prochains ramassages",
     ":count cake|:count cakes": ":count gâteau|:count gâteaux",
     "Every school has been paid.": "Toutes les écoles ont été payées.",
-    "No pickup scheduled": "Aucun ramassage prévu"
+    "No pickup scheduled": "Aucun ramassage prévu",
+    "School payouts": "Versements aux écoles",
+    "Record here the money paid to the school, outside the system.": "Inscrivez ici l’argent versé à l’école, en dehors du système."
 }

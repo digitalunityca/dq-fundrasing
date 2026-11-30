@@ -91,7 +91,8 @@ class PayoutsRelationManager extends RelationManager
                 DeleteAction::make()
                     ->after($changed),
             ])
-            ->emptyStateHeading(__('No payout recorded yet.'));
+            ->emptyStateHeading(__('No payout recorded yet.'))
+            ->emptyStateDescription(__('Record here the money paid to the school, outside the system.'));
     }
 
     private static function user(): User
