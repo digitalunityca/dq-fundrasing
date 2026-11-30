@@ -12,6 +12,6 @@ return [
     |
     */
 
-    'email' => 'The domain of this email does not exist.',
+    'email' => 'Enter a valid email address with a real domain.',
 
 ];

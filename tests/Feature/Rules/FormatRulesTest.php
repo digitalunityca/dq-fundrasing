@@ -43,5 +43,5 @@ it('accepts emails whose domain exists', function () {
 it('refuses emails whose domain does not exist', function () {
     $validator = Validator::make(['email' => 'marie@nowhere.invalid'], ['email' => 'email:rfc,dns']);
 
-    expect($validator->errors()->first('email'))->toBe("Le domaine de ce courriel n'existe pas.");
+    expect($validator->errors()->first('email'))->toBe('Entrez une adresse courriel valide dont le domaine existe.');
 });
