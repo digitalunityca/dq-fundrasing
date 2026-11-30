@@ -23,9 +23,9 @@ use Lorisleiva\Actions\Concerns\AsAction;
 /**
  * Creates or updates a campaign of one of the actor's schools, with the
  * designs it sells (in display order) and, for each, the sizes and
- * flavours offered. The campaign belongs to the school's store. Once the
- * campaign is published or has student codes, its school and subdomain are
- * locked: the printed QR cards point to them.
+ * flavours offered. The campaign belongs to the school's store. Once a
+ * student code exists, its school and subdomain are locked: the QR cards
+ * print a link on that subdomain.
  */
 class SaveCampaign
 {
@@ -128,11 +128,11 @@ class SaveCampaign
         $validator->after(function (ValidatorInstance $validator) use ($data, $campaign): void {
             if ($campaign->isSlugLocked()) {
                 if ($data['slug'] !== $campaign->slug) {
-                    $validator->errors()->add('slug', __('The subdomain can\'t change once the campaign is published or has student codes.'));
+                    $validator->errors()->add('slug', __('The subdomain can\'t change once student codes have been generated.'));
                 }
 
                 if ((int) $data['school_id'] !== $campaign->school_id) {
-                    $validator->errors()->add('school_id', __('The school can\'t change once the campaign is published or has student codes.'));
+                    $validator->errors()->add('school_id', __('The school can\'t change once student codes have been generated.'));
                 }
             }
 

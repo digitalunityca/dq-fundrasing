@@ -172,12 +172,12 @@ class Campaign extends Model
     }
 
     /**
-     * The subdomain can't change once the campaign is published or has
-     * student codes: the QR cards already printed point to it.
+     * The subdomain (and school) can't change once a student code exists:
+     * the QR cards print a link on this subdomain.
      */
     public function isSlugLocked(): bool
     {
-        return $this->exists && (! $this->isDraft() || $this->students()->withTrashed()->exists());
+        return $this->exists && $this->students()->withTrashed()->exists();
     }
 
     /** "laurier.dq-fundraising.localhost:8443" */

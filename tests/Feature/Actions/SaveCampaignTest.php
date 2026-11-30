@@ -122,18 +122,20 @@ it('reorders, removes and restores designs on update', function () {
         ->and($removed->fresh()->trashed())->toBeFalse();
 });
 
-it('locks the subdomain and school once the campaign has codes or is published', function (string $lockedBy) {
+it('locks the subdomain and school once a student code exists, not when published', function () {
     $campaign = SaveCampaign::run($this->manager, campaignData());
-    $lockedBy === 'codes'
-        ? Student::factory()->for($campaign)->create()
-        : $campaign->update(['status' => CampaignStatus::Scheduled]);
     $otherSchool = School::factory()->for($this->store)->create();
 
-    expect(fn () => SaveCampaign::run($this->manager, campaignData(['slug' => 'nouveau', 'school_id' => $otherSchool->id]), $campaign))
+    $campaign->update(['status' => CampaignStatus::Scheduled]);
+    expect(SaveCampaign::run($this->manager, campaignData(['slug' => 'nouveau']), $campaign)->slug)->toBe('nouveau');
+
+    Student::factory()->for($campaign)->create();
+
+    expect(fn () => SaveCampaign::run($this->manager, campaignData(['slug' => 'encore-nouveau', 'school_id' => $otherSchool->id]), $campaign))
         ->toThrow(fn (ValidationException $e) => expect($e->errors())->toHaveKeys(['slug', 'school_id']));
 
-    expect(SaveCampaign::run($this->manager, campaignData(['name' => 'Renommée']), $campaign)->name)->toBe('Renommée');
-})->with(['codes', 'published']);
+    expect(SaveCampaign::run($this->manager, campaignData(['slug' => 'nouveau', 'name' => 'Renommée']), $campaign)->name)->toBe('Renommée');
+});
 
 it('suggests a unique subdomain from the school and campaign names', function () {
     Campaign::factory()->create(['slug' => 'ecole-laurier-printemps-2027', 'deleted_at' => now()]);

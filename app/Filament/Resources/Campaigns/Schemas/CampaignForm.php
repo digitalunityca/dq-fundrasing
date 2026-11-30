@@ -123,7 +123,7 @@ class CampaignForm
             ->live()
             ->disabled(fn (?Campaign $record): bool => (bool) $record?->isSlugLocked())
             ->dehydrated()
-            ->helperText(fn (?Campaign $record): ?string => $record?->isSlugLocked() ? __('Locked: the campaign is published or has student codes.') : null)
+            ->helperText(fn (?Campaign $record): ?string => $record?->isSlugLocked() ? __('Locked: student codes have been generated for this school.') : null)
             ->afterStateUpdated(function (?string $state, Get $get, Set $set, ?Campaign $record): void {
                 $school = School::find($state);
 
@@ -159,8 +159,8 @@ class CampaignForm
             ->disabled(fn (?Campaign $record): bool => (bool) $record?->isSlugLocked())
             ->dehydrated()
             ->helperText(fn (?Campaign $record): string => $record?->isSlugLocked()
-                ? __('Locked: the QR cards already point to this address.')
-                : __('Follows the school and campaign names until you type your own. Printed on the QR cards and locked once the campaign is published or has codes.'));
+                ? __('Locked: student codes have been generated, and their QR cards print this address.')
+                : __('Made from the school and campaign names; you can type your own. It can be changed until the first student code is generated, then it locks because the QR cards print this link.'));
     }
 
     /** Whether the subdomain still follows the names: always on a new campaign, on an existing one only if it was never typed by hand. */
