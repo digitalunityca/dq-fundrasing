@@ -347,5 +347,16 @@
     "Items": "Articles",
     "Picked up": "Ramassée",
     "To pick up": "À ramasser",
-    "Done": "Fait"
+    "Done": "Fait",
+    "Open campaigns": "Campagnes en cours",
+    ":count scheduled|:count scheduled": ":count planifiée|:count planifiées",
+    ":amount in the last 7 days": ":amount au cours des 7 derniers jours",
+    "Paid orders": "Commandes payées",
+    ":count to pick up|:count to pick up": ":count à ramasser|:count à ramasser",
+    "Owed to schools": "Dû aux écoles",
+    ":count campaign to pay out|:count campaigns to pay out": ":count campagne à verser|:count campagnes à verser",
+    "Next pickups": "Prochains ramassages",
+    ":count cake|:count cakes": ":count gâteau|:count gâteaux",
+    "Every school has been paid.": "Toutes les écoles ont été payées.",
+    "No pickup scheduled": "Aucun ramassage prévu"
 }
