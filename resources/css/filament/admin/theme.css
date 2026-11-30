@@ -197,6 +197,32 @@
     }
 }
 
+/* Collapsed sidebar (desktop): icons only, so make them bigger and keep them centred in their pill. */
+.fi-body.fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open) {
+    & .fi-sidebar-nav {
+        @apply lg:px-3 lg:[scrollbar-gutter:auto];
+    }
+
+    & .fi-sidebar-nav-groups {
+        @apply lg:mx-auto lg:w-full lg:max-w-12;
+    }
+
+    /* Each icon sits in a round 44px button; the current page's is a soft circle with a thin border. */
+    & .fi-sidebar-item-btn,
+    & .fi-sidebar-group-dropdown-trigger-btn {
+        @apply lg:mx-auto lg:size-11 lg:justify-center lg:rounded-full lg:p-0;
+
+        & > .fi-icon {
+            @apply lg:size-6;
+        }
+    }
+
+    & .fi-sidebar-item.fi-active > .fi-sidebar-item-btn,
+    & .fi-sidebar-group-dropdown-trigger-btn.fi-active {
+        @apply lg:ring-1 lg:ring-gray-950/15 dark:lg:ring-white/20;
+    }
+}
+
 .fi-sidebar-footer {
     @apply mx-3 mb-3 border-(--dq-hairline) pt-3;
 }
