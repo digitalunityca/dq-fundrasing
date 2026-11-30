@@ -208,8 +208,8 @@ class CampaignForm
     /** One block per catalogue category, each listing the designs of that category sold in the campaign. */
     private static function designsTab(): Tab
     {
-        return Tab::make(__('Designs'))
-            ->key('designs')
+        return Tab::make(__('Products'))
+            ->key('products')
             ->icon(Heroicon::OutlinedCake)
             ->schema(fn (): array => [
                 Text::make(__('The cakes sold in this campaign, by category. Within a category, drag to set the display order.')),
@@ -217,7 +217,7 @@ class CampaignForm
                     ->compact()
                     ->collapsible()
                     ->afterHeader([
-                        Text::make(fn (Get $get): string => trans_choice(':count design|:count designs', $count = count($get(self::designsField($category)) ?? []), ['count' => $count]))
+                        Text::make(fn (Get $get): string => trans_choice(':count product|:count products', $count = count($get(self::designsField($category)) ?? []), ['count' => $count]))
                             ->badge()
                             ->color(fn (Get $get): string => filled($get(self::designsField($category))) ? 'primary' : 'gray'),
                     ])
