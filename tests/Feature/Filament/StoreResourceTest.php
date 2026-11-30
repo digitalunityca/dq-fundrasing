@@ -35,9 +35,9 @@ function storeFormData(array $overrides = []): array
         'contact_email' => ' DQ600@Example.com ',
         'opening_hours_fr' => 'Lundi – vendredi : 11 h – 22 h',
         'opening_hours_en' => 'Monday – Friday: 11 a.m. – 10 p.m.',
-        'payment_methods' => [
+        'payment_method' => 'stripe',
+        'payment_credentials' => [
             'stripe' => [
-                'is_enabled' => true,
                 'secret_key' => 'sk_test_abcdefghij1234',
                 'webhook_secret' => 'whsec_abcdefghij5678',
             ],
@@ -74,7 +74,7 @@ it('never shows payment keys to a manager', function () {
     $this->actingAs($this->manager);
 
     Livewire::test(ViewStore::class, ['record' => $store->getRouteKey()])
-        ->assertFormFieldDoesNotExist('payment_methods.stripe.secret_key')
+        ->assertFormFieldDoesNotExist('payment_credentials.stripe.secret_key')
         ->assertDontSee('1234')
         ->assertSee(__('Online payment is set up (:methods).', ['methods' => 'Stripe']));
 });
@@ -119,8 +119,8 @@ it('keeps the saved keys when left blank, and replaces one when typed', function
     $this->actingAs($this->admin);
 
     Livewire::test(EditStore::class, ['record' => $store->getRouteKey()])
-        ->assertSchemaStateSet(['payment_methods.stripe.is_enabled' => true, 'payment_methods.stripe.secret_key' => null])
-        ->fillForm(['phone' => '450-555-0000', 'payment_methods' => ['stripe' => ['webhook_secret' => 'whsec_newsecret0000']]])
+        ->assertSchemaStateSet(['payment_method' => 'stripe', 'payment_credentials.stripe.secret_key' => null])
+        ->fillForm(['phone' => '450-555-0000', 'payment_credentials' => ['stripe' => ['webhook_secret' => 'whsec_newsecret0000']]])
         ->call('save')
         ->assertHasNoFormErrors();
 
@@ -131,15 +131,28 @@ it('keeps the saved keys when left blank, and replaces one when typed', function
         ]);
 });
 
-it('will not turn on Stripe without its keys', function () {
+it('asks for the keys of the chosen payment method only', function () {
     $this->actingAs($this->admin);
 
     Livewire::test(CreateStore::class)
-        ->fillForm(storeFormData(['payment_methods' => ['stripe' => ['secret_key' => null, 'webhook_secret' => null]]]))
+        ->fillForm(storeFormData(['payment_credentials' => ['stripe' => ['secret_key' => null, 'webhook_secret' => null]]]))
         ->call('create')
-        ->assertHasFormErrors(['payment_methods.stripe.secret_key', 'payment_methods.stripe.webhook_secret']);
+        ->assertHasFormErrors(['payment_credentials.stripe.secret_key' => 'required', 'payment_credentials.stripe.webhook_secret' => 'required']);
 
     expect(Store::where('name', 'DQ Saint-Jérôme')->exists())->toBeFalse();
+});
+
+it('saves a store without online payment, and turns a method off when none is chosen', function () {
+    $store = Store::factory()->withStripe()->create();
+    $this->actingAs($this->admin);
+
+    Livewire::test(EditStore::class, ['record' => $store->getRouteKey()])
+        ->fillForm(['payment_method' => null])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($store->fresh()->acceptsOnlinePayment())->toBeFalse()
+        ->and($store->fresh()->paymentLink($this->stripe)->credentials)->not->toBeEmpty();
 });
 
 it('refuses a duplicate name however it is typed, in French', function () {
@@ -162,10 +175,10 @@ it('checks the address, contact and key formats', function () {
             'phone' => '555-01',
             'contact_email' => 'pas-un-courriel',
             'opening_hours_fr' => '',
-            'payment_methods' => ['stripe' => ['secret_key' => 'pk_test_abcdefghij1234', 'webhook_secret' => 'secret']],
+            'payment_credentials' => ['stripe' => ['secret_key' => 'pk_test_abcdefghij1234', 'webhook_secret' => 'secret']],
         ]))
         ->call('create')
-        ->assertHasFormErrors(['postal_code', 'phone', 'contact_email', 'opening_hours_fr', 'payment_methods.stripe.secret_key', 'payment_methods.stripe.webhook_secret']);
+        ->assertHasFormErrors(['postal_code', 'phone', 'contact_email', 'opening_hours_fr', 'payment_credentials.stripe.secret_key', 'payment_credentials.stripe.webhook_secret']);
 
     expect(Store::count())->toBe(2);
 });

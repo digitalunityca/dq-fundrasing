@@ -25,7 +25,7 @@ class EditStore extends EditRecord
     }
 
     /**
-     * Payment toggles come from the store's links; keys are never sent back to the browser.
+     * The chosen payment method comes from the store's links; keys are never sent back to the browser.
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
@@ -35,11 +35,9 @@ class EditStore extends EditRecord
         /** @var Store $store */
         $store = $this->getRecord();
 
-        $data['payment_methods'] = PaymentMethod::query()->offered()->get()
-            ->mapWithKeys(fn (PaymentMethod $method): array => [
-                $method->gateway->value => ['is_enabled' => $store->paymentLink($method)?->is_enabled ?? false],
-            ])
-            ->all();
+        $data['payment_method'] = PaymentMethod::query()->offered()->get()
+            ->first(fn (PaymentMethod $method): bool => (bool) $store->paymentLink($method)?->is_enabled)
+            ?->gateway->value;
 
         return $data;
     }

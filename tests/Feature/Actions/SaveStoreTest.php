@@ -29,7 +29,7 @@ it('keeps payment methods to Super Admins even when a role is given "manage stor
 
     expect(SaveStore::run($manager, ['phone' => '450-555-0000'] + $this->data, $this->store)->phone)->toBe('450-555-0000');
 
-    SaveStore::run($manager, $this->data + ['payment_methods' => ['stripe' => ['is_enabled' => true]]], $this->store);
+    SaveStore::run($manager, $this->data + ['payment_method' => 'stripe'], $this->store);
 })->throws(AuthorizationException::class);
 
 it('generates the map link from the name and address', function () {

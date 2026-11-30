@@ -15,13 +15,10 @@ use App\Support\Text;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ViewField;
 use Filament\Infolists\Components\TextEntry;
-use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
-use Filament\Schemas\Components\Text as TextBlock;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -162,48 +159,56 @@ class StoreForm
             ]);
     }
 
-    /** One block per offered payment method; only Super Admins see it. */
+    /** The store's one payment method and its keys; only Super Admins see it. */
     private static function paymentMethodsTab(): Tab
     {
-        return Tab::make(__('Payment methods'))
+        return Tab::make(__('Payment method'))
             ->icon(Heroicon::OutlinedCreditCard)
             ->visible(fn (): bool => self::actor()->isSuperAdmin())
-            ->schema(fn (): array => [
-                TextBlock::make(__('Keys from this store\'s own accounts. They are stored encrypted and never shown again.'))
-                    ->color('gray'),
-                ...PaymentMethod::query()->offered()->get()->map(fn (PaymentMethod $method): Fieldset => self::paymentMethodFieldset($method))->all(),
-            ]);
+            ->columns(2)
+            ->schema(function (): array {
+                $methods = PaymentMethod::query()->offered()->get();
+
+                return [
+                    Select::make('payment_method')
+                        ->label(__('Payment method'))
+                        ->options($methods->mapWithKeys(fn (PaymentMethod $method): array => [$method->gateway->value => $method->name])->all())
+                        ->placeholder(__('No online payment'))
+                        ->helperText(__('Keys from this store\'s own accounts. They are stored encrypted and never shown again.'))
+                        ->native(false)
+                        ->live()
+                        ->columnSpanFull(),
+                    ...$methods->flatMap(fn (PaymentMethod $method): array => self::credentialFields($method))->all(),
+                ];
+            });
     }
 
-    private static function paymentMethodFieldset(PaymentMethod $method): Fieldset
+    /**
+     * The keys of one method, shown only while it is the chosen one.
+     *
+     * @return list<TextInput>
+     */
+    private static function credentialFields(PaymentMethod $method): array
     {
-        $path = "payment_methods.{$method->gateway->value}";
-        $credentialFields = [];
+        $gateway = $method->gateway->value;
+        $fields = [];
 
         foreach ($method->gateway->credentialFields() as $key => $field) {
-            $credentialFields[] = TextInput::make("{$path}.{$key}")
+            $fields[] = TextInput::make("payment_credentials.{$gateway}.{$key}")
                 ->label($field['label'])
                 ->placeholder($field['placeholder'])
                 ->password()
                 ->revealable()
                 ->autocomplete('off')
                 ->maxLength(255)
-                ->required(fn (Get $get, ?Store $record): bool => (bool) $get("{$path}.is_enabled")
-                    && blank($record?->paymentLink($method)?->credentials[$key] ?? null))
+                ->visible(fn (Get $get): bool => $get('payment_method') === $gateway)
+                ->required(fn (?Store $record): bool => blank($record?->paymentLink($method)?->credentials[$key] ?? null))
                 ->regex($field['pattern'])
-                ->validationMessages(['regex' => $field['message'], 'required' => __('Enter this key to turn on :method.', ['method' => $method->name])])
+                ->validationMessages(['regex' => $field['message']])
                 ->helperText(fn (?Store $record): string => self::savedHint($record, $method, $key));
         }
 
-        return Fieldset::make($method->name)
-            ->columns(2)
-            ->schema([
-                Toggle::make("{$path}.is_enabled")
-                    ->label(__('Accept :method for this store', ['method' => $method->name]))
-                    ->live()
-                    ->columnSpanFull(),
-                ...$credentialFields,
-            ]);
+        return $fields;
     }
 
     /** What a Manager sees instead of the keys. */

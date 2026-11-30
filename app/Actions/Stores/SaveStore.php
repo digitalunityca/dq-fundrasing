@@ -22,10 +22,10 @@ use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * Creates or updates a store and, for a Super Admin, the payment methods
- * it accepts. Payment methods come keyed by gateway:
- * ['stripe' => ['is_enabled' => true, 'secret_key' => …, 'webhook_secret' => …]].
- * A blank credential keeps the one already saved.
+ * Creates or updates a store and, for a Super Admin, the one payment
+ * method it accepts: 'payment_method' => 'stripe' (or null for none) and
+ * 'payment_credentials' => ['stripe' => ['secret_key' => …, 'webhook_secret' => …]].
+ * A blank credential keeps the one already saved for that method.
  */
 class SaveStore
 {
@@ -40,7 +40,8 @@ class SaveStore
      *     contact_email: string, phone: string,
      *     opening_hours_fr: string, opening_hours_en: string,
      *     pickup_instructions_fr?: ?string, pickup_instructions_en?: ?string,
-     *     payment_methods?: array<string, array<string, mixed>>,
+     *     payment_method?: ?string,
+     *     payment_credentials?: array<string, array<string, ?string>>,
      * }  $data
      */
     public function handle(User $actor, array $data, ?Store $store = null): Store
@@ -51,7 +52,9 @@ class SaveStore
             throw new AuthorizationException(__('You are not allowed to manage this store.'));
         }
 
-        if (array_key_exists('payment_methods', $data) && ! $actor->isSuperAdmin()) {
+        $settingPayment = array_key_exists('payment_method', $data);
+
+        if ($settingPayment && ! $actor->isSuperAdmin()) {
             throw new AuthorizationException(__('Only a Super Admin can change the payment methods.'));
         }
 
@@ -77,13 +80,13 @@ class SaveStore
             ...$this->paymentMessages($methods),
         ])->validate();
 
-        return DB::transaction(function () use ($store, $data, $methods): Store {
-            $store->fill(Arr::except($data, ['payment_methods']));
+        return DB::transaction(function () use ($store, $data, $methods, $settingPayment): Store {
+            $store->fill(Arr::except($data, ['payment_method', 'payment_credentials']));
             $store->map_url = $store->mapSearchUrl();
             $store->save();
 
-            if (array_key_exists('payment_methods', $data)) {
-                $this->savePaymentMethods($store, $methods, $data['payment_methods']);
+            if ($settingPayment) {
+                $this->savePaymentMethod($store, $methods, $data['payment_method'] ?? null, $data['payment_credentials'] ?? []);
             }
 
             return $store;
@@ -91,43 +94,41 @@ class SaveStore
     }
 
     /**
+     * Turns the chosen method on with its credentials and every other one off.
+     *
      * @param  Collection<string, PaymentMethod>  $methods
-     * @param  array<string, array<string, mixed>>  $input
+     * @param  array<string, array<string, ?string>>  $credentialsByGateway
      */
-    private function savePaymentMethods(Store $store, $methods, array $input): void
+    private function savePaymentMethod(Store $store, Collection $methods, ?string $chosen, array $credentialsByGateway): void
     {
         $store->load('paymentMethods');
-        $errors = [];
 
         foreach ($methods as $gateway => $method) {
-            if (! array_key_exists($gateway, $input)) {
-                continue;
-            }
+            $link = $store->paymentLink($method);
 
-            $saved = $store->paymentLink($method)?->credentials ?? [];
-            $typed = Arr::only(array_filter($input[$gateway], 'filled'), array_keys($method->gateway->credentialFields()));
-            $credentials = $typed + $saved;
-            $isEnabled = (bool) ($input[$gateway]['is_enabled'] ?? false);
-
-            if ($isEnabled) {
-                foreach ($method->gateway->credentialFields() as $key => $field) {
-                    if (blank($credentials[$key] ?? null)) {
-                        $errors["payment_methods.{$gateway}.{$key}"] = __('Enter this key to turn on :method.', ['method' => $method->name]);
-                    }
+            if ($gateway !== $chosen) {
+                if ($link?->is_enabled) {
+                    $store->paymentMethods()->updateExistingPivot($method->id, ['is_enabled' => false]);
                 }
+
+                continue;
             }
 
-            if ($errors !== []) {
-                continue;
+            $fields = array_keys($method->gateway->credentialFields());
+            $typed = Arr::only(array_filter($credentialsByGateway[$gateway] ?? [], 'filled'), $fields);
+            $credentials = $typed + ($link?->credentials ?? []);
+
+            $missing = array_filter($fields, fn (string $key): bool => blank($credentials[$key] ?? null));
+
+            if ($missing !== []) {
+                throw ValidationException::withMessages(collect($missing)->mapWithKeys(fn (string $key): array => [
+                    "payment_credentials.{$gateway}.{$key}" => __('Enter this key to turn on :method.', ['method' => $method->name]),
+                ])->all());
             }
 
             $store->paymentMethods()->syncWithoutDetaching([
-                $method->id => ['is_enabled' => $isEnabled, 'credentials' => $credentials === [] ? null : $credentials],
+                $method->id => ['is_enabled' => true, 'credentials' => $credentials],
             ]);
-        }
-
-        if ($errors !== []) {
-            throw ValidationException::withMessages($errors);
         }
 
         $store->unsetRelation('paymentMethods');
@@ -139,13 +140,11 @@ class SaveStore
      */
     private function paymentRules($methods): array
     {
-        $rules = [];
+        $rules = ['payment_method' => ['nullable', 'string', Rule::in($methods->keys()->all())]];
 
         foreach ($methods as $gateway => $method) {
-            $rules["payment_methods.{$gateway}.is_enabled"] = ['nullable', 'boolean'];
-
             foreach ($method->gateway->credentialFields() as $key => $field) {
-                $rules["payment_methods.{$gateway}.{$key}"] = ['nullable', 'string', 'max:255', 'regex:'.$field['pattern']];
+                $rules["payment_credentials.{$gateway}.{$key}"] = ['nullable', 'string', 'max:255', 'regex:'.$field['pattern']];
             }
         }
 
@@ -162,7 +161,7 @@ class SaveStore
 
         foreach ($methods as $gateway => $method) {
             foreach ($method->gateway->credentialFields() as $key => $field) {
-                $messages["payment_methods.{$gateway}.{$key}.regex"] = $field['message'];
+                $messages["payment_credentials.{$gateway}.{$key}.regex"] = $field['message'];
             }
         }
 
@@ -191,10 +190,14 @@ class SaveStore
             }
         }
 
-        foreach ($data['payment_methods'] ?? [] as $gateway => $values) {
+        if (array_key_exists('payment_method', $data)) {
+            $data['payment_method'] = filled($data['payment_method']) ? $data['payment_method'] : null;
+        }
+
+        foreach ($data['payment_credentials'] ?? [] as $gateway => $values) {
             foreach ((array) $values as $key => $value) {
                 if (is_string($value)) {
-                    $data['payment_methods'][$gateway][$key] = filled($value) ? trim($value) : null;
+                    $data['payment_credentials'][$gateway][$key] = filled($value) ? trim($value) : null;
                 }
             }
         }
