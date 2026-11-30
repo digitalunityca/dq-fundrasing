@@ -282,6 +282,11 @@
     &.fi-section-has-header:not(.fi-collapsed) > .fi-section-content-ctn {
         @apply border-t-0;
     }
+
+    /* A collapsed section is only its header: centre the title in it. */
+    &.fi-collapsed > .fi-section-header {
+        @apply py-4;
+    }
 }
 
 .fi-section:not(.fi-section-not-contained):not(.fi-divided) > .fi-section-content-ctn > .fi-section-content {

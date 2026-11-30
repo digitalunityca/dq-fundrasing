@@ -212,6 +212,11 @@ class CampaignForm
                 ...self::categories()->map(fn (Category $category): Section => Section::make($category->localized('name'))
                     ->compact()
                     ->collapsible()
+                    ->afterHeader([
+                        Text::make(fn (Get $get): string => trans_choice(':count design|:count designs', $count = count($get(self::designsField($category)) ?? []), ['count' => $count]))
+                            ->badge()
+                            ->color(fn (Get $get): string => filled($get(self::designsField($category))) ? 'primary' : 'gray'),
+                    ])
                     // An inactive category shows only on campaigns that already sell some of its designs.
                     ->visible(fn (Get $get): bool => self::offeredDesigns($category)->isNotEmpty() || filled($get(self::designsField($category))))
                     ->schema([self::designsRepeater($category)]))->all(),

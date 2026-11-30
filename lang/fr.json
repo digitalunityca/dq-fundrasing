@@ -1,5 +1,6 @@
 {
     ":count code generated.|:count codes generated.": ":count code généré.|:count codes générés.",
+    ":count design|:count designs": ":count design|:count designs",
     "A campaign holds at most :max codes; you can add :remaining more.": "Une campagne compte au plus :max codes ; vous pouvez encore en ajouter :remaining.",
     "A campaign with orders can't be archived.": "Une campagne qui a des commandes ne peut pas être archivée.",
     "A manager can run several stores.": "Un gestionnaire peut gérer plusieurs succursales.",
