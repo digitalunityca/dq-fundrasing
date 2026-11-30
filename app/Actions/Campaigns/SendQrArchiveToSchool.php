@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Actions\Campaigns;
+
+use App\Mail\QrArchiveMail;
+use App\Models\Campaign;
+use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
+use Lorisleiva\Actions\Concerns\AsAction;
+
+/**
+ * Emails the QR archive to the school's contact, in French. The mail is
+ * queued and the archive built when it goes out. Returns the address.
+ */
+class SendQrArchiveToSchool
+{
+    use AsAction;
+
+    public function handle(User $actor, Campaign $campaign): string
+    {
+        if (! $actor->can('manageStudents', $campaign)) {
+            throw new AuthorizationException(__('You are not allowed to manage the student codes of this campaign.'));
+        }
+
+        $email = $campaign->school?->contact_email;
+
+        if (blank($email)) {
+            throw ValidationException::withMessages(['school' => __('The school has no contact email. Add one on the school first.')]);
+        }
+
+        if (! $campaign->students()->exists()) {
+            throw ValidationException::withMessages(['students' => __('Generate the student codes first.')]);
+        }
+
+        Mail::to($email, $campaign->school->contact_name)
+            ->locale('fr')
+            ->queue(new QrArchiveMail($campaign));
+
+        return $email;
+    }
+}

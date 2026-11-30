@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Campaigns\RelationManagers;
 
 use App\Filament\Resources\Campaigns\Actions\GenerateCodesAction;
+use App\Filament\Resources\Campaigns\Actions\QrArchiveActions;
 use App\Models\Campaign;
 use App\Models\Student;
 use App\Models\User;
@@ -83,6 +84,8 @@ class StudentsRelationManager extends RelationManager
                 TrashedFilter::make(),
             ])
             ->headerActions([
+                QrArchiveActions::download(fn (): Campaign => $this->getOwnerRecord()),
+                QrArchiveActions::send(fn (): Campaign => $this->getOwnerRecord()),
                 GenerateCodesAction::make(fn (): Campaign => $this->getOwnerRecord()),
             ])
             ->recordActions([

@@ -7,6 +7,7 @@ use App\Filament\Resources\Campaigns\Pages\CreateCampaign;
 use App\Filament\Resources\Campaigns\Pages\EditCampaign;
 use App\Filament\Resources\Campaigns\Pages\ListCampaigns;
 use App\Filament\Resources\Campaigns\RelationManagers\StudentsRelationManager;
+use App\Mail\QrArchiveMail;
 use App\Models\Campaign;
 use App\Models\Category;
 use App\Models\Design;
@@ -15,6 +16,7 @@ use App\Models\Store;
 use App\Models\Student;
 use App\Models\User;
 use Filament\Forms\Components\Repeater;
+use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -138,4 +140,21 @@ it('refuses more than the batch limit in the codes form', function () {
         ->assertHasTableActionErrors(['quantity' => 'max']);
 
     expect($campaign->students()->count())->toBe(0);
+});
+
+it('downloads the QR archive and sends it to the school from the codes tab', function () {
+    Mail::fake();
+    $this->school->update(['contact_email' => 'direction@laurier.example']);
+    $campaign = Campaign::factory()->for($this->school)->create(['slug' => 'laurier']);
+    Student::factory()->for($campaign)->count(2)->create();
+    $this->actingAs($this->manager);
+
+    Livewire::test(StudentsRelationManager::class, ['ownerRecord' => $campaign, 'pageClass' => EditCampaign::class])
+        ->callTableAction('downloadQrArchive')
+        ->assertFileDownloaded('codes-qr-laurier.zip')
+        ->callTableAction('sendQrArchive')
+        ->assertHasNoTableActionErrors()
+        ->assertNotified('Archive QR en route vers direction@laurier.example.');
+
+    Mail::assertQueued(QrArchiveMail::class);
 });
