@@ -408,6 +408,11 @@
     @apply text-[0.8125rem];
 }
 
+/* Help text under a field: smaller and muted, so it reads as secondary. */
+.fi-fo-field-content-col > .fi-sc .fi-sc-text {
+    @apply text-xs text-gray-500 dark:text-gray-400;
+}
+
 .fi-badge {
     @apply rounded-md px-2 font-semibold ring-0;
 }
