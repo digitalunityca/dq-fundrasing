@@ -228,7 +228,7 @@
     @apply rounded-(--dq-radius) bg-(--dq-surface) p-4 shadow-(--dq-shadow) sm:p-6 dark:ring-1 dark:ring-white/10;
 
     & .fi-section:not(.fi-section-not-contained):not(.fi-aside) {
-        @apply shadow-none ring-1 ring-(--dq-hairline);
+        @apply shadow-none ring-1 ring-gray-950/[0.14] dark:ring-white/15;
     }
 
     & > :last-child:has(.fi-sc-actions) {
