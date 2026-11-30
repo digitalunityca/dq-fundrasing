@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\Province;
 use App\Models\Store;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -11,11 +12,23 @@ class StoreFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => 'DQ '.fake()->city(),
+            'name' => 'DQ '.fake()->unique()->city(),
             'address' => fake()->streetAddress(),
+            'city' => fake()->city(),
+            'province' => Province::Quebec,
+            'postal_code' => 'J7Z 4M5',
             'contact_email' => fake()->unique()->safeEmail(),
-            'phone' => fake()->phoneNumber(),
-            'opening_hours' => 'Lun-Dim 11h-22h',
+            'phone' => '514-555-0123',
+            'opening_hours_fr' => "Lundi – vendredi : 11 h – 22 h\nSamedi – dimanche : 11 h – 23 h",
+            'opening_hours_en' => "Monday – Friday: 11 a.m. – 10 p.m.\nSaturday – Sunday: 11 a.m. – 11 p.m.",
         ];
+    }
+
+    public function withStripe(): static
+    {
+        return $this->state(['payment_credentials' => [
+            'secret_key' => 'sk_test_'.str_repeat('a', 20).'1234',
+            'webhook_secret' => 'whsec_'.str_repeat('b', 20).'5678',
+        ]]);
     }
 }

@@ -34,4 +34,20 @@ class Text
 
         return $value === '' ? null : $value;
     }
+
+    /** Canadian postal code as "J7Z 4M5", whatever the case or spacing typed. */
+    public static function postalCode(?string $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $compact = Str::upper(preg_replace('/\s+/', '', $value));
+
+        if ($compact === '') {
+            return null;
+        }
+
+        return strlen($compact) === 6 ? substr($compact, 0, 3).' '.substr($compact, 3) : $compact;
+    }
 }

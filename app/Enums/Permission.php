@@ -13,6 +13,7 @@ enum Permission: string implements HasLabel
     case ManageRoles = 'manage roles';
     case ManageTaxes = 'manage taxes';
     case ManageCatalogue = 'manage catalogue';
+    case ViewStores = 'view stores';
     case ManageStores = 'manage stores';
     case ManageStorePrices = 'manage store prices';
     case ManageSchools = 'manage schools';
@@ -31,6 +32,7 @@ enum Permission: string implements HasLabel
             self::ManageRoles => __('Manage roles'),
             self::ManageTaxes => __('Manage taxes'),
             self::ManageCatalogue => __('Manage product catalogue'),
+            self::ViewStores => __('View stores'),
             self::ManageStores => __('Manage stores'),
             self::ManageStorePrices => __('Manage store prices'),
             self::ManageSchools => __('Manage schools'),
@@ -50,6 +52,7 @@ enum Permission: string implements HasLabel
         return match ($role) {
             Role::SuperAdmin => self::cases(),
             Role::Manager => [
+                self::ViewStores,
                 self::ManageStorePrices,
                 self::ManageSchools,
                 self::ManageCampaigns,
