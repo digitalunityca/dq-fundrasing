@@ -533,5 +533,7 @@
     "Yukon": "Yukon",
     "At least :min characters, with upper and lower case letters, a number and a symbol.": "Au moins :min caractères, avec des majuscules et des minuscules, un chiffre et un symbole.",
     "Needed to change your password or email.": "Requis pour changer votre mot de passe ou votre courriel.",
-    "Roles": "Rôles"
+    "Roles": "Rôles",
+    "Choose a size": "Choisissez un format",
+    "Pick a size first.": "Choisissez d'abord un format."
 }
