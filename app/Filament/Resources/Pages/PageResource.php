@@ -19,6 +19,9 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 /** Content pages shown on every storefront and linked in its footer. */
 class PageResource extends Resource
 {
+    /** Reached from the user menu at the foot of the sidebar, not the navigation. */
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static ?string $model = Page::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentText;
@@ -26,11 +29,6 @@ class PageResource extends Resource
     protected static ?string $recordTitleAttribute = 'title_fr';
 
     protected static ?int $navigationSort = 90;
-
-    public static function getNavigationGroup(): ?string
-    {
-        return __('Storefront');
-    }
 
     public static function getModelLabel(): string
     {

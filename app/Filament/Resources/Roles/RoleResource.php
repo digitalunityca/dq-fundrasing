@@ -20,21 +20,14 @@ use Spatie\Permission\Models\Role;
  */
 class RoleResource extends Resource
 {
+    /** Reached from the user menu at the foot of the sidebar, not the navigation. */
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static ?string $model = Role::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldCheck;
 
     protected static ?int $navigationSort = 2;
-
-    public static function getNavigationGroup(): ?string
-    {
-        return __('Settings');
-    }
-
-    public static function getNavigationParentItem(): ?string
-    {
-        return __('Users & roles');
-    }
 
     public static function getModelLabel(): string
     {

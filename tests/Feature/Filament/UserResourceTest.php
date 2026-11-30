@@ -162,3 +162,22 @@ it('refuses a password that breaks the password rule', function (string $passwor
     'no number' => ['Sucre-Glace-Bleue!'],
     'no symbol' => ['SucreGlace2026'],
 ]);
+
+it('links Pages, Users and Roles from the user menu only for users who can open them', function () {
+    $links = [
+        route('filament.admin.resources.pages.index'),
+        route('filament.admin.resources.users.index'),
+        route('filament.admin.resources.roles.index'),
+    ];
+
+    $this->actingAs($this->admin)
+        ->get(route('filament.admin.pages.dashboard'))
+        ->assertOk()
+        ->assertSee($links, escape: false);
+
+    $this->actingAs(User::factory()->create()->assignRole(Role::Manager))
+        ->get(route('filament.admin.pages.dashboard'))
+        ->assertOk()
+        ->assertDontSee($links[1], escape: false)
+        ->assertDontSee($links[2], escape: false);
+});

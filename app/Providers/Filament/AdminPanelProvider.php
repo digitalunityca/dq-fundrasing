@@ -3,7 +3,11 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Pages\EditProfile;
+use App\Filament\Resources\Pages\PageResource;
+use App\Filament\Resources\Roles\RoleResource;
+use App\Filament\Resources\Users\UserResource;
 use App\Http\Middleware\SetLocaleFromUser;
+use Filament\Actions\Action;
 use Filament\Enums\GlobalSearchPosition;
 use Filament\Enums\UserMenuPosition;
 use Filament\Http\Middleware\Authenticate;
@@ -11,10 +15,10 @@ use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\NavigationGroup;
-use Filament\Navigation\NavigationItem;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
+use Filament\Resources\Resource;
 use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
@@ -70,19 +74,17 @@ class AdminPanelProvider extends PanelProvider
             ->userMenu(position: UserMenuPosition::Sidebar)
             ->globalSearch(position: GlobalSearchPosition::Sidebar)
             ->maxContentWidth(Width::Full)
-            // Labels are closures so they follow each user's language; Settings stays last, at the foot of the sidebar.
+            // Labels are closures so they follow each user's language.
             ->navigationGroups([
                 NavigationGroup::make(fn (): string => __('Catalogue')),
                 NavigationGroup::make(fn (): string => __('Sales')),
                 NavigationGroup::make(fn (): string => __('Reports')),
-                NavigationGroup::make(fn (): string => __('Storefront')),
-                NavigationGroup::make(fn (): string => __('Settings')),
             ])
-            // Users and Roles sit under this item (see their navigationParentItem).
-            ->navigationItems([
-                NavigationItem::make(fn (): string => __('Users & roles'))
-                    ->group(fn (): string => __('Settings'))
-                    ->icon(Heroicon::OutlinedUserGroup),
+            // Site pages, users and roles live in the user menu at the foot of the sidebar, next to the profile.
+            ->userMenuItems([
+                self::userMenuLink('pages', 'Pages', Heroicon::OutlinedDocumentText, PageResource::class),
+                self::userMenuLink('users', 'Users', Heroicon::OutlinedUsers, UserResource::class),
+                self::userMenuLink('roles', 'Roles', Heroicon::OutlinedShieldCheck, RoleResource::class),
             ])
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): View => view('filament.admin.form-scripts'))
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
@@ -106,5 +108,19 @@ class AdminPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
             ]);
+    }
+
+    /**
+     * A user-menu link to a resource's list, shown only to users allowed to open it.
+     *
+     * @param  class-string<\Filament\Resources\Resource>  $resource
+     */
+    private static function userMenuLink(string $name, string $label, Heroicon $icon, string $resource): Action
+    {
+        return Action::make($name)
+            ->label(fn (): string => __($label))
+            ->icon($icon)
+            ->url(fn (): string => $resource::getUrl('index'))
+            ->visible(fn (): bool => $resource::canViewAny());
     }
 }

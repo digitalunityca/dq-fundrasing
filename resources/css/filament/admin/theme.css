@@ -137,14 +137,6 @@
     @apply gap-y-6;
 }
 
-/* The last group (Settings) sits at the foot of the sidebar, as in Nightwatch. */
-.fi-sidebar-nav-groups {
-    @apply grow;
-
-    & > .fi-sidebar-group:last-child:not(:first-child) {
-        @apply mt-auto;
-    }
-}
 
 .fi-sidebar-group,
 .fi-sidebar-group-items,
@@ -220,11 +212,6 @@
     & .fi-sidebar-item.fi-active > .fi-sidebar-item-btn,
     & .fi-sidebar-group-dropdown-trigger-btn.fi-active {
         @apply lg:ring-1 lg:ring-gray-950/15 dark:lg:ring-white/20;
-    }
-
-    /* A parent item without a page of its own (Users & roles) is only a heading: with icons only, show its sub-items. */
-    & .fi-sidebar-item:not(.fi-sidebar-item-has-url) > .fi-sidebar-item-btn {
-        @apply lg:hidden;
     }
 }
 
