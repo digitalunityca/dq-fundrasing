@@ -184,7 +184,12 @@
     @apply bg-(--dq-accent-soft) hover:bg-(--dq-accent-soft);
 
     & > .fi-icon {
-        @apply text-(--dq-accent);
+        @apply text-gray-950 dark:text-white;
+        stroke-width: 2.25;
+
+        & path {
+            stroke-width: 2.25;
+        }
     }
 
     & > .fi-sidebar-item-label {
