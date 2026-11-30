@@ -500,5 +500,8 @@
     "Pending": "En attente",
     "Succeeded": "Réussi",
     "Failed": "Échoué",
-    ":count item|:count items": ":count article|:count articles"
+    ":count item|:count items": ":count article|:count articles",
+    "This sale is credited to student :code.": "Cette vente est créditée à l'élève :code.",
+    "The check is under your order summary.": "La vérification se trouve sous le résumé de votre commande.",
+    "Secure payment by Stripe": "Paiement sécurisé par Stripe"
 }

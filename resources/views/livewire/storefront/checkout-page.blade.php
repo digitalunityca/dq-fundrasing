@@ -97,6 +97,9 @@
                                 @endforeach
                             </div>
 
+                            @if ($studentFromReferral && $supportedCode)
+                                <p class="mt-6 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">✓ {{ __('This sale is credited to student :code.', ['code' => $supportedCode]) }}</p>
+                            @else
                             <div class="mt-6 border-t border-line pt-5">
                                 <label for="studentCode" class="{{ $label }}">{{ __('Student code (optional)') }}</label>
                                 <p class="text-xs text-muted">{{ __('The 6-character code on the student\'s card, so the sale is credited to them.') }}</p>
@@ -108,17 +111,19 @@
                                 </div>
                                 @error('studentCode') <p class="{{ $error }}">{{ $message }}</p> @enderror
                             </div>
+                            @endif
 
-                            <div class="mt-6" wire:ignore
+                            <div class="mt-6 lg:hidden" wire:ignore
                                  x-data="{ id: null }"
                                  x-init="
                                     const render = () => { id = turnstile.render($refs.widget, { sitekey: @js(config('services.turnstile.site_key')), language: @js(app()->getLocale()), callback: (token) => $wire.turnstileToken = token, 'expired-callback': () => $wire.turnstileToken = '' }) };
+                                    if (! $el.offsetParent) return;
                                     window.turnstile ? render() : window.addEventListener('turnstile-ready', render, { once: true });
                                  "
                                  x-on:turnstile-reset.window="id !== null && turnstile.reset(id)">
                                 <div x-ref="widget"></div>
                             </div>
-                            @error('turnstileToken') <p class="{{ $error }}">{{ $message }}</p> @enderror
+                            @error('turnstileToken') <p class="{{ $error }} mt-4">{{ $message }}<span class="hidden lg:inline"> {{ __('The check is under your order summary.') }}</span></p> @enderror
 
                             <button type="submit" class="{{ $primary }} mt-5 w-full sm:w-auto">
                                 <span wire:loading.remove wire:target="placeOrder">{{ __('Continue to payment') }}</span>
@@ -151,7 +156,7 @@
                                  ],
                                  'failed' => __('The payment did not go through. Check your details or try another card.'),
                              ]))">
-                            <p class="mt-1 text-sm text-muted">{{ __('Secure payment by Stripe: card, Apple Pay or Google Pay.') }}</p>
+                            <p class="mt-1 flex items-center gap-1.5 text-sm text-muted"><svg class="size-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 1a4.5 4.5 0 0 0-4.5 4.5V9H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-.5V5.5A4.5 4.5 0 0 0 10 1Zm3 8V5.5a3 3 0 1 0-6 0V9h6Z" clip-rule="evenodd"/></svg> {{ __('Secure payment by Stripe: card, Apple Pay or Google Pay.') }}</p>
                             <div x-show="! ready" class="mt-5 flex items-center gap-3 text-sm text-muted">
                                 <span class="size-4 animate-spin rounded-full border-2 border-orange border-t-transparent"></span> {{ __('Loading the payment form…') }}
                             </div>
@@ -221,7 +226,22 @@
                     </dl>
 
                     </div>
-                    <p class="mt-4 rounded-xl bg-surface px-3 py-2 text-center text-xs text-ink">
+
+                    @if ($step < 3)
+                    <div class="mt-4 hidden lg:block" wire:ignore
+                         x-data="{ id: null }"
+                         x-init="
+                            const render = () => { id = turnstile.render($refs.widget, { sitekey: @js(config('services.turnstile.site_key')), language: @js(app()->getLocale()), callback: (token) => $wire.turnstileToken = token, 'expired-callback': () => $wire.turnstileToken = '' }) };
+                            if (! $el.offsetParent) return;
+                            window.turnstile ? render() : window.addEventListener('turnstile-ready', render, { once: true });
+                         "
+                         x-on:turnstile-reset.window="id !== null && turnstile.reset(id)">
+                        <div x-ref="widget"></div>
+                    </div>
+                    @error('turnstileToken') <p class="{{ $error }}">{{ $message }}</p> @enderror
+                    @endif
+                    <p class="mt-4 flex items-center justify-center gap-1.5 text-sm font-medium text-ink"><svg class="size-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 1a4.5 4.5 0 0 0-4.5 4.5V9H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-.5V5.5A4.5 4.5 0 0 0 10 1Zm3 8V5.5a3 3 0 1 0-6 0V9h6Z" clip-rule="evenodd"/></svg> {{ __('Secure payment by Stripe') }}</p>
+                    <p class="mt-3 rounded-xl bg-surface px-3 py-2 text-center text-xs text-ink">
                         <strong>{{ __('All sales are final.') }}</strong> {{ __('No refunds or changes after payment.') }}
                         @if ($policy)<a href="{{ $policy->url() }}" class="underline underline-offset-2 hover:text-orange-deep" target="_blank">{{ $policy->localized('title') }}</a>@endif
                     </p>

@@ -291,3 +291,19 @@ it('walks through the pickup day, the details and the card on one page', functio
 
     expect(Order::sole()->status)->toBe(OrderStatus::PendingPayment);
 });
+
+it('hides the student code field when the buyer came through the student\'s QR link', function () {
+    Cart::for($this->campaign)->add($this->offer->id, $this->size->id);
+
+    $this->withCookie(config('platform.referral.cookie'), $this->student->code)
+        ->get('https://ecole-laurier.'.config('platform.root_domain').'/commande')
+        ->assertOk();
+
+    Livewire::withCookie(config('platform.referral.cookie'), $this->student->code)
+        ->test(CheckoutPage::class, ['campaign' => $this->campaign])
+        ->assertSet('studentFromReferral', true)
+        ->set('pickupDate', $this->campaign->pickup_starts_on->toDateString())
+        ->call('choosePickupDate')
+        ->assertSee("Cette vente est créditée à l'élève {$this->student->code}.")
+        ->assertDontSee("Code de l'élève (facultatif)");
+});

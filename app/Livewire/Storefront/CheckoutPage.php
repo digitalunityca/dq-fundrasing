@@ -45,6 +45,10 @@ class CheckoutPage extends Component
 
     public string $turnstileToken = '';
 
+    /** The code came from the student's QR link, so the buyer isn't asked for it. */
+    #[Locked]
+    public bool $studentFromReferral = false;
+
     /** The open step: 1 pickup day, 2 details, 3 payment (only once the order exists). */
     #[Locked]
     public int $step = 1;
@@ -70,6 +74,7 @@ class CheckoutPage extends Component
         }
 
         $this->studentCode = Referral::studentFrom(request(), $campaign)?->code ?? '';
+        $this->studentFromReferral = $this->studentCode !== '';
 
         if ($this->pickupDates()->count() === 1) {
             $this->pickupDate = $this->pickupDates()->keys()->first();
