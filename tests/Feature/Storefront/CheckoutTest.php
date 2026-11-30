@@ -253,3 +253,29 @@ it('checks each field as soon as the buyer leaves it, without the robot check', 
 
     Http::assertNothingSent();
 });
+
+it('walks through the pickup day, the details and the card on one page', function () {
+    Cart::for($this->campaign)->add($this->offer->id, $this->size->id);
+
+    $checkout = Livewire::test(CheckoutPage::class, ['campaign' => $this->campaign])
+        ->assertSet('step', 1)
+        ->call('choosePickupDate')
+        ->assertHasErrors(['pickupDate' => 'required'])
+        ->assertSet('step', 1)
+        ->set('pickupDate', $this->campaign->pickup_starts_on->toDateString())
+        ->call('choosePickupDate')
+        ->assertSet('step', 2)
+        ->assertSee('Le formulaire de carte s\'ouvre une fois vos coordonnées entrées.')
+        ->set(['firstName' => 'Hélène', 'lastName' => 'Gagné', 'email' => 'h@example.com', 'phone' => '(514) 555-0123', 'turnstileToken' => 'token'])
+        ->call('placeOrder')
+        ->assertSet('step', 3)
+        ->assertSee('Payer 39,99');
+
+    $checkout->call('goToStep', 3)->assertSet('step', 3)
+        ->call('goToStep', 1)
+        ->assertSet('step', 1)
+        ->assertSet('orderId', null)
+        ->assertSet('clientSecret', null);
+
+    expect(Order::sole()->status)->toBe(OrderStatus::PendingPayment);
+});

@@ -15,14 +15,15 @@ use App\Support\Referral;
 use Carbon\CarbonPeriod;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
- * Cart review and guest checkout in two steps on the same page: pickup
- * date, buyer details, optional student code and Turnstile create the
- * pending order; then the buyer pays it in Stripe's Payment Element.
+ * Guest checkout in three steps on one page: 1. pickup day, 2. buyer
+ * details, optional student code and Turnstile, which create the pending
+ * order, 3. card details in Stripe's Payment Element.
  */
 #[Layout('storefront.layout')]
 class CheckoutPage extends Component
@@ -42,6 +43,10 @@ class CheckoutPage extends Component
     public string $studentCode = '';
 
     public string $turnstileToken = '';
+
+    /** The open step: 1 pickup day, 2 details, 3 payment (only once the order exists). */
+    #[Locked]
+    public int $step = 1;
 
     /** Set once the order is created and the buyer is on the payment step. */
     #[Locked]
@@ -68,6 +73,26 @@ class CheckoutPage extends Component
         if ($this->pickupDates()->count() === 1) {
             $this->pickupDate = $this->pickupDates()->keys()->first();
         }
+    }
+
+    /** Step 1 → 2 once a day of the pickup period is picked. */
+    public function choosePickupDate(): void
+    {
+        $this->validateOnly('pickupDate');
+        $this->step = 2;
+    }
+
+    /** Reopens an earlier step; an order already created is left pending and never counts. */
+    public function goToStep(int $step): void
+    {
+        if ($step < 1 || $step >= $this->step) {
+            return;
+        }
+
+        $this->orderId = null;
+        $this->clientSecret = null;
+        $this->publishableKey = null;
+        $this->step = $step;
     }
 
     public function updateQuantity(string $key, int $quantity): void
@@ -156,6 +181,12 @@ class CheckoutPage extends Component
 
         try {
             $this->validate();
+        } catch (ValidationException $exception) {
+            if (array_key_exists('pickupDate', $exception->errors())) {
+                $this->step = 1;
+            }
+
+            throw $exception;
         } finally {
             // A Turnstile token works only once; the widget hands out a new one.
             $this->turnstileToken = '';
@@ -178,14 +209,7 @@ class CheckoutPage extends Component
         $this->orderId = $order->id;
         $this->clientSecret = $payment['client_secret'];
         $this->publishableKey = $payment['publishable_key'];
-    }
-
-    /** Back to the details step; the unpaid order is left pending and never counts. */
-    public function editDetails(): void
-    {
-        $this->orderId = null;
-        $this->clientSecret = null;
-        $this->publishableKey = null;
+        $this->step = 3;
     }
 
     /**

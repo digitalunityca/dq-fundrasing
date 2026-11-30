@@ -473,5 +473,8 @@
     "Payment": "Paiement",
     "Loading the payment form…": "Chargement du formulaire de paiement…",
     "The payment did not go through. Check your details or try another card.": "Le paiement n'a pas fonctionné. Vérifiez vos renseignements ou essayez une autre carte.",
-    "Continue to payment": "Continuer vers le paiement"
+    "Continue to payment": "Continuer vers le paiement",
+    "Continue": "Continuer",
+    "Checkout steps": "Étapes de la commande",
+    "The card form opens once your details are entered.": "Le formulaire de carte s'ouvre une fois vos coordonnées entrées."
 }
