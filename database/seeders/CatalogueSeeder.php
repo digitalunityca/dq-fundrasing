@@ -44,7 +44,7 @@ class CatalogueSeeder extends Seeder
                 'name' => ['Treatzza Pizza', 'Treatzza Pizza'],
                 'description' => ['Pizza dessert à la crème glacée.', 'Ice cream dessert pizza.'],
                 'sizes' => [['12 po', '12"', '8 pointes', '8 slices', 1999]],
-                'designs' => [['M&M\'s®', 'M&M\'s®']],
+                'designs' => [['Smarties®', 'Smarties®']],
                 'flavours' => false,
             ],
         ];
