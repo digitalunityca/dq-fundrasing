@@ -15,12 +15,12 @@ composer install
 
 | Service | URL |
 | --- | --- |
-| Admin | http://admin.dq-fundraising.test:8090 (admin@example.com / password) |
-| Root site | http://dq-fundraising.test:8090 |
+| Admin | http://admin.dq-fundraising.localhost:8090 (admin@example.com / password) |
+| Root site | http://dq-fundraising.localhost:8090 |
 | Mailpit | http://localhost:8035 |
 | MySQL | 127.0.0.1:33070 (sail / password) |
 
-`*.test` must resolve to 127.0.0.1 (Herd or dnsmasq does this). Host ports and the Docker subnet are set in `.env` (`APP_PORT`, `FORWARD_*`, `SAIL_SUBNET`).
+Browsers resolve `*.localhost` to 127.0.0.1 on their own (Chrome, Firefox, Edge), so admin and campaign subdomains such as `admin.dq-fundraising.localhost` or `demo.dq-fundraising.localhost` need no `/etc/hosts` entry or DNS setup. Host ports and the Docker subnet are set in `.env` (`APP_PORT`, `FORWARD_*`, `SAIL_SUBNET`).
 
 ## Tests
 
