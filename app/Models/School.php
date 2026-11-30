@@ -65,6 +65,12 @@ class School extends Model implements HasMedia
             ->nonQueued();
     }
 
+    /** Once a campaign exists (even a deleted one), the school stays in its store: orders and payouts follow it. */
+    public function isStoreLocked(): bool
+    {
+        return $this->exists && $this->campaigns()->withTrashed()->exists();
+    }
+
     public function campaigns(): HasMany
     {
         return $this->hasMany(Campaign::class);

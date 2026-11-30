@@ -3,6 +3,7 @@
 use App\Actions\Schools\SaveSchool;
 use App\Actions\SyncRolesAndPermissions;
 use App\Enums\Role;
+use App\Models\Campaign;
 use App\Models\School;
 use App\Models\Store;
 use App\Models\User;
@@ -65,3 +66,27 @@ it('refuses a school name already used in the store, even typed differently', fu
 it('requires a contact name', function () {
     SaveSchool::run($this->manager, ['store_id' => $this->store->id, 'name' => 'École Laurier', 'default_earned_percentage' => 20]);
 })->throws(ValidationException::class);
+
+it('moves a school to another store only while it has no campaign', function (bool $hasCampaign, bool $campaignDeleted) {
+    $admin = User::factory()->create()->assignRole(Role::SuperAdmin);
+    $school = School::factory()->for($this->store)->create();
+
+    if ($hasCampaign) {
+        $campaign = Campaign::factory()->for($school)->create();
+        $campaignDeleted && $campaign->delete();
+    }
+
+    $move = fn () => SaveSchool::run($admin, ['store_id' => $this->otherStore->id, 'name' => $school->name, 'contact_name' => 'Julie Directrice', 'default_earned_percentage' => 10], $school);
+
+    if ($hasCampaign) {
+        expect($move)->toThrow(ValidationException::class);
+        expect($school->fresh()->store_id)->toBe($this->store->id);
+    } else {
+        $move();
+        expect($school->fresh()->store_id)->toBe($this->otherStore->id);
+    }
+})->with([
+    'without a campaign' => [false, false],
+    'with a campaign' => [true, false],
+    'with a deleted campaign' => [true, true],
+]);

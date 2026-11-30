@@ -55,6 +55,8 @@ class SchoolForm
                     ->label(__('Store'))
                     ->options(fn (): array => self::storeOptions())
                     ->default(fn (): ?int => count($options = self::storeOptions()) === 1 ? array_key_first($options) : null)
+                    ->disabled(fn (?School $record): bool => (bool) $record?->isStoreLocked())
+                    ->helperText(fn (?School $record): ?string => $record?->isStoreLocked() ? __('The store can no longer be changed once a campaign exists.') : null)
                     ->required(),
                 TextInput::make('default_earned_percentage')
                     ->label(__('Default earned percentage'))

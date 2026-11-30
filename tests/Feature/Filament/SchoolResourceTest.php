@@ -5,6 +5,7 @@ use App\Enums\Role;
 use App\Filament\Resources\Schools\Pages\CreateSchool;
 use App\Filament\Resources\Schools\Pages\EditSchool;
 use App\Filament\Resources\Schools\Pages\ListSchools;
+use App\Models\Campaign;
 use App\Models\School;
 use App\Models\Store;
 use App\Models\User;
@@ -113,6 +114,25 @@ it('edits and soft deletes a school', function () {
     expect($school->fresh())
         ->contact_phone->toBe('450-555-0000')
         ->trashed()->toBeTrue();
+});
+
+it('locks the store field once the school has a campaign, even a deleted one', function () {
+    $locked = School::factory()->for($this->store)->create();
+    Campaign::factory()->for($locked)->create()->delete();
+    $free = School::factory()->for($this->store)->create();
+    $this->actingAs($this->manager);
+
+    Livewire::test(EditSchool::class, ['record' => $locked->getRouteKey()])
+        ->assertFormFieldDisabled('school_tabs.general.store_id')
+        ->assertSee(__('The store can no longer be changed once a campaign exists.'))
+        ->fillForm(['contact_name' => 'Julie Directrice', 'logo' => [UploadedFile::fake()->image('logo.png', 400, 400)]])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    Livewire::test(EditSchool::class, ['record' => $free->getRouteKey()])
+        ->assertFormFieldEnabled('school_tabs.general.store_id');
+
+    expect($locked->fresh()->store_id)->toBe($this->store->id);
 });
 
 it('refuses a duplicate school name in the same store, in French for French users', function () {
