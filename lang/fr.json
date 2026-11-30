@@ -332,5 +332,20 @@
     "Generated on :date": "Produit le :date",
     "Download PDF": "Télécharger le PDF",
     "Download CSV": "Télécharger le CSV",
-    "Sales count paid orders, before tax; refunded and cancelled orders are excluded. The amount earned is the sales before tax times the campaign percentage; each line is rounded to the cent, so their sum can differ from the total by a few cents.": "Les ventes comptent les commandes payées, avant taxes ; les commandes remboursées et annulées sont exclues. Le montant gagné correspond aux ventes avant taxes multipliées par le pourcentage de la campagne ; chaque ligne est arrondie au cent, leur somme peut donc différer du total de quelques cents."
+    "Sales count paid orders, before tax; refunded and cancelled orders are excluded. The amount earned is the sales before tax times the campaign percentage; each line is rounded to the cent, so their sum can differ from the total by a few cents.": "Les ventes comptent les commandes payées, avant taxes ; les commandes remboursées et annulées sont exclues. Le montant gagné correspond aux ventes avant taxes multipliées par le pourcentage de la campagne ; chaque ligne est arrondie au cent, leur somme peut donc différer du total de quelques cents.",
+    "Production list": "Liste de production",
+    "View the production list": "Voir la liste de production",
+    "Pickup date": "Date de ramassage",
+    "Cakes to make": "Gâteaux à préparer",
+    ":count cake for :date|:count cakes for :date": ":count gâteau pour le :date|:count gâteaux pour le :date",
+    "No paid order to pick up on this day.": "Aucune commande payée à ramasser ce jour-là.",
+    "Size": "Format",
+    "Quantity": "Quantité",
+    "Pickup list": "Liste de ramassage",
+    "Order": "Commande",
+    "Buyer": "Client",
+    "Items": "Articles",
+    "Picked up": "Ramassée",
+    "To pick up": "À ramasser",
+    "Done": "Fait"
 }
