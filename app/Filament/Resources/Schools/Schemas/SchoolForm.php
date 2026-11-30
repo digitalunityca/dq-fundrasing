@@ -39,6 +39,7 @@ class SchoolForm
     private static function generalTab(): Tab
     {
         return Tab::make(__('General'))
+            ->key('general')
             ->icon(Heroicon::OutlinedAcademicCap)
             ->columns(2)
             ->schema([
@@ -72,6 +73,7 @@ class SchoolForm
     private static function contactTab(): Tab
     {
         return Tab::make(__('Contact'))
+            ->key('contact')
             ->icon(Heroicon::OutlinedUser)
             ->columns(2)
             ->schema([
@@ -97,6 +99,7 @@ class SchoolForm
     private static function logoTab(): Tab
     {
         return Tab::make(__('Logo'))
+            ->key('logo')
             ->icon(Heroicon::OutlinedPhoto)
             ->schema([
                 SpatieMediaLibraryFileUpload::make('logo')

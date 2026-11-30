@@ -47,6 +47,7 @@ class StoreForm
     private static function generalTab(): Tab
     {
         return Tab::make(__('General'))
+            ->key('general')
             ->icon(Heroicon::OutlinedBuildingStorefront)
             ->columns(2)
             ->schema([
@@ -79,6 +80,7 @@ class StoreForm
     private static function addressTab(): Tab
     {
         return Tab::make(__('Address'))
+            ->key('address')
             ->icon(Heroicon::OutlinedMapPin)
             ->columns(6)
             ->schema([
@@ -136,6 +138,7 @@ class StoreForm
     private static function hoursTab(): Tab
     {
         return Tab::make(__('Hours and pickup'))
+            ->key('hours')
             ->icon(Heroicon::OutlinedClock)
             ->schema([
                 LocaleFields::make(fn (Locale $locale): array => [
@@ -164,6 +167,7 @@ class StoreForm
     private static function paymentMethodsTab(): Tab
     {
         return Tab::make(__('Payment method'))
+            ->key('payment-method')
             ->icon(Heroicon::OutlinedCreditCard)
             ->visible(fn (): bool => self::actor()->isSuperAdmin())
             ->columns(2)
@@ -226,6 +230,7 @@ class StoreForm
     private static function paymentStatusTab(): Tab
     {
         return Tab::make(__('Payments'))
+            ->key('payments')
             ->icon(Heroicon::OutlinedCreditCard)
             ->hidden(fn (): bool => self::actor()->isSuperAdmin())
             ->schema([

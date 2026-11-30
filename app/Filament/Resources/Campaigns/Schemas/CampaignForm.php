@@ -53,6 +53,7 @@ class CampaignForm
     private static function generalTab(): Tab
     {
         return Tab::make(__('General'))
+            ->key('general')
             ->icon(Heroicon::OutlinedMegaphone)
             ->columns(2)
             ->schema([
@@ -85,6 +86,7 @@ class CampaignForm
     private static function datesTab(): Tab
     {
         return Tab::make(__('Dates'))
+            ->key('dates')
             ->icon(Heroicon::OutlinedCalendarDays)
             ->columns(2)
             ->schema([
@@ -98,6 +100,7 @@ class CampaignForm
     private static function messageTab(): Tab
     {
         return Tab::make(__('Message'))
+            ->key('message')
             ->icon(Heroicon::OutlinedChatBubbleBottomCenterText)
             ->schema([
                 LocaleFields::make(fn (Locale $locale): array => [
@@ -206,6 +209,7 @@ class CampaignForm
     private static function designsTab(): Tab
     {
         return Tab::make(__('Designs'))
+            ->key('designs')
             ->icon(Heroicon::OutlinedCake)
             ->schema(fn (): array => [
                 Text::make(__('The cakes sold in this campaign, by category. Within a category, drag to set the display order.')),

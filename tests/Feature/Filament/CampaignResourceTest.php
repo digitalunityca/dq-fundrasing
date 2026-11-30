@@ -91,8 +91,8 @@ it('fills the edit form with the designs and shows the subdomain locked once cod
 
     Livewire::test(EditCampaign::class, ['record' => $campaign->getRouteKey()])
         ->assertSchemaStateSet(["designs_{$this->design->category_id}" => [['design_id' => $this->design->id, 'size_ids' => $this->design->category->sizes->modelKeys(), 'flavour_ids' => []]]])
-        ->assertFormFieldDisabled('campaign_tabs.slug')
-        ->assertFormFieldDisabled('campaign_tabs.school_id')
+        ->assertFormFieldDisabled('campaign_tabs.general.slug')
+        ->assertFormFieldDisabled('campaign_tabs.general.school_id')
         ->fillForm(['name' => 'Renommée'])
         ->call('save')
         ->assertHasNoFormErrors();
