@@ -7,6 +7,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
+        "aws/aws-sdk-php": "^3.0",
         "barryvdh/laravel-dompdf": "^3.1",
         "chillerlan/php-qrcode": "^5.0",
         "dragon-code/laravel-deploy-operations": "^7.4",
@@ -15,6 +16,7 @@
         "laravel/framework": "^13.17",
         "laravel/nightwatch": "^1.30",
         "laravel/tinker": "^3.0",
+        "league/flysystem-aws-s3-v3": "^3.0",
         "livewire/livewire": "^4.4",
         "lorisleiva/laravel-actions": "^2.13",
         "resend/resend-laravel": "^1.7",
