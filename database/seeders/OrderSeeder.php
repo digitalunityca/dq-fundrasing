@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Actions\Storefront\PlaceOrder;
 use App\Enums\OrderStatus;
 use App\Models\Campaign;
 use App\Models\CampaignDesign;
@@ -51,6 +52,7 @@ class OrderSeeder extends Seeder
         };
 
         $order = Order::create([
+            'number' => PlaceOrder::newNumber(),
             'campaign_id' => $campaign->id,
             'student_id' => $student?->id,
             'buyer_first_name' => fake()->firstName(),

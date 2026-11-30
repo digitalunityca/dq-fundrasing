@@ -44,6 +44,22 @@ class Order extends Model
         $query->whereIn($this->qualifyColumn('status'), OrderStatus::counted());
     }
 
+    /** Orders of the campaigns of the user's stores; a Super Admin sees them all. */
+    public function scopeVisibleTo(Builder $query, User $user): void
+    {
+        if ($user->isSuperAdmin()) {
+            return;
+        }
+
+        $query->whereHas('campaign', fn (Builder $campaign) => $campaign->visibleTo($user));
+    }
+
+    /** Only paid orders (picked up or not) can be marked refunded. */
+    public function isRefundable(): bool
+    {
+        return in_array($this->status, OrderStatus::counted(), true);
+    }
+
     /** The order number shown to staff, or its id while numbers aren't assigned yet. */
     public function reference(): string
     {
