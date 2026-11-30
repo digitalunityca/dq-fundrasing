@@ -223,8 +223,34 @@ it('asks for at least one design', function () {
             'pickup_starts_on' => '2027-03-20',
             'pickup_ends_on' => '2027-03-22',
         ])
+        ->fillForm(["designs_{$this->design->category_id}" => []])
         ->call('create')
         ->assertHasFormErrors(["designs_{$this->design->category_id}"]);
 
     expect(Campaign::count())->toBe(0);
+});
+
+it('starts a new campaign with every active design, with all their sizes', function () {
+    $other = Design::factory()->for($this->design->category)->create();
+    Design::factory()->for($this->design->category)->create(['is_active' => false]);
+    $inactiveCategory = Category::factory()->withSizes()->create(['is_active' => false]);
+    Design::factory()->for($inactiveCategory)->create();
+    $this->actingAs($this->manager);
+
+    $state = Livewire::test(CreateCampaign::class)->get('data');
+
+    expect(collect($state["designs_{$this->design->category_id}"])->pluck('design_id')->sort()->values()->all())
+        ->toBe(collect([$this->design->id, $other->id])->sort()->values()->all())
+        ->and(collect($state["designs_{$this->design->category_id}"])->first()['size_ids'])->toBe($this->design->category->sizes->modelKeys())
+        ->and($state["designs_{$inactiveCategory->id}"] ?? [])->toBe([]);
+});
+
+it('prefills a new campaign in catalogue order', function () {
+    $this->design->update(['position' => 2]);
+    $first = Design::factory()->for($this->design->category)->create(['position' => 1]);
+    $this->actingAs($this->manager);
+
+    $state = Livewire::test(CreateCampaign::class)->get('data');
+
+    expect(collect($state["designs_{$this->design->category_id}"])->pluck('design_id')->all())->toBe([$first->id, $this->design->id]);
 });

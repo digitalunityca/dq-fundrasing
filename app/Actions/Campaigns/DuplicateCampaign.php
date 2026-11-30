@@ -11,8 +11,8 @@ use Lorisleiva\Actions\Concerns\AsAction;
 /**
  * Starts a new draft from a past campaign: same school, percentage,
  * message, designs with their sizes, flavours and display order, but new
- * name, subdomain and dates, and no student codes. Designs or options
- * archived since are left out.
+ * name, subdomain and dates, and no student codes. Designs archived or
+ * made inactive since are left out.
  */
 class DuplicateCampaign
 {
@@ -26,7 +26,7 @@ class DuplicateCampaign
         $source->loadMissing(['designs.design.category', 'designs.sizes', 'designs.flavours']);
 
         $designs = $source->designs
-            ->filter(fn (CampaignDesign $item): bool => $item->design?->category !== null)
+            ->filter(fn (CampaignDesign $item): bool => (bool) $item->design?->isOffered())
             ->map(fn (CampaignDesign $item): array => [
                 'design_id' => $item->design_id,
                 'size_ids' => $item->sizes->where('category_id', $item->design->category_id)->modelKeys(),

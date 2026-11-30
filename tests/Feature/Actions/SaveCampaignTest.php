@@ -143,3 +143,15 @@ it('suggests a unique subdomain from the school and campaign names', function ()
         ->toHaveLength(60)->not->toEndWith('-')
         ->and(Campaign::suggestSlug(null, null))->toBe('');
 });
+
+it('refuses an inactive design on a new campaign but keeps it on a campaign that already sells it', function (string $inactive) {
+    $campaign = SaveCampaign::run($this->manager, campaignData());
+    $inactive === 'design'
+        ? $this->design->update(['is_active' => false])
+        : $this->blizzard->update(['is_active' => false]);
+
+    expect(SaveCampaign::run($this->manager, campaignData(['name' => 'Renommée']), $campaign)->designs)->toHaveCount(2);
+
+    expect(fn () => SaveCampaign::run($this->manager, campaignData(['slug' => 'autre-campagne'])))
+        ->toThrow(fn (ValidationException $e) => expect($e->errors())->toHaveKey('designs.1.design_id'));
+})->with(['design', 'category']);

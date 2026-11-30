@@ -212,6 +212,8 @@ class CampaignForm
                 ...self::categories()->map(fn (Category $category): Section => Section::make($category->localized('name'))
                     ->compact()
                     ->collapsible()
+                    // An inactive category shows only on campaigns that already sell some of its designs.
+                    ->visible(fn (Get $get): bool => self::offeredDesigns($category)->isNotEmpty() || filled($get(self::designsField($category))))
                     ->schema([self::designsRepeater($category)]))->all(),
             ]);
     }
@@ -225,9 +227,14 @@ class CampaignForm
             ->sortBy(fn ($flavour): string => Str::lower(Str::ascii((string) $flavour->localized('name'))))
             ->mapWithKeys(fn ($flavour): array => [$flavour->id => $flavour->localized('name')])
             ->all();
-        $designOptions = $category->designs
-            ->sortBy(fn (Design $design): string => Str::lower(Str::ascii((string) $design->localized('name'))))
+        $designNames = $category->designs
             ->mapWithKeys(fn (Design $design): array => [$design->id => $design->localized('name')])
+            ->all();
+        $offeredIds = self::offeredDesigns($category)->modelKeys();
+        // Active designs, plus the inactive ones this campaign already sells (kept, marked inactive).
+        $designOptions = fn (?Campaign $record): array => collect($designNames)
+            ->filter(fn (string $name, int $id): bool => in_array($id, $offeredIds, true) || in_array($id, self::soldDesignIds($record), true))
+            ->map(fn (string $name, int $id): string => in_array($id, $offeredIds, true) ? $name : $name.' ('.__('inactive').')')
             ->all();
 
         return Repeater::make(self::designsField($category))
@@ -260,9 +267,14 @@ class CampaignForm
                     ->bulkToggleable(),
             ])
             ->columns(3)
-            ->itemLabel(fn (array $state): ?string => $designOptions[$state['design_id'] ?? null] ?? null)
+            ->itemLabel(fn (array $state): ?string => $designNames[$state['design_id'] ?? null] ?? null)
             ->collapsible()
-            ->defaultItems(0)
+            // A new campaign starts with every active design, all sizes and flavours; the Manager removes what isn't sold.
+            ->default(self::offeredDesigns($category)->map(fn (Design $design): array => [
+                'design_id' => $design->id,
+                'size_ids' => array_keys($sizeOptions),
+                'flavour_ids' => array_keys($flavourOptions),
+            ])->values()->all())
             ->reorderableWithDragAndDrop()
             ->addActionLabel(__('Add a design'));
     }
@@ -271,6 +283,24 @@ class CampaignForm
     public static function designsField(Category $category): string
     {
         return "designs_{$category->getKey()}";
+    }
+
+    /** @return Collection<int, Design> the designs of a category a new campaign can offer, in catalogue order */
+    private static function offeredDesigns(Category $category): Collection
+    {
+        return $category->designs
+            ->filter(fn (Design $design): bool => $design->is_active && $category->is_active)
+            ->values();
+    }
+
+    /** @return list<int> the designs the campaign already sells */
+    private static function soldDesignIds(?Campaign $record): array
+    {
+        if (! $record?->exists) {
+            return [];
+        }
+
+        return once(fn (): array => $record->designs()->pluck('design_id')->all());
     }
 
     /** @return Collection<int, Category> catalogue categories that have designs, in catalogue order */

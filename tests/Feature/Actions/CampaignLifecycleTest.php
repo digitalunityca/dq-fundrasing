@@ -105,3 +105,16 @@ it('refuses to generate codes for a campaign of another store', function () {
 
     GenerateStudentCodes::run($this->manager, $foreign, 10);
 })->throws(AuthorizationException::class);
+
+it('leaves inactive designs out of a duplicate', function () {
+    $inactive = Design::factory()->for(Category::factory()->withSizes())->create(['is_active' => false]);
+    $this->campaign->designs()->create(['design_id' => $inactive->id, 'position' => 1])->sizes()->attach($inactive->category->sizes);
+
+    $copy = DuplicateCampaign::run($this->manager, $this->campaign, [
+        'name' => 'Printemps 2028', 'slug' => 'laurier-2028',
+        'sale_starts_on' => '2028-03-01', 'sale_ends_on' => '2028-03-14',
+        'pickup_starts_on' => '2028-03-20', 'pickup_ends_on' => '2028-03-22',
+    ]);
+
+    expect($copy->designs->pluck('design_id')->all())->toBe([$this->campaign->designs->first()->design_id]);
+});

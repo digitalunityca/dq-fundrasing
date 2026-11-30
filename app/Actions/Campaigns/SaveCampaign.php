@@ -136,7 +136,7 @@ class SaveCampaign
                 }
             }
 
-            $this->validateDesignOptions($validator, $data['designs']);
+            $this->validateDesignOptions($validator, $data['designs'], $campaign);
         });
 
         $validator->validate();
@@ -144,12 +144,15 @@ class SaveCampaign
 
     /**
      * Each design offers only sizes and flavours of its own category, and
-     * at least one flavour when its category has flavours.
+     * at least one flavour when its category has flavours. An inactive
+     * design can't be added, but a campaign keeps the ones it already sells.
      *
      * @param  list<array{design_id: ?int, size_ids: list<int>, flavour_ids: list<int>}>  $items
      */
-    private function validateDesignOptions(ValidatorInstance $validator, array $items): void
+    private function validateDesignOptions(ValidatorInstance $validator, array $items, Campaign $campaign): void
     {
+        $soldIds = $campaign->exists ? $campaign->designs()->pluck('design_id')->all() : [];
+
         $designs = Design::query()
             ->with(['category.sizes', 'category.flavours'])
             ->findMany(array_filter(array_column($items, 'design_id')))
@@ -160,6 +163,10 @@ class SaveCampaign
 
             if ($category === null) {
                 continue;
+            }
+
+            if (! $designs->get($item['design_id'])->isOffered() && ! in_array($item['design_id'], $soldIds, true)) {
+                $validator->errors()->add("designs.{$index}.design_id", __('This design is inactive and can\'t be added to a campaign.'));
             }
 
             if (array_diff($item['size_ids'], $category->sizes->modelKeys()) !== []) {
