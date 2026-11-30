@@ -20,12 +20,11 @@ class SchoolForm
     public static function configure(Schema $schema): Schema
     {
         return $schema
+            ->columns(3)
             ->components([
                 Section::make(__('School'))
-                    ->description(__('The school, its store, its payout and who to contact.'))
-                    ->collapsible()
                     ->columns(2)
-                    ->columnSpanFull()
+                    ->columnSpan(['lg' => 2])
                     ->schema([
                         TextInput::make('name')
                             ->label(__('Name'))
@@ -50,6 +49,10 @@ class SchoolForm
                             ->suffix('%')
                             ->default(config('platform.default_school_earned_percentage'))
                             ->required(),
+                    ]),
+                Section::make(__('Contact'))
+                    ->columnSpan(['lg' => 1])
+                    ->schema([
                         TextInput::make('contact_name')
                             ->label(__('Contact name'))
                             ->maxLength(255)

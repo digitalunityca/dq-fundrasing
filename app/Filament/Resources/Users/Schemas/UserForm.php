@@ -21,12 +21,11 @@ class UserForm
     public static function configure(Schema $schema): Schema
     {
         return $schema
+            ->columns(3)
             ->components([
                 Section::make(__('Account'))
-                    ->description(__('Sign-in details, language and what this person can access.'))
-                    ->collapsible()
                     ->columns(2)
-                    ->columnSpanFull()
+                    ->columnSpan(['lg' => 2])
                     ->schema([
                         TextInput::make('name')
                             ->label(__('Name'))
@@ -52,6 +51,10 @@ class UserForm
                             ->rule(Password::default())
                             ->required(fn (string $operation): bool => $operation === 'create')
                             ->helperText(fn (string $operation): ?string => $operation === 'edit' ? __('Leave blank to keep the current password.') : null),
+                    ]),
+                Section::make(__('Access'))
+                    ->columnSpan(['lg' => 1])
+                    ->schema([
                         Select::make('role')
                             ->label(__('Role'))
                             ->options(Role::class)
