@@ -87,7 +87,7 @@ class PayoutForm
                 ->suffix('$')
                 ->inputMode('decimal')
                 ->required()
-                ->default(fn (): ?string => $campaign !== null && ($balance = $campaign->balanceCents()) > 0 ? Money::toDollars($balance) : null)
+                ->default(fn (): ?string => $campaign !== null && ($balance = Campaign::query()->withEarnings()->find($campaign->id)?->balanceCents()) > 0 ? Money::toDollars($balance) : null)
                 ->mutateStateForValidationUsing(fn (mixed $state): mixed => Money::normalize($state))
                 ->rules(['numeric', 'gt:0', 'max:1000000', 'decimal:0,2'])
                 ->validationMessages([
