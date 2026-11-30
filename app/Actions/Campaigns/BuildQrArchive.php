@@ -14,15 +14,17 @@ use ZipArchive;
  * Packs what the school needs to hand out the codes into a ZIP: the
  * printable QR cards (PDF), the code list (CSV: code, short link, full
  * link) and one QR image per code named by the code (K7M2QP.png). Returns the path of a temporary file the
- * caller deletes once it is downloaded or sent.
+ * caller deletes once it is downloaded or sent. It can hold only some
+ * of the codes, e.g. the ones selected in the codes table.
  */
 class BuildQrArchive
 {
     use AsAction;
 
-    public function handle(Campaign $campaign): string
+    /** @param  list<int>|null  $studentIds  only these codes of the campaign; all of them when null */
+    public function handle(Campaign $campaign, ?array $studentIds = null): string
     {
-        $students = $campaign->students()->orderBy('id')->get()->each->setRelation('campaign', $campaign);
+        $students = BuildQrCardsPdf::students($campaign, $studentIds);
 
         if ($students->isEmpty()) {
             throw new RuntimeException("Campaign {$campaign->getKey()} has no student codes.");
@@ -35,7 +37,7 @@ class BuildQrArchive
             throw new RuntimeException("Unable to create the QR archive at {$path}.");
         }
 
-        $zip->addFromString(BuildQrCardsPdf::fileName($campaign), BuildQrCardsPdf::run($campaign));
+        $zip->addFromString(BuildQrCardsPdf::fileName($campaign), BuildQrCardsPdf::run($campaign, $students->modelKeys()));
         $zip->addFromString(self::csvName($campaign), $this->csv($students));
 
         foreach ($students as $student) {

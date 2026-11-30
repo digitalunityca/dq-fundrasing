@@ -18,7 +18,8 @@ class SendQrArchiveToSchool
 {
     use AsAction;
 
-    public function handle(User $actor, Campaign $campaign): string
+    /** @param  list<int>|null  $studentIds  only these codes of the campaign; all of them when null */
+    public function handle(User $actor, Campaign $campaign, ?array $studentIds = null): string
     {
         if (! $actor->can('manageStudents', $campaign)) {
             throw new AuthorizationException(__('You are not allowed to manage the student codes of this campaign.'));
@@ -30,13 +31,13 @@ class SendQrArchiveToSchool
             throw ValidationException::withMessages(['school' => __('The school has no contact email. Add one on the school first.')]);
         }
 
-        if (! $campaign->students()->exists()) {
+        if (! $campaign->students()->when($studentIds !== null, fn ($query) => $query->whereKey($studentIds))->exists()) {
             throw ValidationException::withMessages(['students' => __('Generate the student codes first.')]);
         }
 
         Mail::to($email, $campaign->school->contact_name)
             ->locale('fr')
-            ->queue(new QrArchiveMail($campaign));
+            ->queue(new QrArchiveMail($campaign, $studentIds));
 
         return $email;
     }

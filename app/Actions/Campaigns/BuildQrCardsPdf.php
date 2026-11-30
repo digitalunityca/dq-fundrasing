@@ -3,8 +3,10 @@
 namespace App\Actions\Campaigns;
 
 use App\Models\Campaign;
+use App\Models\Student;
 use App\Support\QrCode;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Database\Eloquent\Collection;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
@@ -16,10 +18,11 @@ class BuildQrCardsPdf
 {
     use AsAction;
 
-    public function handle(Campaign $campaign): string
+    /** @param  list<int>|null  $studentIds  only these codes of the campaign; all of them when null */
+    public function handle(Campaign $campaign, ?array $studentIds = null): string
     {
         $campaign->loadMissing('school');
-        $students = $campaign->students()->orderBy('id')->get()->each->setRelation('campaign', $campaign);
+        $students = self::students($campaign, $studentIds);
 
         $qrCodes = $students->mapWithKeys(fn ($student): array => [
             $student->code => base64_encode(QrCode::png($student->referralUrl(), scale: 8)),
@@ -30,6 +33,21 @@ class BuildQrCardsPdf
             'students' => $students,
             'qrCodes' => $qrCodes,
         ])->setPaper('letter')->setOption('isFontSubsettingEnabled', true)->output();
+    }
+
+    /**
+     * The campaign's codes in generation order, or only the given ones.
+     *
+     * @param  list<int>|null  $studentIds
+     * @return Collection<int, Student>
+     */
+    public static function students(Campaign $campaign, ?array $studentIds = null): Collection
+    {
+        return $campaign->students()
+            ->when($studentIds !== null, fn ($query) => $query->whereKey($studentIds))
+            ->orderBy('id')
+            ->get()
+            ->each->setRelation('campaign', $campaign);
     }
 
     /** "cartes-qr-ecole-laurier.pdf" */

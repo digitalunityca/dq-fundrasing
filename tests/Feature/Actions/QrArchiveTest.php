@@ -86,3 +86,18 @@ it('prints one card per code, eight to a page', function () {
     expect($pdf)->toStartWith('%PDF')
         ->and(preg_match_all('/\/Type\s*\/Page[^s]/', $pdf))->toBe(2);
 });
+
+it('packs only the selected codes when asked', function () {
+    $students = Student::factory()->for($this->campaign)->count(3)->create();
+
+    $path = BuildQrArchive::run($this->campaign, [$students->first()->id]);
+    $zip = new ZipArchive;
+    $zip->open($path);
+
+    expect($zip->numFiles)->toBe(3)
+        ->and($zip->getFromName("qr/{$students->first()->code}.png"))->not->toBeFalse()
+        ->and($zip->getFromName("qr/{$students->last()->code}.png"))->toBeFalse();
+
+    $zip->close();
+    unlink($path);
+});

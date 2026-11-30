@@ -15,6 +15,7 @@ use App\Models\School;
 use App\Models\Store;
 use App\Models\Student;
 use App\Models\User;
+use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Repeater;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
@@ -253,4 +254,38 @@ it('prefills a new campaign in catalogue order', function () {
     $state = Livewire::test(CreateCampaign::class)->get('data');
 
     expect(collect($state["designs_{$this->design->category_id}"])->pluck('design_id')->all())->toBe([$first->id, $this->design->id]);
+});
+
+it('downloads or sends only the selected codes', function () {
+    Mail::fake();
+    $this->school->update(['contact_email' => 'direction@laurier.example']);
+    $campaign = Campaign::factory()->for($this->school)->create(['slug' => 'laurier']);
+    $students = Student::factory()->for($campaign)->count(3)->create();
+    $this->actingAs($this->manager);
+
+    Livewire::test(StudentsRelationManager::class, ['ownerRecord' => $campaign, 'pageClass' => EditCampaign::class])
+        ->callTableBulkAction('downloadSelectedQrArchive', $students->take(2))
+        ->assertFileDownloaded('codes-qr-laurier.zip')
+        ->callTableBulkAction('sendSelectedQrArchive', $students->take(2))
+        ->assertHasNoTableBulkActionErrors();
+
+    Mail::assertQueued(QrArchiveMail::class, fn (QrArchiveMail $mail): bool => $mail->studentIds === $students->take(2)->modelKeys());
+});
+
+it('shows a code\'s QR and downloads its PNG and printable card', function () {
+    $campaign = Campaign::factory()->for($this->school)->create();
+    $student = Student::factory()->for($campaign)->create(['code' => 'K7M2QP']);
+    $this->actingAs($this->manager);
+
+    Livewire::test(StudentsRelationManager::class, ['ownerRecord' => $campaign, 'pageClass' => EditCampaign::class])
+        ->mountTableAction('viewQr', $student)
+        ->assertSee('K7M2QP');
+
+    Livewire::test(StudentsRelationManager::class, ['ownerRecord' => $campaign, 'pageClass' => EditCampaign::class])
+        ->callAction([TestAction::make('viewQr')->table($student), TestAction::make('downloadQrPng')])
+        ->assertFileDownloaded('K7M2QP.png');
+
+    Livewire::test(StudentsRelationManager::class, ['ownerRecord' => $campaign, 'pageClass' => EditCampaign::class])
+        ->callAction([TestAction::make('viewQr')->table($student), TestAction::make('downloadQrCard')])
+        ->assertFileDownloaded('carte-qr-K7M2QP.pdf');
 });

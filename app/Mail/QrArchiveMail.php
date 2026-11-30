@@ -21,7 +21,8 @@ class QrArchiveMail extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public Campaign $campaign) {}
+    /** @param  list<int>|null  $studentIds  only these codes of the campaign; all of them when null */
+    public function __construct(public Campaign $campaign, public ?array $studentIds = null) {}
 
     public function envelope(): Envelope
     {
@@ -40,7 +41,7 @@ class QrArchiveMail extends Mailable implements ShouldQueue
             with: [
                 'school' => $this->campaign->school,
                 'store' => $this->campaign->store,
-                'codeCount' => $this->campaign->students()->count(),
+                'codeCount' => $this->campaign->students()->when($this->studentIds !== null, fn ($query) => $query->whereKey($this->studentIds))->count(),
             ],
         );
     }
@@ -48,7 +49,7 @@ class QrArchiveMail extends Mailable implements ShouldQueue
     /** @return array<int, Attachment> */
     public function attachments(): array
     {
-        $path = BuildQrArchive::run($this->campaign);
+        $path = BuildQrArchive::run($this->campaign, $this->studentIds);
         $contents = file_get_contents($path);
         unlink($path);
 

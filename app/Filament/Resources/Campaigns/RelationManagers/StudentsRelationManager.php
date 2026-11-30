@@ -89,10 +89,13 @@ class StudentsRelationManager extends RelationManager
                 GenerateCodesAction::make(fn (): Campaign => $this->getOwnerRecord()),
             ])
             ->recordActions([
+                QrArchiveActions::view(),
                 DeleteAction::make()->authorizationTooltip(),
                 RestoreAction::make(),
             ])
             ->toolbarActions([
+                QrArchiveActions::downloadSelection(fn (): Campaign => $this->getOwnerRecord()),
+                QrArchiveActions::sendSelection(fn (): Campaign => $this->getOwnerRecord()),
                 BulkActionGroup::make([
                     DeleteBulkAction::make()->authorizeIndividualRecords('delete'),
                 ]),
