@@ -532,6 +532,11 @@
     & > .fi-sc-tabs-tab.fi-active:not(:has(.fi-ta-ctn)) {
         @apply rounded-tl-none rounded-tr-(--dq-radius) rounded-b-(--dq-radius) bg-(--dq-surface) p-4 shadow-(--dq-shadow) sm:p-6 dark:ring-1 dark:ring-white/10;
     }
+
+    /* Its cards (e.g. the order's side card) are bordered like a form's sections. */
+    & > .fi-sc-tabs-tab.fi-active:not(:has(.fi-ta-ctn)) .fi-section:not(.fi-section-not-contained):not(.fi-aside) {
+        @apply shadow-none ring-1 ring-gray-950/[0.14] dark:ring-white/15;
+    }
 }
 
 /* The current tab sits on the sidebar's soft navy-gray pill, label and icon at the same weight as the other tabs. */

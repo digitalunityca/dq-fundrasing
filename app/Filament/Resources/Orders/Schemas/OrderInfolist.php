@@ -6,7 +6,6 @@ use App\Models\Order;
 use App\Support\AdminDates;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Components\ViewEntry;
-use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\TextSize;
@@ -32,7 +31,8 @@ class OrderInfolist
                             ->hiddenLabel()
                             ->view('filament.orders.order-items'),
                     ]),
-                Grid::make(1)->schema([
+                // The side card, bordered like a form's narrow side section.
+                Section::make()->schema([
                     Section::make(__('Order'))
                         ->contained(false)
                         ->columns(2)
