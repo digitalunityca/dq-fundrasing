@@ -270,6 +270,7 @@ class CampaignForm
             ->columns(3)
             ->itemLabel(fn (array $state): ?string => $designNames[$state['design_id'] ?? null] ?? null)
             ->collapsible()
+            ->collapsed()
             // A new campaign starts with every active design, all sizes and flavours; the Manager removes what isn't sold.
             ->default(self::offeredDesigns($category)->map(fn (Design $design): array => [
                 'design_id' => $design->id,
