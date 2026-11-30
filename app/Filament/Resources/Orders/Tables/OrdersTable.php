@@ -6,16 +6,27 @@ use App\Actions\Orders\MarkOrderRefunded;
 use App\Enums\OrderStatus;
 use App\Models\Campaign;
 use App\Models\Order;
+use App\Models\School;
+use App\Models\Store;
 use App\Models\User;
+use App\Support\AdminDates;
 use App\Support\Money;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Fieldset;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
+use Filament\Tables\Filters\Indicator;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 
 class OrdersTable
 {
@@ -36,6 +47,9 @@ class OrdersTable
                 TextColumn::make('campaign.school.name')
                     ->label(__('School'))
                     ->description(fn (Order $record): ?string => $record->campaign?->name),
+                TextColumn::make('campaign.store.name')
+                    ->label(__('Store'))
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('buyer')
                     ->label(__('Buyer'))
                     ->state(fn (Order $record): string => $record->buyerName()),
@@ -59,16 +73,15 @@ class OrdersTable
             ->defaultSort('created_at', 'desc')
             ->searchPlaceholder(__('Order number or exact email'))
             ->filters([
-                SelectFilter::make('campaign_id')
-                    ->label(__('Campaign'))
-                    ->options(fn (): array => Campaign::query()->visibleTo(self::user())->with('school')->orderByDesc('sale_starts_on')->get()
-                        ->mapWithKeys(fn (Campaign $campaign): array => [$campaign->id => "{$campaign->school?->name} · {$campaign->name}"])->all())
-                    ->searchable(),
+                self::originFilter(),
                 SelectFilter::make('status')
                     ->label(__('Status'))
                     ->options(OrderStatus::class)
                     ->default(OrderStatus::Paid->value),
+                self::dateRangeFilter('pickup_date', __('Pickup')),
+                self::dateRangeFilter('created_at', __('Order date')),
             ])
+            ->filtersFormColumns(1)
             ->recordActions([
                 ViewAction::make(),
                 self::refundAction(),
@@ -89,6 +102,96 @@ class OrdersTable
             ->action(function (Order $record): void {
                 MarkOrderRefunded::run(self::user(), $record);
                 Notification::make()->success()->title(__('Order marked refunded'))->send();
+            });
+    }
+
+    /**
+     * Store, then school, then campaign: each list only offers what fits the
+     * choice above it, within the user's stores. The store is hidden for
+     * someone who runs only one.
+     */
+    private static function originFilter(): Filter
+    {
+        return Filter::make('origin')
+            ->schema([
+                Select::make('store_id')
+                    ->label(__('Store'))
+                    ->options(fn (): array => Store::query()->visibleTo(self::user())->orderBy('name')->pluck('name', 'id')->all())
+                    ->visible(fn (): bool => Store::query()->visibleTo(self::user())->count() > 1)
+                    ->live()
+                    ->afterStateUpdated(function (Set $set): void {
+                        $set('school_id', null);
+                        $set('campaign_id', null);
+                    }),
+                Select::make('school_id')
+                    ->label(__('School'))
+                    ->options(fn (Get $get): array => School::query()->visibleTo(self::user())
+                        ->when($get('store_id'), fn (Builder $query, mixed $storeId) => $query->where('store_id', $storeId))
+                        ->orderBy('name')->pluck('name', 'id')->all())
+                    ->searchable()
+                    ->live()
+                    ->afterStateUpdated(fn (Set $set) => $set('campaign_id', null)),
+                Select::make('campaign_id')
+                    ->label(__('Campaign'))
+                    ->options(fn (Get $get): array => Campaign::query()->visibleTo(self::user())
+                        ->when($get('store_id'), fn (Builder $query, mixed $storeId) => $query->where('store_id', $storeId))
+                        ->when($get('school_id'), fn (Builder $query, mixed $schoolId) => $query->where('school_id', $schoolId))
+                        ->with('school')->orderByDesc('sale_starts_on')->get()
+                        ->mapWithKeys(fn (Campaign $campaign): array => [$campaign->id => $get('school_id') ? $campaign->name : "{$campaign->school?->name} · {$campaign->name}"])->all())
+                    ->searchable(),
+            ])
+            ->columns(1)
+            ->columnSpanFull()
+            ->query(fn (Builder $query, array $data): Builder => $query
+                ->when($data['store_id'] ?? null, fn (Builder $query, mixed $storeId) => $query->whereHas('campaign', fn (Builder $campaign) => $campaign->where('store_id', $storeId)))
+                ->when($data['school_id'] ?? null, fn (Builder $query, mixed $schoolId) => $query->whereHas('campaign', fn (Builder $campaign) => $campaign->where('school_id', $schoolId)))
+                ->when($data['campaign_id'] ?? null, fn (Builder $query, mixed $campaignId) => $query->where('campaign_id', $campaignId)))
+            ->indicateUsing(function (array $data): array {
+                $indicators = [];
+
+                if (filled($data['store_id'] ?? null)) {
+                    $indicators[] = Indicator::make(__('Store').' : '.Store::find($data['store_id'])?->name)->removeField('store_id');
+                }
+
+                if (filled($data['school_id'] ?? null)) {
+                    $indicators[] = Indicator::make(__('School').' : '.School::find($data['school_id'])?->name)->removeField('school_id');
+                }
+
+                if (filled($data['campaign_id'] ?? null)) {
+                    $indicators[] = Indicator::make(__('Campaign').' : '.Campaign::find($data['campaign_id'])?->name)->removeField('campaign_id');
+                }
+
+                return $indicators;
+            });
+    }
+
+    /** From / to dates on one column, both optional. */
+    private static function dateRangeFilter(string $column, string $label): Filter
+    {
+        return Filter::make($column)
+            ->schema([
+                Fieldset::make($label)
+                    ->columns(2)
+                    ->schema([
+                        DatePicker::make('from')->label(__('From'))->native(false),
+                        DatePicker::make('until')->label(__('To'))->native(false),
+                    ]),
+            ])
+            ->query(fn (Builder $query, array $data): Builder => $query
+                ->when($data['from'] ?? null, fn (Builder $query, string $date) => $query->whereDate($column, '>=', $date))
+                ->when($data['until'] ?? null, fn (Builder $query, string $date) => $query->whereDate($column, '<=', $date)))
+            ->indicateUsing(function (array $data) use ($label): array {
+                $indicators = [];
+
+                if (filled($data['from'] ?? null)) {
+                    $indicators[] = Indicator::make($label.' ≥ '.Carbon::parse($data['from'])->format(AdminDates::DATE))->removeField('from');
+                }
+
+                if (filled($data['until'] ?? null)) {
+                    $indicators[] = Indicator::make($label.' ≤ '.Carbon::parse($data['until'])->format(AdminDates::DATE))->removeField('until');
+                }
+
+                return $indicators;
             });
     }
 

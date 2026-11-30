@@ -8,8 +8,11 @@ use App\Enums\OrderStatus;
 use App\Enums\Role;
 use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Filament\Resources\Orders\Pages\ViewOrder;
+use App\Filament\Resources\Orders\RelationManagers\TransactionsRelationManager;
 use App\Models\Campaign;
 use App\Models\Order;
+use App\Models\Payment;
+use App\Models\PaymentEvent;
 use App\Models\School;
 use App\Models\Store;
 use App\Models\User;
@@ -63,4 +66,36 @@ it('hides the refund from store staff and refuses unpaid orders', function () {
     $pending = Order::factory()->create(['campaign_id' => $this->campaign->id]);
 
     expect(fn () => MarkOrderRefunded::run($this->manager, $pending))->toThrow(ValidationException::class);
+});
+
+it('filters orders by school and campaign, and by pickup and order dates', function () {
+    $otherCampaign = Campaign::factory()->for(School::factory()->for($this->store))->create(['status' => CampaignStatus::Scheduled]);
+    $other = Order::factory()->paid()->create(['campaign_id' => $otherCampaign->id, 'pickup_date' => today()->addMonths(2)->toDateString()]);
+    $this->actingAs($this->manager);
+
+    Livewire::test(ListOrders::class)
+        ->assertCanSeeTableRecords([$this->order, $other])
+        ->filterTable('origin', ['school_id' => $this->campaign->school_id])
+        ->assertCanSeeTableRecords([$this->order])
+        ->assertCanNotSeeTableRecords([$other])
+        ->filterTable('origin', ['campaign_id' => $otherCampaign->id])
+        ->assertCanSeeTableRecords([$other])
+        ->assertCanNotSeeTableRecords([$this->order])
+        ->resetTableFilters()
+        ->filterTable('pickup_date', ['from' => today()->addMonth()->toDateString()])
+        ->assertCanSeeTableRecords([$other])
+        ->assertCanNotSeeTableRecords([$this->order]);
+});
+
+it('shows the order details and its transactions in tabs, with a link to Stripe', function () {
+    $payment = Payment::factory()->for($this->order)->succeeded()->create(['external_id' => 'pi_abc']);
+    $payment->recordEvent(PaymentEvent::SOURCE_WEBHOOK, ['webhook_event' => 'payment_intent.succeeded', 'status' => 'succeeded', 'amount' => 10000]);
+    $this->actingAs($this->staff);
+
+    $this->get(route('filament.admin.resources.orders.view', $this->order))->assertOk()->assertSee(__('Details'))->assertSee(__('Transactions'));
+
+    Livewire::test(TransactionsRelationManager::class, ['ownerRecord' => $this->order, 'pageClass' => ViewOrder::class])
+        ->assertCanSeeTableRecords($this->order->paymentEvents)
+        ->assertSee('payment_intent.succeeded')
+        ->assertSee('https://dashboard.stripe.com/test/payments/pi_abc');
 });

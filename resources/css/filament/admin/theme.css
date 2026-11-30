@@ -522,6 +522,11 @@
     & > .fi-sc-tabs-tab.fi-active .fi-ta-ctn {
         @apply rounded-tl-none;
     }
+
+    /* A content tab (e.g. an order's details) is a white panel like an open form tab. */
+    & > .fi-sc-tabs-tab.fi-active:not(:has(.fi-ta-ctn)) {
+        @apply rounded-tl-none rounded-tr-(--dq-radius) rounded-b-(--dq-radius) bg-(--dq-surface) p-4 shadow-(--dq-shadow) sm:p-6 dark:ring-1 dark:ring-white/10;
+    }
 }
 
 /* The current tab sits on the sidebar's soft navy-gray pill, label and icon at the same weight as the other tabs. */

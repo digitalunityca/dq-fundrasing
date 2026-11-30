@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Orders;
 
 use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Filament\Resources\Orders\Pages\ViewOrder;
+use App\Filament\Resources\Orders\RelationManagers\TransactionsRelationManager;
 use App\Filament\Resources\Orders\Schemas\OrderInfolist;
 use App\Filament\Resources\Orders\Tables\OrdersTable;
 use App\Models\Order;
@@ -57,7 +58,14 @@ class OrderResource extends Resource
         /** @var User $user */
         $user = auth()->user();
 
-        return parent::getEloquentQuery()->visibleTo($user)->with(['campaign.school', 'student']);
+        return parent::getEloquentQuery()->visibleTo($user)->with(['campaign.school', 'campaign.store', 'student']);
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            'transactions' => TransactionsRelationManager::class,
+        ];
     }
 
     public static function getPages(): array
