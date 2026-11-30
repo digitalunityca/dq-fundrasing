@@ -13,7 +13,9 @@ trait HasProductImages
 
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection('image')->singleFile();
+        $this->addMediaCollection('image')
+            ->useDisk(config('media-library.disk_name'))
+            ->singleFile();
     }
 
     public function registerMediaConversions(?Media $media = null): void

@@ -72,7 +72,8 @@ it('creates a category with sizes, flavours and a picture', function () {
 
     expect($category->sizes->pluck('price_cents')->all())->toBe([3999, 4999])
         ->and($category->flavours->modelKeys())->toBe([$flavour->id])
-        ->and($category->getFirstMedia('image')->hasGeneratedConversion('card'))->toBeTrue();
+        ->and($category->getFirstMedia('image')->hasGeneratedConversion('card'))->toBeTrue()
+        ->and($category->getFirstMedia('image')->disk)->toBe('public');
 });
 
 it('flags two sizes with the same name in the form', function () {

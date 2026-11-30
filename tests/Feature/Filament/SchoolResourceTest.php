@@ -185,6 +185,7 @@ it('stores an uploaded logo with a thumbnail, replacing the previous one', funct
     expect($logos)->toHaveCount(1)
         ->and($logos->first()->isNot($firstLogo))->toBeTrue()
         ->and($logos->first()->hasGeneratedConversion('thumb'))->toBeTrue()
+        ->and($logos->first()->disk)->toBe('public')
         ->and($logos->first()->getUrl('thumb'))->toStartWith('/storage/');
 });
 
