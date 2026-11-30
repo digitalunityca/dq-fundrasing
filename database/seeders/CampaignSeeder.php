@@ -1,0 +1,61 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Actions\Campaigns\GenerateStudentCodes;
+use App\Actions\Campaigns\SaveCampaign;
+use App\Enums\CampaignStatus;
+use App\Models\Campaign;
+use App\Models\Category;
+use App\Models\School;
+use App\Models\User;
+use Illuminate\Database\Seeder;
+
+/** Two sample campaigns with student codes (local only). Needs the stores, schools and catalogue seeders. */
+class CampaignSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $admin = User::firstWhere('email', 'admin@example.com');
+        $categories = Category::with(['sizes', 'flavours', 'designs'])->orderBy('position')->get();
+
+        $designs = $categories->take(2)->flatMap(fn (Category $category) => $category->designs->map(fn ($design): array => [
+            'design_id' => $design->id,
+            'size_ids' => $category->sizes->modelKeys(),
+            'flavour_ids' => $category->flavours->modelKeys(),
+        ]))->values()->all();
+
+        $samples = [
+            ['École Laurier', 'ecole-laurier', 'Printemps', today()->addWeeks(2), CampaignStatus::Scheduled, 24],
+            ['École Saint-Martin', 'saint-martin', 'Fête des mères', today()->addMonths(2), CampaignStatus::Draft, 0],
+        ];
+
+        foreach ($samples as [$schoolName, $slug, $name, $saleStart, $status, $codes]) {
+            $school = School::firstWhere('name', $schoolName);
+
+            if ($school === null || Campaign::withTrashed()->where('slug', $slug)->exists()) {
+                continue;
+            }
+
+            $campaign = SaveCampaign::run($admin, [
+                'school_id' => $school->id,
+                'name' => "{$name} {$saleStart->year}",
+                'slug' => $slug,
+                'message_fr' => 'Merci d\'encourager nos élèves ! Les profits financent la sortie de fin d\'année.',
+                'message_en' => 'Thank you for supporting our students! Proceeds fund the end-of-year trip.',
+                'sale_starts_on' => $saleStart->toDateString(),
+                'sale_ends_on' => $saleStart->copy()->addWeeks(2)->toDateString(),
+                'pickup_starts_on' => $saleStart->copy()->addWeeks(2)->addDays(4)->toDateString(),
+                'pickup_ends_on' => $saleStart->copy()->addWeeks(2)->addDays(6)->toDateString(),
+                'earned_percentage' => $school->default_earned_percentage,
+                'designs' => $designs,
+            ]);
+
+            $campaign->update(['status' => $status]);
+
+            if ($codes > 0) {
+                GenerateStudentCodes::run($admin, $campaign, $codes);
+            }
+        }
+    }
+}
