@@ -9,9 +9,9 @@
 @endphp
 <div>
     {{-- Campaign intro --}}
-    <section class="flex flex-col gap-6 rounded-3xl bg-white p-6 sm:flex-row sm:items-center sm:p-8">
+    <section class="flex flex-col gap-4 rounded-3xl bg-white p-5 sm:flex-row sm:items-center sm:gap-6 sm:p-8">
         @if ($logo)
-            <img src="{{ $logo }}" alt="{{ $school->name }}" class="size-24 shrink-0 rounded-2xl object-contain sm:size-28">
+            <img src="{{ $logo }}" alt="{{ $school->name }}" class="size-16 shrink-0 rounded-2xl object-contain sm:size-28">
         @endif
         <div class="min-w-0 flex-1">
             <p class="text-xs font-semibold uppercase tracking-wider text-orange-deep">{{ $campaign->name }}</p>
@@ -19,12 +19,12 @@
             @if ($campaign->localized('message'))
                 <p class="mt-3 max-w-2xl whitespace-pre-line text-muted">{{ $campaign->localized('message') }}</p>
             @endif
-            <dl class="mt-5 flex flex-wrap gap-2 text-sm">
-                <div class="rounded-full bg-surface px-3 py-1.5">
+            <dl class="mt-5 flex flex-col gap-2 text-sm sm:flex-row sm:flex-wrap">
+                <div class="rounded-2xl bg-surface px-3 py-2 sm:rounded-full sm:py-1.5">
                     <dt class="sr-only">{{ __('Orders') }}</dt>
                     <dd>{{ __('Orders from :start to :end', ['start' => $dayMonth($campaign->sale_starts_on), 'end' => $dayMonth($campaign->sale_ends_on)]) }}</dd>
                 </div>
-                <div class="rounded-full bg-surface px-3 py-1.5">
+                <div class="rounded-2xl bg-surface px-3 py-2 sm:rounded-full sm:py-1.5">
                     <dt class="sr-only">{{ __('Pickup') }}</dt>
                     <dd>{{ __('Pickup from :start to :end at :store', ['start' => $dayMonth($campaign->pickup_starts_on), 'end' => $dayMonth($campaign->pickup_ends_on), 'store' => $store->name]) }}</dd>
                 </div>
@@ -47,10 +47,10 @@
     @else
         {{-- Jump to a category --}}
         @if ($sections->count() > 1)
-            <nav class="mt-6 flex flex-wrap gap-2" aria-label="{{ __('Categories') }}">
+            <nav class="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" aria-label="{{ __('Categories') }}">
                 @foreach ($sections as $section)
                     <a href="#categorie-{{ $section['category']->id }}" wire:key="nav-{{ $section['category']->id }}"
-                       class="rounded-full bg-white px-4 py-2 text-sm font-semibold text-ink ring-1 ring-line transition hover:bg-navy hover:text-white hover:ring-navy">
+                       class="flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full bg-white px-4 text-sm font-semibold text-ink ring-1 ring-line transition hover:bg-navy hover:text-white hover:ring-navy">
                         {{ $section['category']->localized('name') }}
                     </a>
                 @endforeach
@@ -83,7 +83,7 @@
                                         money(cents) { return new Intl.NumberFormat(@js(app()->getLocale() === 'fr' ? 'fr-CA' : 'en-CA'), { style: 'currency', currency: 'CAD' }).format(cents / 100) },
                                      }"
                                      class="flex flex-col overflow-hidden rounded-2xl bg-white">
-                                <div class="relative aspect-square bg-surface">
+                                <div class="relative aspect-[4/3] bg-surface sm:aspect-square">
                                     @if ($image)
                                         <img src="{{ $image }}" alt="" loading="lazy" class="size-full bg-white object-contain p-3">
                                     @else
@@ -112,7 +112,7 @@
                                             @foreach ($sizes as $size)
                                                 <label wire:key="size-{{ $offer->id }}-{{ $size->id }}" class="cursor-pointer" title="{{ $size->localized('servings') }}">
                                                     <input type="radio" class="peer sr-only" name="size-{{ $offer->id }}" value="{{ $size->id }}" x-model.number="size">
-                                                    <span class="block rounded-lg px-2.5 py-1.5 text-xs ring-1 ring-line transition peer-checked:bg-navy peer-checked:text-white peer-checked:ring-navy peer-focus-visible:ring-2 peer-focus-visible:ring-orange">{{ $size->localized('name') }}</span>
+                                                    <span class="flex min-h-10 items-center rounded-lg px-3 text-sm ring-1 ring-line transition sm:min-h-8 sm:px-2.5 sm:text-xs peer-checked:bg-navy peer-checked:text-white peer-checked:ring-navy peer-focus-visible:ring-2 peer-focus-visible:ring-orange">{{ $size->localized('name') }}</span>
                                                 </label>
                                             @endforeach
                                         </div>
@@ -126,7 +126,7 @@
                                     </fieldset>
 
                                     @if ($offer->flavours->isNotEmpty())
-                                        <select x-model="flavour" aria-label="{{ __('Flavour') }}" class="mt-3 w-full rounded-lg border-0 bg-surface px-3 py-2 text-sm ring-1 ring-line focus:ring-2 focus:ring-orange">
+                                        <select x-model="flavour" aria-label="{{ __('Flavour') }}" class="mt-3 min-h-11 w-full rounded-lg border-0 bg-surface px-3 py-2 text-base sm:min-h-0 sm:text-sm ring-1 ring-line focus:ring-2 focus:ring-orange">
                                             <option value="">{{ __('Choose a flavour') }}</option>
                                             @foreach ($offer->flavours as $flavour)
                                                 <option value="{{ $flavour->id }}">{{ $flavour->localized('name') }}</option>
@@ -136,14 +136,14 @@
 
                                     <div class="mt-auto flex items-center gap-2 pt-4">
                                         <div class="flex items-center rounded-lg ring-1 ring-line">
-                                            <button type="button" class="px-2.5 py-1.5 leading-none text-muted hover:text-ink" x-on:click="qty = Math.max(1, qty - 1)" aria-label="{{ __('Fewer') }}">−</button>
-                                            <input type="number" min="1" x-model.number="qty" class="w-8 border-0 bg-transparent p-0 text-center text-sm [appearance:textfield] focus:ring-0 [&::-webkit-inner-spin-button]:appearance-none" aria-label="{{ __('Quantity') }}">
-                                            <button type="button" class="px-2.5 py-1.5 leading-none text-muted hover:text-ink" x-on:click="qty++" aria-label="{{ __('More') }}">+</button>
+                                            <button type="button" class="flex size-11 items-center justify-center text-lg leading-none text-muted hover:text-ink sm:size-9" x-on:click="qty = Math.max(1, qty - 1)" aria-label="{{ __('Fewer') }}">−</button>
+                                            <input type="number" min="1" x-model.number="qty" class="w-8 border-0 bg-transparent p-0 text-center text-base sm:text-sm [appearance:textfield] focus:ring-0 [&::-webkit-inner-spin-button]:appearance-none" aria-label="{{ __('Quantity') }}">
+                                            <button type="button" class="flex size-11 items-center justify-center text-lg leading-none text-muted hover:text-ink sm:size-9" x-on:click="qty++" aria-label="{{ __('More') }}">+</button>
                                         </div>
                                         <button type="button"
                                                 x-bind:disabled="{{ $offer->flavours->isNotEmpty() ? '! flavour' : 'false' }}"
                                                 x-on:click="$wire.add({{ $offer->id }}, size, flavour ? Number(flavour) : null, qty).then(() => { added = true; qty = 1; setTimeout(() => added = false, 1500) })"
-                                                class="flex-1 whitespace-nowrap rounded-lg bg-orange px-2 py-2 text-[13px] font-semibold text-navy transition hover:bg-orange-light disabled:cursor-not-allowed disabled:opacity-40">
+                                                class="min-h-11 flex-1 whitespace-nowrap rounded-lg bg-orange px-2 text-sm font-semibold sm:min-h-9 sm:text-[13px] text-navy transition hover:bg-orange-light disabled:cursor-not-allowed disabled:opacity-40">
                                             <span x-show="! added">{{ __('Add') }} · <span x-text="money(prices[size] * Math.max(1, qty || 1))"></span></span>
                                             <span x-show="added" x-cloak>{{ __('Added') }} ✓</span>
                                         </button>

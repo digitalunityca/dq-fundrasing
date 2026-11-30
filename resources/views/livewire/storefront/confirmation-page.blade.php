@@ -38,7 +38,7 @@
             @if ($order->student)
                 <div class="sm:col-span-2">
                     <dt class="text-muted">{{ __('Student supported') }}</dt>
-                    <dd class="mt-0.5 font-mono">{{ $order->student->code }} · {{ $campaign->school->name }}</dd>
+                    <dd class="mt-0.5"><span class="font-mono font-semibold tracking-wider">{{ $order->student->code }}</span> · {{ $campaign->school->name }}</dd>
                 </div>
             @endif
         </dl>

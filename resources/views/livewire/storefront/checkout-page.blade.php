@@ -1,6 +1,6 @@
 @php
     use App\Support\Money;
-    $input = 'mt-1 w-full rounded-xl border-0 bg-white px-3.5 py-2.5 text-sm ring-1 ring-line placeholder:text-muted/60 focus:ring-2 focus:ring-orange aria-invalid:ring-2 aria-invalid:ring-red-500';
+    $input = 'mt-1 min-h-11 w-full rounded-xl border-0 bg-white px-3.5 py-2.5 text-base sm:text-sm ring-1 ring-line placeholder:text-muted/60 focus:ring-2 focus:ring-orange aria-invalid:ring-2 aria-invalid:ring-red-500';
     $label = 'block text-sm font-medium';
     $error = 'mt-1 block text-xs text-red-600';
     $required = '<span class="text-orange-deep" aria-hidden="true">*</span>';
@@ -28,7 +28,7 @@
                         'bg-orange text-navy' => $number < $step,
                         'bg-white text-muted ring-1 ring-line' => $number > $step,
                     ])>{{ $number < $step ? '✓' : $number }}</span>
-                    <span @class(['hidden sm:inline', 'font-semibold text-ink' => $number === $step, 'text-muted' => $number !== $step])>{{ $stepLabel }}</span>
+                    <span @class(['font-semibold text-ink' => $number === $step, 'hidden text-muted sm:inline' => $number !== $step])>{{ $stepLabel }}</span>
                     @if (! $loop->last)
                         <span class="mx-1 h-px w-6 bg-line sm:w-10" aria-hidden="true"></span>
                     @endif
@@ -39,11 +39,11 @@
         <div class="mt-6 grid gap-8 lg:grid-cols-3">
             <div class="space-y-4 lg:col-span-2">
                 {{-- 1. Pickup day --}}
-                <section class="rounded-3xl bg-white p-6">
+                <section class="rounded-3xl bg-white p-5 sm:p-6">
                     <div class="flex items-start justify-between gap-4">
                         <h2 class="text-lg font-bold"><span class="text-orange-deep">1.</span> {{ __('Pickup day') }} @if ($step === 1) {!! $required !!} @endif</h2>
                         @if ($step > 1)
-                            <button type="button" wire:click="goToStep(1)" class="shrink-0 text-sm font-medium text-orange-deep underline-offset-2 hover:underline">{{ __('Edit') }}</button>
+                            <button type="button" wire:click="goToStep(1)" class="-my-2 min-h-10 shrink-0 text-sm font-medium text-orange-deep underline-offset-2 hover:underline">{{ __('Edit') }}</button>
                         @endif
                     </div>
                     @if ($step === 1)
@@ -52,19 +52,19 @@
                             @foreach ($dates as $value => $dateLabel)
                                 <label wire:key="date-{{ $value }}" class="cursor-pointer">
                                     <input type="radio" wire:model.live="pickupDate" value="{{ $value }}" class="peer sr-only">
-                                    <span class="block rounded-xl px-3 py-2.5 text-center text-sm ring-1 ring-line transition peer-checked:bg-navy peer-checked:text-white peer-checked:ring-navy peer-focus-visible:ring-2 peer-focus-visible:ring-orange">{{ $dateLabel }}</span>
+                                    <span class="flex min-h-11 items-center justify-center rounded-xl px-3 text-center text-sm ring-1 ring-line transition peer-checked:bg-navy peer-checked:text-white peer-checked:ring-navy peer-focus-visible:ring-2 peer-focus-visible:ring-orange">{{ $dateLabel }}</span>
                                 </label>
                             @endforeach
                         </div>
                         @error('pickupDate') <p class="{{ $error }} mt-2">{{ $message }}</p> @enderror
-                        <button type="button" wire:click="choosePickupDate" class="{{ $primary }} mt-5">{{ __('Continue') }}</button>
+                        <button type="button" wire:click="choosePickupDate" class="{{ $primary }} mt-5 w-full sm:w-auto">{{ __('Continue') }}</button>
                     @else
                         <p class="mt-1 text-sm">{{ $dates[$pickupDate] ?? $pickupDate }} · {{ $campaign->store->name }}</p>
                     @endif
                 </section>
 
                 {{-- 2. Details --}}
-                <section @class(['rounded-3xl bg-white p-6', 'opacity-60' => $step < 2])>
+                <section @class(['rounded-3xl bg-white p-5 sm:p-6', 'opacity-60' => $step < 2])>
                     <div class="flex items-start justify-between gap-4">
                         <h2 class="text-lg font-bold"><span class="text-orange-deep">2.</span> {{ __('Your details') }}</h2>
                         @if ($step > 2)
@@ -120,7 +120,7 @@
                             </div>
                             @error('turnstileToken') <p class="{{ $error }}">{{ $message }}</p> @enderror
 
-                            <button type="submit" class="{{ $primary }} mt-5">
+                            <button type="submit" class="{{ $primary }} mt-5 w-full sm:w-auto">
                                 <span wire:loading.remove wire:target="placeOrder">{{ __('Continue to payment') }}</span>
                                 <span wire:loading wire:target="placeOrder">{{ __('One moment…') }}</span>
                             </button>
@@ -134,7 +134,7 @@
                 </section>
 
                 {{-- 3. Card --}}
-                <section @class(['rounded-3xl bg-white p-6', 'opacity-60' => $step < 3])>
+                <section @class(['rounded-3xl bg-white p-5 sm:p-6', 'opacity-60' => $step < 3])>
                     <h2 class="text-lg font-bold"><span class="text-orange-deep">3.</span> {{ __('Payment') }}</h2>
                     @if ($step === 3 && $order)
                         <div wire:key="payment-{{ $order->id }}" wire:ignore
@@ -169,9 +169,23 @@
             </div>
 
             {{-- Summary --}}
-            <aside class="lg:sticky lg:top-24 lg:self-start">
-                <div class="rounded-3xl bg-white p-6">
-                    <h2 class="text-lg font-bold">{{ __('Your order') }}</h2>
+            <aside class="order-first lg:sticky lg:top-24 lg:order-none lg:self-start" x-data="{ open: false, wide: window.matchMedia('(min-width: 1024px)').matches }" x-on:resize.window="wide = window.matchMedia('(min-width: 1024px)').matches">
+                <div class="rounded-3xl bg-white p-5 sm:p-6">
+                    {{-- On phones the summary starts folded to one line with the total --}}
+                    <button type="button" x-on:click="open = ! open" x-bind:aria-expanded="open" class="flex w-full items-center justify-between gap-3 text-left lg:hidden">
+                        <span>
+                            <span class="block text-base font-bold">{{ __('Your order') }}</span>
+                            <span class="block text-sm text-muted">{{ trans_choice(':count item|:count items', $cart->itemCount(), ['count' => $cart->itemCount()]) }}</span>
+                        </span>
+                        <span class="flex items-center gap-2 text-base font-bold">
+                            {{ Money::format($cart->totalCents()) }}
+                            <svg class="size-5 text-muted transition" x-bind:class="open && 'rotate-180'" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.17l3.71-3.94a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg>
+                        </span>
+                    </button>
+                    <div class="hidden lg:block">
+                        <h2 class="text-lg font-bold">{{ __('Your order') }}</h2>
+                    </div>
+                    <div x-show="open || wide">
                     <p class="mt-1 text-sm text-muted">{{ __('For :school', ['school' => $campaign->school->name]) }}</p>
 
                     <ul class="mt-4 divide-y divide-line">
@@ -187,11 +201,11 @@
                                 @if ($step < 3)
                                     <div class="mt-2 flex items-center gap-3 text-sm">
                                         <div class="flex items-center rounded-lg ring-1 ring-line">
-                                            <button type="button" wire:click="updateQuantity('{{ $line->key }}', {{ $line->quantity - 1 }})" class="px-2.5 py-1 text-muted hover:text-ink" aria-label="{{ __('Fewer') }}">−</button>
+                                            <button type="button" wire:click="updateQuantity('{{ $line->key }}', {{ $line->quantity - 1 }})" class="flex size-10 items-center justify-center text-muted hover:text-ink sm:size-8" aria-label="{{ __('Fewer') }}">−</button>
                                             <span class="w-6 text-center">{{ $line->quantity }}</span>
-                                            <button type="button" wire:click="updateQuantity('{{ $line->key }}', {{ $line->quantity + 1 }})" class="px-2.5 py-1 text-muted hover:text-ink" aria-label="{{ __('More') }}">+</button>
+                                            <button type="button" wire:click="updateQuantity('{{ $line->key }}', {{ $line->quantity + 1 }})" class="flex size-10 items-center justify-center text-muted hover:text-ink sm:size-8" aria-label="{{ __('More') }}">+</button>
                                         </div>
-                                        <button type="button" wire:click="remove('{{ $line->key }}')" class="text-xs text-muted underline-offset-2 hover:text-ink hover:underline">{{ __('Remove') }}</button>
+                                        <button type="button" wire:click="remove('{{ $line->key }}')" class="min-h-10 text-xs text-muted underline-offset-2 hover:text-ink hover:underline">{{ __('Remove') }}</button>
                                     </div>
                                 @else
                                     <p class="mt-1 text-xs text-muted">{{ __('Qty') }} {{ $line->quantity }}</p>
@@ -206,6 +220,7 @@
                         <div class="flex justify-between pt-1 text-base font-bold"><dt>{{ __('Total') }}</dt><dd>{{ Money::format($cart->totalCents()) }}</dd></div>
                     </dl>
 
+                    </div>
                     <p class="mt-4 rounded-xl bg-surface px-3 py-2 text-center text-xs text-ink">
                         <strong>{{ __('All sales are final.') }}</strong> {{ __('No refunds or changes after payment.') }}
                         @if ($policy)<a href="{{ $policy->url() }}" class="underline underline-offset-2 hover:text-orange-deep" target="_blank">{{ $policy->localized('title') }}</a>@endif
