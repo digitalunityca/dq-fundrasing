@@ -15,6 +15,8 @@ class RoleForm
             ->components([
                 Section::make(__('Permissions'))
                     ->description(__('Choose the admin sections this role can use.'))
+                    ->collapsible()
+                    ->columnSpanFull()
                     ->schema([
                         CheckboxList::make('permissions')
                             ->hiddenLabel()
