@@ -133,6 +133,15 @@
     @apply gap-y-6;
 }
 
+/* The last group (Settings) sits at the foot of the sidebar, as in Nightwatch. */
+.fi-sidebar-nav-groups {
+    @apply grow;
+
+    & > .fi-sidebar-group:last-child:not(:first-child) {
+        @apply mt-auto;
+    }
+}
+
 .fi-sidebar-group,
 .fi-sidebar-group-items,
 .fi-sidebar-sub-group-items {

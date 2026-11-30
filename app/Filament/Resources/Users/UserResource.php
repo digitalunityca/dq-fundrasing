@@ -28,7 +28,7 @@ class UserResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return __('Administration');
+        return __('Settings');
     }
 
     public static function getModelLabel(): string
