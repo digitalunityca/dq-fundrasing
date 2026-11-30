@@ -20,9 +20,11 @@ class SchoolForm
     public static function configure(Schema $schema): Schema
     {
         return $schema
+            ->columns(3)
             ->components([
                 Section::make(__('School'))
                     ->columns(2)
+                    ->columnSpan(['lg' => 2])
                     ->schema([
                         TextInput::make('name')
                             ->label(__('Name'))
@@ -49,7 +51,7 @@ class SchoolForm
                             ->required(),
                     ]),
                 Section::make(__('Contact'))
-                    ->columns(3)
+                    ->columnSpan(['lg' => 1])
                     ->schema([
                         TextInput::make('contact_name')
                             ->label(__('Contact name'))
