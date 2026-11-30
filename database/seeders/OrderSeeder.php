@@ -1,0 +1,93 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Enums\OrderStatus;
+use App\Models\Campaign;
+use App\Models\CampaignDesign;
+use App\Models\Order;
+use App\Models\Size;
+use App\Models\Student;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Carbon;
+
+/**
+ * Sample orders (local only) for the campaigns whose sales have started, so
+ * the reports, the production list and the dashboard show data until the
+ * storefront checkout creates real ones. Mostly paid; a few picked up,
+ * refunded, cancelled or left unpaid, and some without a student code.
+ */
+class OrderSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $campaigns = Campaign::query()
+            ->whereDate('sale_starts_on', '<=', today())
+            ->whereDoesntHave('orders')
+            ->with(['students', 'designs.design', 'designs.sizes', 'designs.flavours'])
+            ->get();
+
+        foreach ($campaigns as $campaign) {
+            $count = $campaign->sale_ends_on->isPast() ? 45 : 25;
+
+            for ($i = 0; $i < $count; $i++) {
+                $this->placeOrder($campaign, $campaign->students->isNotEmpty() && fake()->boolean(85) ? $campaign->students->random() : null);
+            }
+        }
+    }
+
+    private function placeOrder(Campaign $campaign, ?Student $student): void
+    {
+        $status = fake()->randomElement([...array_fill(0, 14, OrderStatus::Paid), OrderStatus::PickedUp, OrderStatus::PickedUp, OrderStatus::Refunded, OrderStatus::Cancelled, OrderStatus::PendingPayment]);
+        $saleEnd = $campaign->sale_ends_on->min(today());
+        $placedAt = Carbon::instance(fake()->dateTimeBetween($campaign->sale_starts_on, $saleEnd->copy()->endOfDay()))->min(now());
+        $pickupDate = Carbon::instance(fake()->dateTimeBetween($campaign->pickup_starts_on, $campaign->pickup_ends_on))->startOfDay();
+
+        if ($status === OrderStatus::PickedUp && $pickupDate->isFuture()) {
+            $status = OrderStatus::Paid;
+        }
+
+        $order = Order::create([
+            'campaign_id' => $campaign->id,
+            'student_id' => $student?->id,
+            'buyer_first_name' => fake()->firstName(),
+            'buyer_last_name' => fake()->lastName(),
+            'buyer_email' => fake()->safeEmail(),
+            'buyer_phone' => fake()->numerify('514-555-####'),
+            'pickup_date' => $pickupDate->toDateString(),
+            'subtotal_cents' => 0,
+            'tax_cents' => 0,
+            'total_cents' => 0,
+            'locale' => fake()->randomElement(['fr', 'fr', 'fr', 'en']),
+            'status' => $status,
+            'paid_at' => $status === OrderStatus::PendingPayment || $status === OrderStatus::Cancelled ? null : $placedAt,
+            'picked_up_at' => $status === OrderStatus::PickedUp ? $pickupDate->copy()->setTime(15, 30) : null,
+            'refunded_at' => $status === OrderStatus::Refunded ? $placedAt->copy()->addDay()->min(now()) : null,
+            'cancelled_at' => $status === OrderStatus::Cancelled ? $placedAt : null,
+        ]);
+
+        $order->forceFill(['created_at' => $placedAt, 'updated_at' => $placedAt])->saveQuietly();
+
+        $subtotal = 0;
+
+        foreach (range(1, fake()->randomElement([1, 1, 1, 2, 2, 3])) as $ignored) {
+            /** @var CampaignDesign $offer */
+            $offer = $campaign->designs->random();
+            /** @var Size $size */
+            $size = $offer->sizes->random();
+            $quantity = fake()->randomElement([1, 1, 1, 2]);
+
+            $order->items()->create([
+                'design_id' => $offer->design_id,
+                'size_id' => $size->id,
+                'flavour_id' => $offer->flavours->isNotEmpty() ? $offer->flavours->random()->id : null,
+                'quantity' => $quantity,
+                'unit_price_cents' => $size->price_cents,
+            ]);
+
+            $subtotal += $quantity * $size->price_cents;
+        }
+
+        $order->update(['subtotal_cents' => $subtotal, 'total_cents' => $subtotal]);
+    }
+}

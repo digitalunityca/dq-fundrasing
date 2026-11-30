@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\OrderStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -35,6 +36,23 @@ class Order extends Model
     public static function hashEmail(string $email): string
     {
         return hash_hmac('sha256', mb_strtolower(trim($email)), config('app.key'));
+    }
+
+    /** Paid or picked-up orders: the ones that count towards sales, the school's share and production. */
+    public function scopeCounted(Builder $query): void
+    {
+        $query->whereIn($this->qualifyColumn('status'), OrderStatus::counted());
+    }
+
+    /** The order number shown to staff, or its id while numbers aren't assigned yet. */
+    public function reference(): string
+    {
+        return $this->number ?? '#'.$this->id;
+    }
+
+    public function buyerName(): string
+    {
+        return trim("{$this->buyer_first_name} {$this->buyer_last_name}");
     }
 
     public function scopeWhereBuyerEmail($query, string $email)

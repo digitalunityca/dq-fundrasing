@@ -11,7 +11,11 @@ use App\Models\School;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
-/** Two sample campaigns with student codes (local only). Needs the stores, schools and catalogue seeders. */
+/**
+ * Sample campaigns with student codes (local only): one closed (sales over),
+ * one open, one scheduled and one draft. Needs the stores, schools and
+ * catalogue seeders.
+ */
 class CampaignSeeder extends Seeder
 {
     public function run(): void
@@ -26,6 +30,8 @@ class CampaignSeeder extends Seeder
         ]))->values()->all();
 
         $samples = [
+            ['École Paul-Bruchési', 'paul-bruchesi', 'Automne', today()->subWeeks(5), CampaignStatus::Scheduled, 20],
+            ['École primaire Les Explorateurs', 'les-explorateurs', 'Hiver', today()->subWeek(), CampaignStatus::Scheduled, 16],
             ['École Laurier', 'ecole-laurier', 'Printemps', today()->addWeeks(2), CampaignStatus::Scheduled, 24],
             ['École Saint-Martin', 'saint-martin', 'Fête des mères', today()->addMonths(2), CampaignStatus::Draft, 0],
         ];

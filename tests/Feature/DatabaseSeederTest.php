@@ -4,6 +4,7 @@ use App\Enums\Role;
 use App\Models\Campaign;
 use App\Models\Category;
 use App\Models\Design;
+use App\Models\Order;
 use App\Models\School;
 use App\Models\Size;
 use App\Models\Store;
@@ -11,7 +12,7 @@ use App\Models\Student;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 
-it('seeds one account per role with their stores, schools for every store, a sample catalogue and campaigns', function () {
+it('seeds one account per role with their stores, schools for every store, a sample catalogue, campaigns and orders', function () {
     $this->seed(DatabaseSeeder::class);
 
     expect(User::firstWhere('email', 'admin@example.com')->role())->toBe(Role::SuperAdmin)
@@ -22,8 +23,10 @@ it('seeds one account per role with their stores, schools for every store, a sam
         ->and(Category::count())->toBe(4)
         ->and(Size::count())->toBe(7)
         ->and(Design::count())->toBe(7)
-        ->and(Campaign::count())->toBe(2)
-        ->and(Student::count())->toBe(24);
+        ->and(Campaign::count())->toBe(4)
+        ->and(Student::count())->toBe(60)
+        ->and(Order::count())->toBe(70)
+        ->and(Order::counted()->count())->toBeGreaterThan(0);
 });
 
 it('can run again without duplicating data', function () {
@@ -36,6 +39,7 @@ it('can run again without duplicating data', function () {
         ->and(Category::count())->toBe(4)
         ->and(Size::count())->toBe(7)
         ->and(Design::count())->toBe(7)
-        ->and(Campaign::count())->toBe(2)
-        ->and(Student::count())->toBe(24);
+        ->and(Campaign::count())->toBe(4)
+        ->and(Student::count())->toBe(60)
+        ->and(Order::count())->toBe(70);
 });
