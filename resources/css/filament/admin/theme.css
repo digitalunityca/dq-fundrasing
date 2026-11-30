@@ -17,8 +17,8 @@
     --dq-panel: var(--color-white);
     --dq-surface: var(--color-white);
     --dq-accent: #f29f67;
-    --dq-accent-soft: #fdeee3;
-    --dq-accent-ink: #9a4a17;
+    --dq-accent-soft: #e6e7ef;
+    --dq-accent-ink: #1e1e2c;
     --dq-hairline: color-mix(in oklab, #1e1e2c 7%, transparent);
     --dq-hairline-strong: color-mix(in oklab, #1e1e2c 12%, transparent);
     --dq-radius: 1rem;
@@ -29,8 +29,8 @@
 .dark {
     --dq-canvas: var(--color-gray-950);
     --dq-panel: var(--color-gray-900);
-    --dq-accent-soft: color-mix(in oklab, #f29f67 18%, transparent);
-    --dq-accent-ink: #f8c39f;
+    --dq-accent-soft: color-mix(in oklab, white 10%, transparent);
+    --dq-accent-ink: var(--color-white);
     --dq-surface: var(--color-gray-900);
     --dq-hairline: color-mix(in oklab, var(--color-white) 8%, transparent);
     --dq-hairline-strong: color-mix(in oklab, var(--color-white) 12%, transparent);
@@ -184,7 +184,7 @@
     @apply bg-(--dq-accent-soft) hover:bg-(--dq-accent-soft);
 
     & > .fi-icon {
-        @apply text-gray-950 dark:text-(--dq-accent-ink);
+        @apply text-(--dq-accent);
     }
 
     & > .fi-sidebar-item-label {
