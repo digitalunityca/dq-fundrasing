@@ -269,7 +269,6 @@ class CampaignForm
                     ->visible($flavourOptions !== [])
                     ->required($flavourOptions !== [])
                     ->validationMessages(['required' => __('Pick at least one flavour.')])
-                    ->columns(2)
                     ->bulkToggleable(),
             ])
             ->columns(3)
