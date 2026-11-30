@@ -163,7 +163,8 @@ it('stores an uploaded logo with a thumbnail, replacing the previous one', funct
     $logos = $school->fresh()->getMedia('logo');
     expect($logos)->toHaveCount(1)
         ->and($logos->first()->isNot($firstLogo))->toBeTrue()
-        ->and($logos->first()->hasGeneratedConversion('thumb'))->toBeTrue();
+        ->and($logos->first()->hasGeneratedConversion('thumb'))->toBeTrue()
+        ->and($logos->first()->getUrl('thumb'))->toStartWith('/storage/');
 });
 
 it('refuses a logo that is not an image', function () {
