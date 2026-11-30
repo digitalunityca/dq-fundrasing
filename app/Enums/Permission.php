@@ -15,7 +15,6 @@ enum Permission: string implements HasLabel
     case ManageCatalogue = 'manage catalogue';
     case ViewStores = 'view stores';
     case ManageStores = 'manage stores';
-    case ManageStorePrices = 'manage store prices';
     case ManageSchools = 'manage schools';
     case ManageCampaigns = 'manage campaigns';
     case ManageStudents = 'manage students';
@@ -34,7 +33,6 @@ enum Permission: string implements HasLabel
             self::ManageCatalogue => __('Manage product catalogue'),
             self::ViewStores => __('View stores'),
             self::ManageStores => __('Manage stores'),
-            self::ManageStorePrices => __('Manage store prices'),
             self::ManageSchools => __('Manage schools'),
             self::ManageCampaigns => __('Manage campaigns'),
             self::ManageStudents => __('Manage student codes'),
@@ -53,7 +51,6 @@ enum Permission: string implements HasLabel
             Role::SuperAdmin => self::cases(),
             Role::Manager => [
                 self::ViewStores,
-                self::ManageStorePrices,
                 self::ManageSchools,
                 self::ManageCampaigns,
                 self::ManageStudents,

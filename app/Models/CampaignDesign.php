@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-/** A design offered in a campaign, with the sizes and flavours offered there. Sold at the store price. */
+/** A design offered in a campaign, with the sizes and flavours offered there. Sold at the size price. */
 #[Fillable(['campaign_id', 'design_id', 'position'])]
 class CampaignDesign extends Model
 {
