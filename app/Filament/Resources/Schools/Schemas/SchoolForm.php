@@ -23,7 +23,6 @@ class SchoolForm
             ->columns(3)
             ->components([
                 Section::make(__('School'))
-                    ->collapsible()
                     ->columns(2)
                     ->columnSpan(['lg' => 2])
                     ->schema([
@@ -52,7 +51,6 @@ class SchoolForm
                             ->required(),
                     ]),
                 Section::make(__('Contact'))
-                    ->collapsible()
                     ->columnSpan(['lg' => 1])
                     ->schema([
                         TextInput::make('contact_name')

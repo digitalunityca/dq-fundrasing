@@ -257,16 +257,16 @@
 
 .fi-section:not(.fi-section-not-contained):not(.fi-aside) {
     & > .fi-section-header {
-        @apply px-6 py-4;
+        @apply px-6 pt-5 pb-1;
     }
 
     &.fi-section-has-header:not(.fi-collapsed) > .fi-section-content-ctn {
-        @apply border-t border-(--dq-hairline);
+        @apply border-t-0;
     }
 }
 
 .fi-section:not(.fi-section-not-contained):not(.fi-divided) > .fi-section-content-ctn > .fi-section-content {
-    @apply p-6;
+    @apply px-6 pt-4 pb-6;
 }
 
 .fi-section:not(.fi-section-not-contained) > .fi-section-content-ctn > .fi-section-footer {
