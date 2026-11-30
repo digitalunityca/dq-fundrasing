@@ -14,6 +14,7 @@ use App\Support\Cart;
 use App\Support\Referral;
 use Carbon\CarbonPeriod;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
@@ -184,16 +185,21 @@ class CheckoutPage extends Component
             return;
         }
 
+        // The buyer's fields first: a mistake there keeps the robot check as it is.
         try {
-            $this->validate();
+            $this->validate(Arr::except($this->rules(), 'turnstileToken'));
         } catch (ValidationException $exception) {
             if (array_key_exists('pickupDate', $exception->errors())) {
                 $this->step = 1;
             }
 
             throw $exception;
+        }
+
+        // Then the robot check, which spends the token: the widget hands out a new one.
+        try {
+            $this->validateOnly('turnstileToken');
         } finally {
-            // A Turnstile token works only once; the widget hands out a new one.
             $this->turnstileToken = '';
             $this->dispatch('turnstile-reset');
         }

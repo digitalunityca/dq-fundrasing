@@ -148,9 +148,21 @@ it('validates the buyer, the pickup day and the robot check', function () {
     fakeServices(robotCheckPasses: false);
     Cart::for($this->campaign)->add($this->offer->id, $this->size->id);
 
+    // A mistake in the fields leaves the robot check alone: its token isn't spent.
     fillCheckout(['firstName' => '', 'email' => 'nope', 'phone' => '123', 'pickupDate' => $this->campaign->pickup_ends_on->copy()->addDay()->toDateString()])
         ->call('placeOrder')
-        ->assertHasErrors(['firstName', 'email', 'phone', 'pickupDate', 'turnstileToken'])
+        ->assertHasErrors(['firstName', 'email', 'phone', 'pickupDate'])
+        ->assertHasNoErrors('turnstileToken')
+        ->assertSet('turnstileToken', 'token')
+        ->assertNotDispatched('turnstile-reset');
+
+    Http::assertNotSent(fn (HttpRequest $request): bool => $request->url() === Turnstile::VERIFY_URL);
+
+    // Valid fields, failed robot check: the widget is reset for a new token.
+    fillCheckout()
+        ->call('placeOrder')
+        ->assertHasErrors(['turnstileToken'])
+        ->assertSet('turnstileToken', '')
         ->assertDispatched('turnstile-reset');
 
     expect(Order::count())->toBe(0);

@@ -114,7 +114,7 @@
                             </div>
                             @endif
 
-                            <div class="mt-6 lg:hidden" wire:ignore
+                            <div class="mt-6 lg:hidden" wire:key="turnstile-phone" wire:ignore
                                  x-data="{ id: null, render() { if (this.id !== null || ! this.$el.offsetParent || ! window.turnstile) { return; } this.id = turnstile.render(this.$refs.widget, { sitekey: @js(config('services.turnstile.site_key')), language: @js(app()->getLocale()), callback: (token) => this.$wire.turnstileToken = token, 'expired-callback': () => this.$wire.turnstileToken = '' }); } }"
                                  x-init="render(); window.addEventListener('turnstile-ready', () => render(), { once: true })"
                                  x-on:resize.window.debounce.200ms="render()"
@@ -234,7 +234,7 @@
                     </div>
 
                     @if ($step < 3)
-                    <div class="mt-4 hidden lg:block" wire:ignore
+                    <div class="mt-4 hidden lg:block" wire:key="turnstile-desktop" wire:ignore
                          x-data="{ id: null, render() { if (this.id !== null || ! this.$el.offsetParent || ! window.turnstile) { return; } this.id = turnstile.render(this.$refs.widget, { sitekey: @js(config('services.turnstile.site_key')), language: @js(app()->getLocale()), callback: (token) => this.$wire.turnstileToken = token, 'expired-callback': () => this.$wire.turnstileToken = '' }); } }"
                          x-init="render(); window.addEventListener('turnstile-ready', () => render(), { once: true })"
                          x-on:resize.window.debounce.200ms="render()"
