@@ -68,7 +68,7 @@ it('never shows the Stripe keys to a manager', function () {
     $this->actingAs($this->manager);
 
     Livewire::test(ViewStore::class, ['record' => $store->getRouteKey()])
-        ->assertSchemaComponentHidden('stripe_secret_key')
+        ->assertFormFieldDoesNotExist('stripe_secret_key')
         ->assertDontSee('1234')
         ->assertSee(__('Online payment is set up.'));
 });

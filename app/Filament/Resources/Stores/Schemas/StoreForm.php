@@ -15,21 +15,25 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
-use Filament\Schemas\Components\Group;
-use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Text as TextBlock;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 
 class StoreForm
 {
     public static function configure(Schema $schema): Schema
     {
         return $schema
-            ->columns(3)
+            ->columns(1)
             ->components([
-                Group::make()
-                    ->columnSpan(['lg' => 2])
-                    ->schema([
-                        Section::make(__('Store'))
+                Tabs::make(__('Store'))
+                    ->key('store_tabs')
+                    ->persistTabInQueryString()
+                    ->tabs([
+                        Tab::make(__('General'))
+                            ->icon(Heroicon::OutlinedBuildingStorefront)
                             ->columns(2)
                             ->schema([
                                 TextInput::make('name')
@@ -56,7 +60,8 @@ class StoreForm
                                     ->required()
                                     ->maxLength(255),
                             ]),
-                        Section::make(__('Address'))
+                        Tab::make(__('Address'))
+                            ->icon(Heroicon::OutlinedMapPin)
                             ->columns(6)
                             ->schema([
                                 TextInput::make('address')
@@ -95,9 +100,11 @@ class StoreForm
                                     ->maxLength(255)
                                     ->columnSpanFull(),
                             ]),
-                        Section::make(__('Hours and pickup'))
-                            ->description(__('French is required. English falls back to French when left blank.'))
+                        Tab::make(__('Hours and pickup'))
+                            ->icon(Heroicon::OutlinedClock)
                             ->schema([
+                                TextBlock::make(__('French is required. English falls back to French when left blank.'))
+                                    ->color('gray'),
                                 LocaleTabs::make(fn (Locale $locale): array => [
                                     Textarea::make("opening_hours_{$locale->value}")
                                         ->label(__('Opening hours'))
@@ -117,14 +124,14 @@ class StoreForm
                                         ->maxLength(1000),
                                 ]),
                             ]),
-                    ]),
-                Group::make()
-                    ->columnSpan(['lg' => 1])
-                    ->schema([
-                        Section::make(__('Stripe payments'))
-                            ->description(__('Keys from this store\'s own Stripe account. They are stored encrypted.'))
+                        Tab::make(__('Stripe payments'))
+                            ->icon(Heroicon::OutlinedCreditCard)
                             ->visible(fn (): bool => self::actor()->isSuperAdmin())
+                            ->columns(2)
                             ->schema([
+                                TextBlock::make(__('Keys from this store\'s own Stripe account. They are stored encrypted.'))
+                                    ->color('gray')
+                                    ->columnSpanFull(),
                                 TextInput::make('stripe_secret_key')
                                     ->label(__('Secret key'))
                                     ->placeholder('sk_live_…')
@@ -148,7 +155,8 @@ class StoreForm
                                     ->dehydrated(fn (?string $state): bool => filled($state))
                                     ->helperText(fn (?Store $record): ?string => self::savedHint($record, 'webhook_secret')),
                             ]),
-                        Section::make(__('Payments'))
+                        Tab::make(__('Payments'))
+                            ->icon(Heroicon::OutlinedCreditCard)
                             ->hidden(fn (): bool => self::actor()->isSuperAdmin())
                             ->schema([
                                 TextEntry::make('stripe_status')
