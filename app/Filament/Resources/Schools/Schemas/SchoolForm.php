@@ -12,77 +12,101 @@ use App\Support\Text;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\TextInput;
-use Filament\Schemas\Components\Group;
-use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 
 class SchoolForm
 {
     public static function configure(Schema $schema): Schema
     {
         return $schema
-            ->columns(3)
+            ->columns(1)
             ->components([
-                Section::make(__('School'))
-                    ->columns(2)
-                    ->columnSpan(['lg' => 2])
-                    ->schema([
-                        TextInput::make('name')
-                            ->label(__('Name'))
-                            ->required()
-                            ->maxLength(255)
-                            ->regex('/\pL/u')
-                            ->validationMessages(['regex' => __('The school name must contain letters.')])
-                            ->rule(fn (Get $get, ?School $record): UniqueSchoolName => new UniqueSchoolName($get('store_id'), $record)),
-                        Select::make('store_id')
-                            ->label(__('Store'))
-                            ->options(fn (): array => self::storeOptions())
-                            ->default(fn (): ?int => count($options = self::storeOptions()) === 1 ? array_key_first($options) : null)
-                            ->required(),
-                        TextInput::make('default_earned_percentage')
-                            ->label(__('Default earned percentage'))
-                            ->helperText(__('Copied to each new campaign, where it can be changed.'))
-                            ->numeric()
-                            ->minValue(0)
-                            ->maxValue(100)
-                            ->step(0.01)
-                            ->rule('decimal:0,2')
-                            ->suffix('%')
-                            ->default(config('platform.default_school_earned_percentage'))
-                            ->required(),
+                Tabs::make(__('School'))
+                    ->key('school_tabs')
+                    ->persistTabInQueryString()
+                    ->tabs([
+                        self::generalTab(),
+                        self::contactTab(),
+                        self::logoTab(),
                     ]),
-                Group::make([
-                    Section::make(__('Logo'))
-                        ->schema([
-                            SpatieMediaLibraryFileUpload::make('logo')
-                                ->label(__('Logo'))
-                                ->hiddenLabel()
-                                ->collection('logo')
-                                ->image()
-                                ->imageEditor()
-                                ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
-                                ->maxSize(2048)
-                                ->helperText(__('JPG, PNG or WebP, 2 MB max.')),
-                        ]),
-                    Section::make(__('Contact'))
-                        ->schema([
-                            TextInput::make('contact_name')
-                                ->label(__('Contact name'))
-                                ->maxLength(255)
-                                ->rule(new PersonName),
-                            TextInput::make('contact_email')
-                                ->label(__('Contact email'))
-                                ->email()
-                                ->mutateStateForValidationUsing(fn (?string $state): ?string => Text::email($state))
-                                ->maxLength(255),
-                            TextInput::make('contact_phone')
-                                ->label(__('Contact phone'))
-                                ->type('tel')
-                                ->maxLength(30)
-                                ->rule(new PhoneNumber),
-                        ]),
-                ])->columnSpan(['lg' => 1]),
+            ]);
+    }
+
+    private static function generalTab(): Tab
+    {
+        return Tab::make(__('General'))
+            ->icon(Heroicon::OutlinedAcademicCap)
+            ->columns(2)
+            ->schema([
+                TextInput::make('name')
+                    ->label(__('Name'))
+                    ->required()
+                    ->maxLength(255)
+                    ->regex('/\pL/u')
+                    ->validationMessages(['regex' => __('The school name must contain letters.')])
+                    ->rule(fn (Get $get, ?School $record): UniqueSchoolName => new UniqueSchoolName($get('store_id'), $record))
+                    ->columnSpanFull(),
+                Select::make('store_id')
+                    ->label(__('Store'))
+                    ->options(fn (): array => self::storeOptions())
+                    ->default(fn (): ?int => count($options = self::storeOptions()) === 1 ? array_key_first($options) : null)
+                    ->required(),
+                TextInput::make('default_earned_percentage')
+                    ->label(__('Default earned percentage'))
+                    ->helperText(__('Copied to each new campaign, where it can be changed.'))
+                    ->numeric()
+                    ->minValue(0)
+                    ->maxValue(100)
+                    ->step(0.01)
+                    ->rule('decimal:0,2')
+                    ->suffix('%')
+                    ->default(config('platform.default_school_earned_percentage'))
+                    ->required(),
+            ]);
+    }
+
+    private static function contactTab(): Tab
+    {
+        return Tab::make(__('Contact'))
+            ->icon(Heroicon::OutlinedUser)
+            ->columns(2)
+            ->schema([
+                TextInput::make('contact_name')
+                    ->label(__('Contact name'))
+                    ->maxLength(255)
+                    ->rule(new PersonName)
+                    ->columnSpanFull(),
+                TextInput::make('contact_email')
+                    ->label(__('Contact email'))
+                    ->email()
+                    ->mutateStateForValidationUsing(fn (?string $state): ?string => Text::email($state))
+                    ->maxLength(255),
+                TextInput::make('contact_phone')
+                    ->label(__('Contact phone'))
+                    ->type('tel')
+                    ->maxLength(30)
+                    ->rule(new PhoneNumber),
+            ]);
+    }
+
+    private static function logoTab(): Tab
+    {
+        return Tab::make(__('Logo'))
+            ->icon(Heroicon::OutlinedPhoto)
+            ->schema([
+                SpatieMediaLibraryFileUpload::make('logo')
+                    ->label(__('Logo'))
+                    ->hiddenLabel()
+                    ->collection('logo')
+                    ->image()
+                    ->imageEditor()
+                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                    ->maxSize(2048)
+                    ->helperText(__('JPG, PNG or WebP, 2 MB max.')),
             ]);
     }
 
