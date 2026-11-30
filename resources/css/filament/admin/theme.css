@@ -13,7 +13,8 @@
  */
 
 :root {
-    --dq-canvas: var(--color-gray-100);
+    --dq-canvas: var(--color-gray-50);
+    --dq-panel: color-mix(in oklab, var(--color-gray-100) 55%, var(--color-gray-50));
     --dq-surface: var(--color-white);
     --dq-hairline: color-mix(in oklab, var(--color-gray-950) 8%, transparent);
     --dq-hairline-strong: color-mix(in oklab, var(--color-gray-950) 12%, transparent);
@@ -24,6 +25,7 @@
 
 .dark {
     --dq-canvas: var(--color-gray-950);
+    --dq-panel: color-mix(in oklab, var(--color-gray-900) 60%, var(--color-gray-950));
     --dq-surface: var(--color-gray-900);
     --dq-hairline: color-mix(in oklab, var(--color-white) 8%, transparent);
     --dq-hairline-strong: color-mix(in oklab, var(--color-white) 12%, transparent);
@@ -146,7 +148,7 @@
 }
 
 .fi-sidebar-group-label {
-    @apply font-mono text-[0.6875rem] leading-4 font-medium tracking-[0.08em] text-gray-500 uppercase dark:text-gray-500;
+    @apply text-xs leading-4 font-medium text-gray-500 dark:text-gray-400;
 }
 
 .fi-sidebar-item-btn {
@@ -234,13 +236,16 @@
     @apply rounded-(--dq-radius) bg-(--dq-surface) shadow-(--dq-shadow) ring-(--dq-hairline);
 }
 
-.fi-section:not(.fi-section-not-contained):not(.fi-aside) {
+.fi-section:not(.fi-section-not-contained):not(.fi-aside).fi-section-has-header {
+    @apply bg-(--dq-panel) p-1.5 shadow-none;
+
     & > .fi-section-header {
-        @apply px-5 py-3.5;
+        @apply px-3.5 py-2.5;
     }
 
-    &.fi-section-has-header:not(.fi-collapsed) > .fi-section-content-ctn {
-        @apply border-(--dq-hairline);
+    & > .fi-section-content-ctn,
+    &:not(.fi-collapsed) > .fi-section-content-ctn {
+        @apply overflow-hidden rounded-lg border-0 bg-(--dq-surface) shadow-(--dq-shadow) ring-1 ring-(--dq-hairline);
     }
 }
 
@@ -253,7 +258,7 @@
 }
 
 .fi-section-header-heading {
-    @apply text-sm font-semibold tracking-tight;
+    @apply text-[0.9375rem] font-medium tracking-tight;
 }
 
 .fi-section-header-description {
