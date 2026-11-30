@@ -5,9 +5,9 @@ namespace App\Filament\Resources\Schools\Schemas;
 use App\Models\School;
 use App\Models\Store;
 use App\Models\User;
+use App\Rules\NotTaken;
 use App\Rules\PersonName;
 use App\Rules\PhoneNumber;
-use App\Rules\UniqueSchoolName;
 use App\Support\Text;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
@@ -49,7 +49,7 @@ class SchoolForm
                     ->maxLength(255)
                     ->regex('/\pL/u')
                     ->validationMessages(['regex' => __('The school name must contain letters.')])
-                    ->rule(fn (Get $get, ?School $record): UniqueSchoolName => new UniqueSchoolName($get('store_id'), $record))
+                    ->rule(fn (Get $get, ?School $record): NotTaken => NotTaken::schoolName($get('store_id'), $record))
                     ->columnSpanFull(),
                 Select::make('store_id')
                     ->label(__('Store'))

@@ -8,7 +8,7 @@ use App\Filament\Schemas\Components\ProductImageUpload;
 use App\Models\Category;
 use App\Models\Flavour;
 use App\Rules\DistinctName;
-use App\Rules\UniqueCatalogueName;
+use App\Rules\NotTaken;
 use App\Support\Money;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
@@ -48,7 +48,7 @@ class CategoryForm
                                         ->maxLength(255)
                                         ->regex('/\pL/u')
                                         ->validationMessages(['regex' => __('The name must contain letters.')])
-                                        ->rule(fn (?Category $record): UniqueCatalogueName => UniqueCatalogueName::category("name_{$locale->value}", $record)),
+                                        ->rule(fn (?Category $record): NotTaken => NotTaken::categoryName("name_{$locale->value}", $record)),
                                     Textarea::make("description_{$locale->value}")
                                         ->label(__('Description'))
                                         ->rows(3)

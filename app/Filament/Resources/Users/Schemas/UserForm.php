@@ -6,8 +6,8 @@ use App\Enums\Locale;
 use App\Enums\Role;
 use App\Models\Store;
 use App\Models\User;
+use App\Rules\NotTaken;
 use App\Rules\PersonName;
-use App\Rules\UniqueUserEmail;
 use App\Support\PasswordPolicy;
 use App\Support\Text;
 use Filament\Forms\Components\Select;
@@ -47,7 +47,7 @@ class UserForm
                                     ->rule('email:rfc,dns')
                                     ->required()
                                     ->maxLength(255)
-                                    ->rule(fn (?User $record): UniqueUserEmail => new UniqueUserEmail($record)),
+                                    ->rule(fn (?User $record): NotTaken => NotTaken::userEmail($record)),
                                 Select::make('locale')
                                     ->label(__('Language'))
                                     ->options(Locale::class)

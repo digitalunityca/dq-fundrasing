@@ -8,9 +8,9 @@ use App\Filament\Schemas\Components\LocaleFields;
 use App\Models\PaymentMethod;
 use App\Models\Store;
 use App\Models\User;
+use App\Rules\NotTaken;
 use App\Rules\PhoneNumber;
 use App\Rules\PostalCode;
-use App\Rules\UniqueStoreName;
 use App\Support\Text;
 use Closure;
 use Filament\Forms\Components\Select;
@@ -59,7 +59,7 @@ class StoreForm
                     ->maxLength(255)
                     ->regex('/\pL/u')
                     ->validationMessages(['regex' => __('The store name must contain letters.')])
-                    ->rule(fn (?Store $record): UniqueStoreName => new UniqueStoreName($record))
+                    ->rule(fn (?Store $record): NotTaken => NotTaken::storeName($record))
                     ->columnSpanFull(),
                 TextInput::make('phone')
                     ->label(__('Phone'))

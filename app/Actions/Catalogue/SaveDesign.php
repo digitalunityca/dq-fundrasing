@@ -6,7 +6,7 @@ use App\Actions\Catalogue\Concerns\CleansCatalogueText;
 use App\Enums\Permission;
 use App\Models\Design;
 use App\Models\User;
-use App\Rules\UniqueCatalogueName;
+use App\Rules\NotTaken;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Validator;
@@ -34,8 +34,8 @@ class SaveDesign
 
         Validator::make($data, [
             'category_id' => ['required', 'integer', Rule::exists('categories', 'id')->withoutTrashed()],
-            'name_fr' => ['required', 'string', 'max:255', 'regex:/\pL/u', UniqueCatalogueName::design('name_fr', $categoryId, $design)],
-            'name_en' => ['required', 'string', 'max:255', 'regex:/\pL/u', UniqueCatalogueName::design('name_en', $categoryId, $design)],
+            'name_fr' => ['required', 'string', 'max:255', 'regex:/\pL/u', NotTaken::designName('name_fr', $categoryId, $design)],
+            'name_en' => ['required', 'string', 'max:255', 'regex:/\pL/u', NotTaken::designName('name_en', $categoryId, $design)],
             'description_fr' => ['nullable', 'string', 'max:2000'],
             'description_en' => ['nullable', 'string', 'max:2000'],
             'is_active' => ['sometimes', 'boolean'],

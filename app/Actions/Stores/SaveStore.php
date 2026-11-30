@@ -8,9 +8,9 @@ use App\Enums\Province;
 use App\Models\PaymentMethod;
 use App\Models\Store;
 use App\Models\User;
+use App\Rules\NotTaken;
 use App\Rules\PhoneNumber;
 use App\Rules\PostalCode;
-use App\Rules\UniqueStoreName;
 use App\Support\Text;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Arr;
@@ -62,7 +62,7 @@ class SaveStore
         $methods = PaymentMethod::query()->offered()->get()->keyBy(fn (PaymentMethod $method): string => $method->gateway->value);
 
         Validator::make($data, [
-            'name' => ['required', 'string', 'max:255', 'regex:/\pL/u', new UniqueStoreName($store)],
+            'name' => ['required', 'string', 'max:255', 'regex:/\pL/u', NotTaken::storeName($store)],
             'address' => ['required', 'string', 'max:255'],
             'city' => ['required', 'string', 'max:255', 'regex:/\pL/u'],
             'province' => ['required', Rule::enum(Province::class)],

@@ -4,9 +4,9 @@ namespace App\Actions\Schools;
 
 use App\Models\School;
 use App\Models\User;
+use App\Rules\NotTaken;
 use App\Rules\PersonName;
 use App\Rules\PhoneNumber;
-use App\Rules\UniqueSchoolName;
 use App\Support\Text;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -54,7 +54,7 @@ class SaveSchool
                     $fail(__('The store can no longer be changed once a campaign exists.'));
                 }
             }],
-            'name' => ['required', 'string', 'max:255', 'regex:/\pL/u', new UniqueSchoolName($data['store_id'] ?? null, $school)],
+            'name' => ['required', 'string', 'max:255', 'regex:/\pL/u', NotTaken::schoolName($data['store_id'] ?? null, $school)],
             'contact_name' => ['required', 'string', 'max:255', new PersonName],
             'contact_email' => ['nullable', 'string', 'email:rfc,dns', 'max:255'],
             'contact_phone' => ['nullable', 'string', 'max:30', new PhoneNumber],

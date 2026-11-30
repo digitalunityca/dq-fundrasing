@@ -6,7 +6,7 @@ use App\Enums\Locale;
 use App\Filament\Schemas\Components\LocaleFields;
 use App\Filament\Schemas\Components\ProductImageUpload;
 use App\Models\Flavour;
-use App\Rules\UniqueCatalogueName;
+use App\Rules\NotTaken;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -38,7 +38,7 @@ class FlavourForm
                                         ->maxLength(255)
                                         ->regex('/\pL/u')
                                         ->validationMessages(['regex' => __('The name must contain letters.')])
-                                        ->rule(fn (?Flavour $record): UniqueCatalogueName => UniqueCatalogueName::flavour("name_{$locale->value}", $record)),
+                                        ->rule(fn (?Flavour $record): NotTaken => NotTaken::flavourName("name_{$locale->value}", $record)),
                                 ]),
                             ]),
                         Tab::make(__('Picture'))

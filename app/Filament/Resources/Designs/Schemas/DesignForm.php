@@ -7,7 +7,7 @@ use App\Filament\Schemas\Components\LocaleFields;
 use App\Filament\Schemas\Components\ProductImageUpload;
 use App\Models\Category;
 use App\Models\Design;
-use App\Rules\UniqueCatalogueName;
+use App\Rules\NotTaken;
 use App\Support\Money;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -53,7 +53,7 @@ class DesignForm
                                         ->maxLength(255)
                                         ->regex('/\pL/u')
                                         ->validationMessages(['regex' => __('The name must contain letters.')])
-                                        ->rule(fn (Get $get, ?Design $record): UniqueCatalogueName => UniqueCatalogueName::design("name_{$locale->value}", $get('category_id'), $record)),
+                                        ->rule(fn (Get $get, ?Design $record): NotTaken => NotTaken::designName("name_{$locale->value}", $get('category_id'), $record)),
                                     Textarea::make("description_{$locale->value}")
                                         ->label(__('Description'))
                                         ->rows(3)

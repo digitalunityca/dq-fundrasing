@@ -6,7 +6,7 @@ use App\Actions\Catalogue\Concerns\CleansCatalogueText;
 use App\Enums\Permission;
 use App\Models\Flavour;
 use App\Models\User;
-use App\Rules\UniqueCatalogueName;
+use App\Rules\NotTaken;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Validator;
@@ -29,8 +29,8 @@ class SaveFlavour
         $data = $this->cleanLocalized($data, ['name'], []);
 
         Validator::make($data, [
-            'name_fr' => ['required', 'string', 'max:255', 'regex:/\pL/u', UniqueCatalogueName::flavour('name_fr', $flavour)],
-            'name_en' => ['required', 'string', 'max:255', 'regex:/\pL/u', UniqueCatalogueName::flavour('name_en', $flavour)],
+            'name_fr' => ['required', 'string', 'max:255', 'regex:/\pL/u', NotTaken::flavourName('name_fr', $flavour)],
+            'name_en' => ['required', 'string', 'max:255', 'regex:/\pL/u', NotTaken::flavourName('name_en', $flavour)],
         ], [
             'name_fr.regex' => __('The name must contain letters.'),
             'name_en.regex' => __('The name must contain letters.'),

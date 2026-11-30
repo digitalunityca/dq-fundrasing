@@ -7,7 +7,7 @@ use App\Enums\Permission;
 use App\Models\Category;
 use App\Models\User;
 use App\Rules\DistinctName;
-use App\Rules\UniqueCatalogueName;
+use App\Rules\NotTaken;
 use App\Support\Money;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Arr;
@@ -45,8 +45,8 @@ class SaveCategory
         $data['flavour_ids'] = array_values(array_unique(array_map('intval', $data['flavour_ids'] ?? [])));
 
         Validator::make($data, [
-            'name_fr' => ['required', 'string', 'max:255', 'regex:/\pL/u', UniqueCatalogueName::category('name_fr', $category)],
-            'name_en' => ['required', 'string', 'max:255', 'regex:/\pL/u', UniqueCatalogueName::category('name_en', $category)],
+            'name_fr' => ['required', 'string', 'max:255', 'regex:/\pL/u', NotTaken::categoryName('name_fr', $category)],
+            'name_en' => ['required', 'string', 'max:255', 'regex:/\pL/u', NotTaken::categoryName('name_en', $category)],
             'description_fr' => ['nullable', 'string', 'max:2000'],
             'description_en' => ['nullable', 'string', 'max:2000'],
             'is_active' => ['sometimes', 'boolean'],

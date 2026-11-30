@@ -5,8 +5,8 @@ namespace App\Actions\Users\Concerns;
 use App\Enums\Locale;
 use App\Enums\Role;
 use App\Models\User;
+use App\Rules\NotTaken;
 use App\Rules\PersonName;
-use App\Rules\UniqueUserEmail;
 use App\Support\Text;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -29,7 +29,7 @@ trait ValidatesUserData
 
         Validator::make($data, [
             'name' => ['required', 'string', 'max:255', new PersonName],
-            'email' => ['required', 'string', 'email:rfc,dns', 'max:255', new UniqueUserEmail($user)],
+            'email' => ['required', 'string', 'email:rfc,dns', 'max:255', NotTaken::userEmail($user)],
             'password' => [$user === null ? 'required' : 'nullable', 'string', Password::default()],
             'locale' => ['required', Rule::enum(Locale::class)],
             'role' => ['required', Rule::enum(Role::class)],
