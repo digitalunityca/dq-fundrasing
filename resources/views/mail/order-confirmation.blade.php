@@ -1,0 +1,46 @@
+@php
+    use App\Support\Money;
+    $pickupFormat = app()->getLocale() === 'fr' ? 'l j F Y' : 'l, F j, Y';
+@endphp
+<x-mail::message>
+# {{ __('Thank you, :name!', ['name' => $order->buyer_first_name]) }}
+
+{{ __('Your order for the :school campaign is paid and confirmed.', ['school' => $campaign->school->name]) }}
+
+**{{ __('Order number') }}:** {{ $order->number }}<br>
+**{{ __('Pickup') }}:** {{ ucfirst($order->pickup_date->translatedFormat($pickupFormat)) }}<br>
+**{{ __('Where') }}:** {{ $store->name }}, {{ $store->full_address }}
+@if ($store->localized('opening_hours'))
+<br>**{{ __('Opening hours') }}:** {{ str_replace("\n", ' · ', $store->localized('opening_hours')) }}
+@endif
+@if ($order->student)
+<br>**{{ __('Student supported') }}:** {{ $order->student->code }}
+@endif
+
+<x-mail::table>
+| {{ __('Item') }} | {{ __('Qty') }} | {{ __('Total') }} |
+|:--|:-:|--:|
+@foreach ($order->items as $item)
+| {{ $item->description() }} | {{ $item->quantity }} | {{ Money::format($item->lineTotalCents()) }} |
+@endforeach
+| **{{ __('Total') }}** | | **{{ Money::format($order->total_cents) }}** |
+</x-mail::table>
+
+@if ($store->localized('pickup_instructions'))
+{{ $store->localized('pickup_instructions') }}
+@endif
+
+<x-mail::button :url="$orderUrl" color="primary">
+{{ __('See my order') }}
+</x-mail::button>
+
+{{ __('Orders can\'t be changed after payment. For any question, contact the store.') }}
+
+{{ $store->name }}
+@if ($store->phone)
+<br>{{ $store->phone }}
+@endif
+@if ($store->contact_email)
+<br>{{ $store->contact_email }}
+@endif
+</x-mail::message>

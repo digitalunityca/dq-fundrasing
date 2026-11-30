@@ -1,0 +1,23 @@
+<?php
+
+namespace App\Livewire\Storefront;
+
+use App\Models\Campaign;
+use App\Support\Cart;
+use Illuminate\Contracts\View\View;
+use Livewire\Attributes\On;
+use Livewire\Component;
+
+/** The cart button in the storefront header, refreshed whenever the cart changes. */
+class CartBadge extends Component
+{
+    public Campaign $campaign;
+
+    #[On('cart-updated')]
+    public function refresh(): void {}
+
+    public function render(): View
+    {
+        return view('livewire.storefront.cart-badge', ['count' => Cart::for($this->campaign)->itemCount()]);
+    }
+}

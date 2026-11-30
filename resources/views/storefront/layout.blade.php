@@ -1,0 +1,78 @@
+@php
+    /** @var \App\Models\Campaign $campaign */
+    $campaign = app(\App\Models\Campaign::class);
+    $school = $campaign->school;
+    $store = $campaign->store;
+    $logo = $school->getFirstMediaUrl('logo', 'thumb');
+    $otherLocale = app()->getLocale() === 'fr' ? 'en' : 'fr';
+@endphp
+<!DOCTYPE html>
+<html lang="{{ app()->getLocale() }}">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="robots" content="noindex">
+        <title>{{ $title ?? $school->name }}</title>
+        @fonts
+        @vite(['resources/css/app.css'])
+        @stack('head')
+    </head>
+    <body class="min-h-screen bg-surface font-sans text-ink antialiased">
+        <header class="bg-navy text-white">
+            <div class="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3 sm:px-6">
+                <a href="{{ route('storefront.home') }}" class="flex min-w-0 items-center gap-3">
+                    @if ($logo)
+                        <span class="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1">
+                            <img src="{{ $logo }}" alt="" class="max-h-full max-w-full object-contain">
+                        </span>
+                    @endif
+                    <span class="min-w-0">
+                        <span class="block truncate text-sm font-semibold leading-tight">{{ $school->name }}</span>
+                        <span class="block truncate text-xs text-white/60">{{ $campaign->name }}</span>
+                    </span>
+                </a>
+
+                <nav class="ml-auto flex items-center gap-2">
+                    <a href="{{ route('storefront.locale', $otherLocale) }}"
+                       lang="{{ $otherLocale }}"
+                       class="rounded-full px-3 py-1.5 text-xs font-semibold text-white/80 ring-1 ring-white/20 transition hover:bg-white/10 hover:text-white">
+                        {{ $otherLocale === 'en' ? 'English' : 'Français' }}
+                    </a>
+                    <livewire:storefront.cart-badge :campaign="$campaign" />
+                </nav>
+            </div>
+        </header>
+
+        <main class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
+            {{ $slot }}
+        </main>
+
+        <footer class="mt-10 border-t border-line bg-white">
+            <div class="mx-auto grid max-w-6xl gap-6 px-4 py-8 text-sm text-muted sm:grid-cols-3 sm:px-6">
+                <div>
+                    <p class="font-semibold text-ink">{{ $store->name }}</p>
+                    <p>{{ $store->full_address }}</p>
+                    @if ($store->map_url)
+                        <a href="{{ $store->map_url }}" target="_blank" rel="noopener" class="text-orange-deep hover:underline">{{ __('Directions') }}</a>
+                    @endif
+                </div>
+                <div>
+                    <p class="font-semibold text-ink">{{ __('Contact') }}</p>
+                    @if ($store->phone)
+                        <p><a href="tel:{{ preg_replace('/[^0-9+]/', '', $store->phone) }}" class="hover:text-ink">{{ $store->phone }}</a></p>
+                    @endif
+                    @if ($store->contact_email)
+                        <p><a href="mailto:{{ $store->contact_email }}" class="hover:text-ink">{{ $store->contact_email }}</a></p>
+                    @endif
+                </div>
+                @if ($store->localized('opening_hours'))
+                    <div>
+                        <p class="font-semibold text-ink">{{ __('Opening hours') }}</p>
+                        <p class="whitespace-pre-line">{{ $store->localized('opening_hours') }}</p>
+                    </div>
+                @endif
+            </div>
+        </footer>
+        @stack('scripts')
+    </body>
+</html>

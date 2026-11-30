@@ -1,0 +1,229 @@
+<?php
+
+use App\Actions\Storefront\StartCheckout;
+use App\Enums\CampaignStatus;
+use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
+use App\Livewire\Storefront\CheckoutPage;
+use App\Mail\NewOrderNotice;
+use App\Mail\OrderConfirmation;
+use App\Models\Campaign;
+use App\Models\CampaignDesign;
+use App\Models\Category;
+use App\Models\Design;
+use App\Models\Order;
+use App\Models\PaymentMethod;
+use App\Models\School;
+use App\Models\Store;
+use App\Models\Student;
+use App\Payments\PaymentUnavailable;
+use App\Payments\StripeCheckoutConnector;
+use App\Rules\Turnstile;
+use App\Support\Cart;
+use Illuminate\Http\Client\Factory as HttpFactory;
+use Illuminate\Http\Client\Request as HttpRequest;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
+use Livewire\Livewire;
+
+beforeEach(function () {
+    $this->store = Store::factory()->withStripe()->create(['name' => 'DQ Laval']);
+    $this->campaign = Campaign::factory()->for(School::factory()->for($this->store), 'school')->create([
+        'slug' => 'ecole-laurier',
+        'status' => CampaignStatus::Scheduled,
+        'sale_starts_on' => today()->subDay(),
+        'sale_ends_on' => today()->addWeek(),
+        'pickup_starts_on' => today()->addDays(9),
+        'pickup_ends_on' => today()->addDays(11),
+    ]);
+
+    $category = Category::factory()->withSizes()->create();
+    $this->size = $category->sizes->first();
+    $this->offer = CampaignDesign::create(['campaign_id' => $this->campaign->id, 'design_id' => Design::factory()->for($category)->create(['name_fr' => 'Arc-en-ciel', 'name_en' => 'Rainbow'])->id, 'position' => 0]);
+    $this->offer->sizes()->attach($this->size);
+
+    $this->student = Student::factory()->for($this->campaign)->create();
+
+    URL::defaults(['campaignSlug' => $this->campaign->slug]);
+    app()->instance(Campaign::class, $this->campaign);
+    fakeServices();
+
+});
+
+/** Fakes Cloudflare's robot check and Stripe, which reports the checkout with this payment status once created. */
+function fakeServices(bool $robotCheckPasses = true, string $paymentStatus = 'paid'): void
+{
+    Http::swap(new HttpFactory);
+    Http::fake([
+        Turnstile::VERIFY_URL => Http::response(['success' => $robotCheckPasses]),
+        StripeCheckoutConnector::API.'/checkout/sessions' => Http::response(['id' => 'cs_test_123', 'url' => 'https://checkout.stripe.com/c/pay/cs_test_123', 'payment_status' => 'unpaid']),
+        StripeCheckoutConnector::API.'/checkout/sessions/*' => Http::response(['id' => 'cs_test_123', 'payment_status' => $paymentStatus, 'payment_intent' => 'pi_123']),
+    ]);
+}
+
+function fillCheckout(array $overrides = [])
+{
+    return Livewire::test(CheckoutPage::class, ['campaign' => test()->campaign])
+        ->set(array_merge([
+            'firstName' => 'Hélène',
+            'lastName' => "D'Amour",
+            'email' => ' Helene@Example.com ',
+            'phone' => '514-555-0123',
+            'pickupDate' => test()->campaign->pickup_starts_on->toDateString(),
+            'studentCode' => strtolower(test()->student->code),
+            'turnstileToken' => 'token',
+        ], $overrides));
+}
+
+function pendingOrder(): Order
+{
+    Cart::for(test()->campaign)->add(test()->offer->id, test()->size->id, null, 2);
+    fillCheckout()->call('placeOrder');
+
+    return Order::sole();
+}
+
+function stripeWebhook(Store $store, array $event, ?string $secret = null)
+{
+    $secret ??= $store->paymentLink(PaymentMethod::sole())->credentials['webhook_secret'];
+    $payload = json_encode($event);
+    $timestamp = time();
+    $signature = hash_hmac('sha256', "{$timestamp}.{$payload}", $secret);
+
+    return test()->call('POST', 'https://'.config('platform.root_domain').'/webhooks/stripe/'.$store->id, [], [], [], [
+        'HTTP_STRIPE_SIGNATURE' => "t={$timestamp},v1={$signature}",
+        'CONTENT_TYPE' => 'application/json',
+    ], $payload);
+}
+
+function paidSessionEvent(string $id = 'cs_test_123'): array
+{
+    return ['type' => 'checkout.session.completed', 'data' => ['object' => ['object' => 'checkout.session', 'id' => $id, 'payment_status' => 'paid', 'payment_intent' => 'pi_123']]];
+}
+
+it('turns the cart into a pending order credited to the student and sends the buyer to Stripe', function () {
+    Cart::for($this->campaign)->add($this->offer->id, $this->size->id, null, 3);
+
+    fillCheckout()->call('placeOrder')->assertHasNoErrors()->assertRedirect('https://checkout.stripe.com/c/pay/cs_test_123');
+
+    $order = Order::sole();
+
+    expect($order)
+        ->status->toBe(OrderStatus::PendingPayment)
+        ->student_id->toBe($this->student->id)
+        ->typed_student_code->toBeNull()
+        ->buyer_email->toBe('helene@example.com')
+        ->subtotal_cents->toBe(3 * 3999)
+        ->total_cents->toBe(3 * 3999)
+        ->number->toMatch('/^DQ-[A-Z2-9]{6}$/')
+        ->and(Order::whereBuyerEmail('HELENE@example.com ')->exists())->toBeTrue()
+        ->and($order->items->sole())->quantity->toBe(3)->unit_price_cents->toBe(3999)
+        ->and($order->payments->sole())->external_id->toBe('cs_test_123')->status->toBe(PaymentStatus::Pending);
+
+    Http::assertSent(fn (HttpRequest $request): bool => $request->url() === StripeCheckoutConnector::API.'/checkout/sessions'
+        && $request->hasHeader('Authorization', 'Bearer '.$this->store->paymentLink(PaymentMethod::sole())->credentials['secret_key'])
+        && $request['locale'] === 'fr'
+        && $request['line_items'][0]['price_data']['unit_amount'] === 3999
+        && $request['line_items'][0]['quantity'] === 3
+        && $request['line_items'][0]['price_data']['currency'] === 'cad'
+        && str_contains($request['success_url'], '{CHECKOUT_SESSION_ID}'));
+});
+
+it('keeps an unknown student code for a Manager to assign', function () {
+    Cart::for($this->campaign)->add($this->offer->id, $this->size->id);
+
+    fillCheckout(['studentCode' => 'ZZZZZZ'])->call('placeOrder');
+
+    expect(Order::sole())->student_id->toBeNull()->typed_student_code->toBe('ZZZZZZ');
+});
+
+it('validates the buyer, the pickup day and the robot check', function () {
+    fakeServices(robotCheckPasses: false);
+    Cart::for($this->campaign)->add($this->offer->id, $this->size->id);
+
+    fillCheckout(['firstName' => '', 'email' => 'nope', 'phone' => '123', 'pickupDate' => $this->campaign->pickup_ends_on->copy()->addDay()->toDateString()])
+        ->call('placeOrder')
+        ->assertHasErrors(['firstName', 'email', 'phone', 'pickupDate', 'turnstileToken'])
+        ->assertDispatched('turnstile-reset');
+
+    expect(Order::count())->toBe(0);
+});
+
+it('marks the order paid once from the signed webhook and sends both emails', function () {
+    Mail::fake();
+    $order = pendingOrder();
+
+    stripeWebhook($this->store, paidSessionEvent())->assertOk();
+    stripeWebhook($this->store, paidSessionEvent())->assertOk();
+
+    expect($order->fresh())->status->toBe(OrderStatus::Paid)->paid_at->not->toBeNull()
+        ->and($order->payments->sole()->fresh())->status->toBe(PaymentStatus::Succeeded)->responses->toHaveCount(3);
+
+    Mail::assertQueued(OrderConfirmation::class, fn (OrderConfirmation $mail): bool => $mail->hasTo('helene@example.com') && $mail->locale === 'fr');
+    Mail::assertQueued(NewOrderNotice::class, fn (NewOrderNotice $mail): bool => $mail->hasTo($this->store->contact_email));
+    Mail::assertQueuedCount(2);
+});
+
+it('rejects webhooks with a bad signature or for another store', function () {
+    Mail::fake();
+    $order = pendingOrder();
+
+    stripeWebhook($this->store, paidSessionEvent(), 'whsec_wrong')->assertStatus(400);
+    stripeWebhook(Store::factory()->withStripe()->create(), paidSessionEvent())->assertOk();
+
+    expect($order->fresh()->status)->toBe(OrderStatus::PendingPayment);
+    Mail::assertNothingQueued();
+});
+
+it('confirms the payment with Stripe when the buyer returns, and empties the cart', function () {
+    Mail::fake();
+    $order = pendingOrder();
+    Cart::for($this->campaign)->add($this->offer->id, $this->size->id);
+
+    $this->get(StartCheckout::confirmationUrl($order).'&session_id=cs_test_123')
+        ->assertOk()
+        ->assertSee($order->number)
+        ->assertSee('Merci, Hélène !');
+
+    expect($order->fresh()->status)->toBe(OrderStatus::Paid)
+        ->and(Cart::for($this->campaign)->isEmpty())->toBeTrue();
+    Mail::assertQueuedCount(2);
+});
+
+it('shows payment pending until Stripe says paid, and needs the signed link', function () {
+    fakeServices(paymentStatus: 'unpaid');
+    $order = pendingOrder();
+
+    $this->get(StartCheckout::confirmationUrl($order).'&session_id=cs_test_123')->assertOk()->assertSee('Paiement en attente');
+    $this->get(storefrontUrlFor($order))->assertNotFound();
+});
+
+function storefrontUrlFor(Order $order): string
+{
+    return 'https://ecole-laurier.'.config('platform.root_domain').'/commande/'.$order->id;
+}
+
+it('renders the confirmation email in the buyer\'s language', function () {
+    $order = pendingOrder();
+    $order->update(['status' => OrderStatus::Paid, 'locale' => 'en']);
+
+    $mail = (new OrderConfirmation($order))->locale('en');
+
+    $mail->assertSeeInHtml($order->number)
+        ->assertSeeInHtml('Rainbow')
+        ->assertSeeInHtml('$79.98')
+        ->assertSeeInHtml($this->student->code)
+        ->assertSeeInHtml($this->store->name);
+
+    expect((new OrderConfirmation($order))->locale('fr')->render())->toContain('Arc-en-ciel')->toContain('79,98');
+});
+
+it('fails to the error page, leaving the order pending, when the store has no payment keys', function () {
+    $this->store->paymentMethods()->detach();
+    Cart::for($this->campaign)->add($this->offer->id, $this->size->id);
+
+    expect(fn () => fillCheckout()->call('placeOrder'))->toThrow(PaymentUnavailable::class)
+        ->and(Order::sole()->status)->toBe(OrderStatus::PendingPayment);
+    Http::assertNotSent(fn (HttpRequest $request): bool => str_starts_with($request->url(), StripeCheckoutConnector::API));
+});

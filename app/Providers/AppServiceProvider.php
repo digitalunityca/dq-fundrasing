@@ -3,12 +3,15 @@
 namespace App\Providers;
 
 use App\Filament\Schemas\Components\TabErrorCount;
+use App\Http\Middleware\ResolveStorefrontCampaign;
+use App\Http\Middleware\SetStorefrontLocale;
 use App\Policies\RolePolicy;
 use App\Support\AdminDates;
 use Filament\Schemas\Components\Tabs\Tab;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
 
 class AppServiceProvider extends ServiceProvider
@@ -32,6 +35,9 @@ class AppServiceProvider extends ServiceProvider
 
         Tab::configureUsing(fn (Tab $tab): Tab => TabErrorCount::apply($tab));
         AdminDates::configure();
+
+        // Storefront components re-resolve their campaign and language on every Livewire update.
+        Livewire::addPersistentMiddleware([ResolveStorefrontCampaign::class, SetStorefrontLocale::class]);
     }
 
     /**

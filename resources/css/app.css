@@ -2,8 +2,24 @@
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
+@source '../views/storefront';
+@source '../views/livewire';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+
+    /* DQ fundraising brand, shared with the admin theme */
+    --color-navy: #1e1e2c;
+    --color-orange: #f29f67;
+    --color-orange-light: #f6b98f;
+    --color-orange-deep: #c8662a;
+    --color-ink: #1e1e2c;
+    --color-muted: #6b6b7b;
+    --color-line: #e6e6ec;
+    --color-surface: #f4f5f7;
+}
+
+[x-cloak] {
+    display: none !important;
 }

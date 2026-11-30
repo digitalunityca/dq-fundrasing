@@ -1,0 +1,158 @@
+<?php
+
+namespace App\Livewire\Storefront;
+
+use App\Actions\Storefront\PlaceOrder;
+use App\Actions\Storefront\StartCheckout;
+use App\Enums\CampaignStatus;
+use App\Models\Campaign;
+use App\Rules\PersonName;
+use App\Rules\PhoneNumber;
+use App\Rules\Turnstile;
+use App\Support\Cart;
+use App\Support\Referral;
+use Carbon\CarbonPeriod;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Collection;
+use Livewire\Attributes\Layout;
+use Livewire\Component;
+
+/**
+ * Cart review and guest checkout: pickup date, buyer details, optional
+ * student code and Turnstile, then off to the store's hosted checkout.
+ */
+#[Layout('storefront.layout')]
+class CheckoutPage extends Component
+{
+    public Campaign $campaign;
+
+    public string $firstName = '';
+
+    public string $lastName = '';
+
+    public string $email = '';
+
+    public string $phone = '';
+
+    public string $pickupDate = '';
+
+    public string $studentCode = '';
+
+    public string $turnstileToken = '';
+
+    public function mount(Campaign $campaign): void
+    {
+        $this->campaign = $campaign;
+
+        if ($campaign->currentStatus() !== CampaignStatus::Open) {
+            $this->redirectRoute('storefront.home');
+
+            return;
+        }
+
+        $this->studentCode = Referral::studentFrom(request(), $campaign)?->code ?? '';
+
+        if ($this->pickupDates()->count() === 1) {
+            $this->pickupDate = $this->pickupDates()->keys()->first();
+        }
+    }
+
+    public function updateQuantity(string $key, int $quantity): void
+    {
+        Cart::for($this->campaign)->update($key, $quantity);
+        $this->dispatch('cart-updated');
+    }
+
+    public function remove(string $key): void
+    {
+        Cart::for($this->campaign)->remove($key);
+        $this->dispatch('cart-updated');
+    }
+
+    /** @return array<string, mixed> */
+    protected function rules(): array
+    {
+        return [
+            'firstName' => ['required', 'string', 'max:100', new PersonName],
+            'lastName' => ['required', 'string', 'max:100', new PersonName],
+            'email' => ['required', 'string', 'email', 'max:190'],
+            'phone' => ['required', 'string', 'max:30', new PhoneNumber],
+            'pickupDate' => ['required', 'date_format:Y-m-d', 'in:'.$this->pickupDates()->keys()->implode(',')],
+            'studentCode' => ['nullable', 'string', 'max:20'],
+            'turnstileToken' => ['required', new Turnstile(request()->ip())],
+        ];
+    }
+
+    /** @return array<string, string> */
+    protected function validationAttributes(): array
+    {
+        return [
+            'firstName' => __('first name'),
+            'lastName' => __('last name'),
+            'email' => __('email'),
+            'phone' => __('phone'),
+            'pickupDate' => __('pickup date'),
+            'studentCode' => __('student code'),
+        ];
+    }
+
+    public function placeOrder(): void
+    {
+        foreach (['firstName', 'lastName', 'email', 'phone', 'studentCode'] as $field) {
+            $this->{$field} = trim($this->{$field});
+        }
+
+        if ($this->campaign->currentStatus() !== CampaignStatus::Open) {
+            $this->redirectRoute('storefront.home');
+
+            return;
+        }
+
+        try {
+            $this->validate();
+        } finally {
+            // A Turnstile token works only once; the widget hands out a new one.
+            $this->turnstileToken = '';
+            $this->dispatch('turnstile-reset');
+        }
+
+        $order = PlaceOrder::run($this->campaign, Cart::for($this->campaign), [
+            'first_name' => $this->firstName,
+            'last_name' => $this->lastName,
+            'email' => $this->email,
+            'phone' => $this->phone,
+            'pickup_date' => $this->pickupDate,
+            'student_code' => $this->studentCode,
+        ], app()->getLocale());
+
+        // When the store has no payment keys or Stripe refuses, this fails
+        // and the buyer gets the error page; the order just stays pending.
+        $this->redirect(StartCheckout::run($order));
+    }
+
+    /**
+     * Every day of the pickup period, keyed by date ("2027-02-14" => "Sunday, February 14").
+     *
+     * @return Collection<string, string>
+     */
+    public function pickupDates(): Collection
+    {
+        $format = app()->getLocale() === 'fr' ? 'l j F' : 'l, F j';
+
+        return collect(CarbonPeriod::create($this->campaign->pickup_starts_on, $this->campaign->pickup_ends_on))
+            ->mapWithKeys(fn ($date): array => [$date->toDateString() => ucfirst($date->translatedFormat($format))]);
+    }
+
+    public function render(): View
+    {
+        $cart = Cart::for($this->campaign);
+        $code = mb_strtoupper(trim($this->studentCode));
+
+        return view('livewire.storefront.checkout-page', [
+            'cart' => $cart,
+            'lines' => $cart->lines(),
+            'dates' => $this->pickupDates(),
+            'supportedCode' => $code !== '' && $this->campaign->students()->where('code', $code)->exists() ? $code : null,
+        ])->title(__('Checkout').' · '.$this->campaign->school->name);
+    }
+}

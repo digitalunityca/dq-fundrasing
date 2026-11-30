@@ -15,6 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Behind a TLS-terminating load balancer (Laravel Cloud), trust its
         // X-Forwarded-* headers so requests are seen as https.
         $middleware->trustProxies(at: '*');
+
+        // Stripe signs its webhooks; they carry no CSRF token.
+        $middleware->validateCsrfTokens(except: ['webhooks/*']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
