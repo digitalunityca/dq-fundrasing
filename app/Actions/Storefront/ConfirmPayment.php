@@ -34,9 +34,12 @@ class ConfirmPayment
 
             if ($providerPayment->isPaid) {
                 $payment->status = PaymentStatus::Succeeded;
+            } elseif ($payment->status === PaymentStatus::Pending && self::hasFailed($providerPayment)) {
+                $payment->status = PaymentStatus::Failed;
             }
 
             $payment->save();
+            $payment->recordEvent($source, $providerPayment->raw);
 
             if ($justPaid) {
                 $order->update(['status' => OrderStatus::Paid, 'paid_at' => now()]);
@@ -57,5 +60,12 @@ class ConfirmPayment
         }
 
         return $payment;
+    }
+
+    /** A declined card or a cancelled intent: the buyer has to try again with a new payment. */
+    private static function hasFailed(ProviderPayment $providerPayment): bool
+    {
+        return ($providerPayment->raw['webhook_event'] ?? null) === 'payment_intent.payment_failed'
+            || ($providerPayment->raw['status'] ?? null) === 'canceled';
     }
 }

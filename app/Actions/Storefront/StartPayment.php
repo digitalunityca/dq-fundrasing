@@ -5,6 +5,7 @@ namespace App\Actions\Storefront;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\PaymentEvent;
 use App\Payments\PaymentConnectors;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -33,6 +34,7 @@ class StartPayment
             'amount_cents' => $order->total_cents,
             'responses' => [['source' => 'create', 'at' => now()->toIso8601String(), 'data' => self::withoutSecret($providerPayment->raw)]],
         ]);
+        $payment->recordEvent(PaymentEvent::SOURCE_CREATE, $providerPayment->raw);
 
         return [
             'payment' => $payment,
