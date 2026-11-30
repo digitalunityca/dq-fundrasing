@@ -69,7 +69,6 @@ class AdminPanelProvider extends PanelProvider
             ->globalSearch(position: GlobalSearchPosition::Sidebar)
             ->maxContentWidth(Width::Full)
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): View => view('filament.admin.locale.store'))
-            ->renderHook(PanelsRenderHook::PAGE_HEADER_ACTIONS_BEFORE, fn (): View => view('filament.admin.locale.switch'))
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([
