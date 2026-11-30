@@ -177,7 +177,6 @@ class StoreForm
                         ->default($methods->first()?->gateway->value)
                         ->required()
                         ->selectablePlaceholder(false)
-                        ->helperText(__('Keys from this store\'s own accounts. They are stored encrypted and never shown again.'))
                         ->native(false)
                         ->live()
                         ->columnSpanFull(),
