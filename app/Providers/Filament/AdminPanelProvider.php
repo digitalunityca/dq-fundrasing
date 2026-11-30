@@ -2,6 +2,8 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\EditProfile;
+use App\Http\Middleware\SetLocaleFromUser;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -30,7 +32,7 @@ class AdminPanelProvider extends PanelProvider
             ->brandName(config('app.name'))
             ->login()
             ->passwordReset()
-            ->profile()
+            ->profile(EditProfile::class)
             ->colors([
                 'primary' => Color::Neutral,
             ])
@@ -53,6 +55,7 @@ class AdminPanelProvider extends PanelProvider
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
+                SetLocaleFromUser::class,
             ])
             ->authMiddleware([
                 Authenticate::class,
