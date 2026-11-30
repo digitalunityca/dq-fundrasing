@@ -20,7 +20,7 @@ class StoreFactory extends Factory
             'province' => Province::Quebec,
             'postal_code' => 'J7Z 4M5',
             'contact_email' => fake()->unique()->safeEmail(),
-            'phone' => '514-555-0123',
+            'phone' => '(514) 555-0123',
             'opening_hours_fr' => "Lundi – vendredi : 11 h – 22 h\nSamedi – dimanche : 11 h – 23 h",
             'opening_hours_en' => "Monday – Friday: 11 a.m. – 10 p.m.\nSaturday – Sunday: 11 a.m. – 11 p.m.",
         ];

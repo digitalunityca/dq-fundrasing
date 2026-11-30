@@ -21,7 +21,7 @@ class OrderFactory extends Factory
             'buyer_first_name' => fake()->firstName(),
             'buyer_last_name' => fake()->lastName(),
             'buyer_email' => fake()->safeEmail(),
-            'buyer_phone' => fake()->phoneNumber(),
+            'buyer_phone' => fake()->numerify('(514) 555-####'),
             'pickup_date' => now()->addWeeks(3)->toDateString(),
             'subtotal_cents' => $subtotal,
             'tax_cents' => 0,

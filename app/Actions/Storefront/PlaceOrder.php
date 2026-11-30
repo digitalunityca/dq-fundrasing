@@ -7,6 +7,7 @@ use App\Models\Campaign;
 use App\Models\Order;
 use App\Support\Cart;
 use App\Support\CartLine;
+use App\Support\Text;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -46,7 +47,7 @@ class PlaceOrder
                 'buyer_first_name' => trim($details['first_name']),
                 'buyer_last_name' => trim($details['last_name']),
                 'buyer_email' => mb_strtolower(trim($details['email'])),
-                'buyer_phone' => trim($details['phone']),
+                'buyer_phone' => Text::phone($details['phone']),
                 'pickup_date' => $details['pickup_date'],
                 'subtotal_cents' => $subtotal,
                 'tax_cents' => 0,

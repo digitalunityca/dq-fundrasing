@@ -7,8 +7,9 @@ use App\Actions\Storefront\StartPayment;
 use App\Enums\CampaignStatus;
 use App\Models\Campaign;
 use App\Models\Order;
+use App\Rules\CanadianPhoneNumber;
+use App\Rules\ExistingEmailDomain;
 use App\Rules\PersonName;
-use App\Rules\PhoneNumber;
 use App\Rules\Turnstile;
 use App\Support\Cart;
 use App\Support\Referral;
@@ -135,8 +136,8 @@ class CheckoutPage extends Component
         return [
             'firstName' => ['required', 'string', 'max:100', new PersonName],
             'lastName' => ['required', 'string', 'max:100', new PersonName],
-            'email' => ['required', 'string', 'email', 'max:190'],
-            'phone' => ['required', 'string', 'max:30', new PhoneNumber],
+            'email' => ['required', 'string', 'email', 'max:190', new ExistingEmailDomain],
+            'phone' => ['required', 'string', 'max:30', new CanadianPhoneNumber],
             'pickupDate' => ['required', 'date_format:Y-m-d', 'in:'.$this->pickupDates()->keys()->implode(',')],
             'studentCode' => ['nullable', 'string', 'alpha_num', 'max:20'],
             'turnstileToken' => ['required', new Turnstile(request()->ip())],

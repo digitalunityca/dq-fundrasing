@@ -119,6 +119,7 @@ it('turns the cart into a pending order credited to the student and opens the pa
         ->student_id->toBe($this->student->id)
         ->typed_student_code->toBeNull()
         ->buyer_email->toBe('helene@example.com')
+        ->buyer_phone->toBe('(514) 555-0123')
         ->subtotal_cents->toBe(3 * 3999)
         ->total_cents->toBe(3 * 3999)
         ->number->toMatch('/^DQ-[A-Z2-9]{6}$/')
@@ -151,6 +152,17 @@ it('validates the buyer, the pickup day and the robot check', function () {
         ->call('placeOrder')
         ->assertHasErrors(['firstName', 'email', 'phone', 'pickupDate', 'turnstileToken'])
         ->assertDispatched('turnstile-reset');
+
+    expect(Order::count())->toBe(0);
+});
+
+it('refuses an email domain that does not exist and a phone number outside Canada', function () {
+    fakeServices();
+    Cart::for($this->campaign)->add($this->offer->id, $this->size->id);
+
+    fillCheckout(['email' => 'helene@nowhere.invalid', 'phone' => '(212) 555-0123'])
+        ->call('placeOrder')
+        ->assertHasErrors(['email', 'phone']);
 
     expect(Order::count())->toBe(0);
 });
