@@ -8,26 +8,31 @@ use App\Filament\Schemas\Components\ProductImageUpload;
 use App\Models\Flavour;
 use App\Rules\UniqueCatalogueName;
 use Filament\Forms\Components\TextInput;
-use Filament\Schemas\Components\Group;
-use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 
 class FlavourForm
 {
     public static function configure(Schema $schema): Schema
     {
         return $schema
-            ->columns(3)
+            ->columns(1)
             ->components([
-                Group::make()
-                    ->columnSpan(['lg' => 2])
-                    ->schema([
-                        Section::make(__('Flavour'))
-                            ->description(__('Shared library: each category picks its flavours from this list.'))
+                Tabs::make(__('Flavour'))
+                    ->key('flavour_tabs')
+                    ->persistTabInQueryString()
+                    ->tabs([
+                        Tab::make(__('General'))
+                            ->key('general')
+                            ->icon(Heroicon::OutlinedSparkles)
                             ->schema([
                                 LocaleFields::make(fn (Locale $locale): array => [
                                     TextInput::make("name_{$locale->value}")
                                         ->label(__('Name'))
+                                        ->helperText(__('Shared library: each category picks its flavours from this list.'))
                                         ->placeholder($locale === Locale::French ? 'Brownie au chocolat' : 'Chocolate Brownie')
                                         ->required()
                                         ->maxLength(255)
@@ -36,13 +41,13 @@ class FlavourForm
                                         ->rule(fn (?Flavour $record): UniqueCatalogueName => UniqueCatalogueName::flavour("name_{$locale->value}", $record)),
                                 ]),
                             ]),
-                    ]),
-                Group::make()
-                    ->columnSpan(['lg' => 1])
-                    ->schema([
-                        Section::make(__('Picture'))
-                            ->description(__('Optional.'))
-                            ->schema([ProductImageUpload::make()]),
+                        Tab::make(__('Picture'))
+                            ->key('picture')
+                            ->icon(Heroicon::OutlinedPhoto)
+                            ->schema([
+                                Text::make(__('Optional.')),
+                                ProductImageUpload::make(),
+                            ]),
                     ]),
             ]);
     }

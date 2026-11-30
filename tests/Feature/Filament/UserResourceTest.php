@@ -85,7 +85,7 @@ it('updates role and stores and keeps the password when left blank', function ()
     $this->actingAs($this->admin);
 
     Livewire::test(EditUser::class, ['record' => $user->getRouteKey()])
-        ->assertSchemaStateSet(['role' => Role::Manager, 'stores' => [$store->id]])
+        ->assertSchemaStateSet(['role' => Role::Manager->value, 'stores' => [$store->id]])
         ->fillForm(['role' => Role::StoreStaff->value, 'password' => ''])
         ->call('save')
         ->assertHasNoFormErrors();

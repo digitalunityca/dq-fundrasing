@@ -17,9 +17,11 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Schemas\Components\Group;
-use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Arr;
 
 class CategoryForm
@@ -27,17 +29,20 @@ class CategoryForm
     public static function configure(Schema $schema): Schema
     {
         return $schema
-            ->columns(3)
+            ->columns(1)
             ->components([
-                Group::make()
-                    ->columnSpan(['lg' => 2])
-                    ->schema([
-                        Section::make(__('Category'))
-                            ->description(__('Shown on campaign pages in the buyer\'s language.'))
+                Tabs::make(__('Category'))
+                    ->key('category_tabs')
+                    ->persistTabInQueryString()
+                    ->tabs([
+                        Tab::make(__('General'))
+                            ->key('general')
+                            ->icon(Heroicon::OutlinedSquares2x2)
                             ->schema([
                                 LocaleFields::make(fn (Locale $locale): array => [
                                     TextInput::make("name_{$locale->value}")
                                         ->label(__('Name'))
+                                        ->helperText(__('Shown on campaign pages in the buyer\'s language.'))
                                         ->placeholder($locale === Locale::French ? 'Gâteaux Blizzard' : 'Blizzard Cakes')
                                         ->required()
                                         ->maxLength(255)
@@ -49,36 +54,35 @@ class CategoryForm
                                         ->rows(3)
                                         ->maxLength(2000),
                                 ]),
-                            ]),
-                    ]),
-                Group::make()
-                    ->columnSpan(['lg' => 1])
-                    ->schema([
-                        Section::make(__('Status'))
-                            ->schema([
                                 Toggle::make('is_active')
                                     ->label(__('Active'))
                                     ->helperText(__('An inactive category and its designs can\'t be added to new campaigns. Campaigns that already sell them keep them.'))
                                     ->default(true),
                             ]),
-                        Section::make(__('Picture'))
-                            ->schema([ProductImageUpload::make()]),
-                        Section::make(__('Flavours'))
-                            ->description(__('Optional. The buyer picks one of these flavours, as for Blizzard cakes.'))
+                        Tab::make(__('Sizes and prices'))
+                            ->key('sizes')
+                            ->icon(Heroicon::OutlinedCurrencyDollar)
+                            ->schema([
+                                Text::make(__('Every design of this category is sold in these sizes, at these prices, in every store.')),
+                                self::sizesRepeater(),
+                            ]),
+                        Tab::make(__('Flavours'))
+                            ->key('flavours')
+                            ->icon(Heroicon::OutlinedSparkles)
                             ->schema([
                                 Select::make('flavour_ids')
-                                    ->hiddenLabel()
                                     ->label(__('Flavours'))
+                                    ->helperText(__('Optional. The buyer picks one of these flavours, as for Blizzard cakes.'))
                                     ->multiple()
                                     ->searchable()
                                     ->preload()
                                     ->options(fn (): array => Flavour::query()->orderBy('name_'.app()->getLocale())->pluck('name_'.app()->getLocale(), 'id')->all()),
                             ]),
+                        Tab::make(__('Picture'))
+                            ->key('picture')
+                            ->icon(Heroicon::OutlinedPhoto)
+                            ->schema([ProductImageUpload::make()]),
                     ]),
-                Section::make(__('Sizes and prices'))
-                    ->description(__('Every design of this category is sold in these sizes, at these prices, in every store.'))
-                    ->columnSpanFull()
-                    ->schema([self::sizesRepeater()]),
             ]);
     }
 

@@ -13,11 +13,12 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Schemas\Components\Group;
-use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\HtmlString;
 
 class DesignForm
@@ -25,20 +26,25 @@ class DesignForm
     public static function configure(Schema $schema): Schema
     {
         return $schema
-            ->columns(3)
+            ->columns(1)
             ->components([
-                Group::make()
-                    ->columnSpan(['lg' => 2])
-                    ->schema([
-                        Section::make(__('Design'))
-                            ->description(__('The cake the buyer picks. Its sizes, prices and flavours come from its category.'))
+                Tabs::make(__('Design'))
+                    ->key('design_tabs')
+                    ->persistTabInQueryString()
+                    ->tabs([
+                        Tab::make(__('General'))
+                            ->key('general')
+                            ->icon(Heroicon::OutlinedCake)
                             ->schema([
                                 Select::make('category_id')
                                     ->label(__('Category'))
+                                    ->helperText(__('The cake the buyer picks. Its sizes, prices and flavours come from its category.'))
                                     ->options(fn (): array => Category::query()->orderBy('position')->pluck('name_'.app()->getLocale(), 'id')->all())
                                     ->required()
                                     ->native(false)
                                     ->live(),
+                                Text::make(fn (Get $get): HtmlString => self::sizesSummary($get('category_id')))
+                                    ->visible(fn (Get $get): bool => filled($get('category_id'))),
                                 LocaleFields::make(fn (Locale $locale): array => [
                                     TextInput::make("name_{$locale->value}")
                                         ->label(__('Name'))
@@ -53,25 +59,15 @@ class DesignForm
                                         ->rows(3)
                                         ->maxLength(2000),
                                 ]),
-                            ]),
-                    ]),
-                Group::make()
-                    ->columnSpan(['lg' => 1])
-                    ->schema([
-                        Section::make(__('Status'))
-                            ->schema([
                                 Toggle::make('is_active')
                                     ->label(__('Active'))
                                     ->helperText(__('An inactive design can\'t be added to new campaigns. Campaigns that already sell it keep it.'))
                                     ->default(true),
                             ]),
-                        Section::make(__('Picture'))
+                        Tab::make(__('Picture'))
+                            ->key('picture')
+                            ->icon(Heroicon::OutlinedPhoto)
                             ->schema([ProductImageUpload::make()]),
-                        Section::make(__('Sizes and prices'))
-                            ->visible(fn (Get $get): bool => filled($get('category_id')))
-                            ->schema([
-                                Text::make(fn (Get $get): HtmlString => self::sizesSummary($get('category_id'))),
-                            ]),
                     ]),
             ]);
     }
@@ -84,7 +80,7 @@ class DesignForm
             return new HtmlString(e(__('This category has no sizes yet.')));
         }
 
-        return new HtmlString($sizes
+        return new HtmlString('<strong>'.e(__('Sizes and prices')).'</strong><br>'.$sizes
             ->map(fn ($size): string => e($size->localized('name').' · '.Money::format($size->price_cents)))
             ->implode('<br>'));
     }
