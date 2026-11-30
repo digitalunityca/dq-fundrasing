@@ -85,7 +85,7 @@
                                      class="flex flex-col overflow-hidden rounded-2xl bg-white">
                                 <div class="relative aspect-square bg-surface">
                                     @if ($image)
-                                        <img src="{{ $image }}" alt="" loading="lazy" class="size-full object-cover">
+                                        <img src="{{ $image }}" alt="" loading="lazy" class="size-full bg-white object-contain p-3">
                                     @else
                                         {{-- No picture yet: a neutral placeholder, not another design's photo --}}
                                         <div class="flex size-full flex-col items-center justify-center gap-3 bg-gradient-to-br from-surface to-orange/15 p-6 text-center">
