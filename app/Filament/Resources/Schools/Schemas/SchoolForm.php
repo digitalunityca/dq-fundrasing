@@ -10,7 +10,9 @@ use App\Rules\PhoneNumber;
 use App\Rules\UniqueSchoolName;
 use App\Support\Text;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
@@ -50,24 +52,37 @@ class SchoolForm
                             ->default(config('platform.default_school_earned_percentage'))
                             ->required(),
                     ]),
-                Section::make(__('Contact'))
-                    ->columnSpan(['lg' => 1])
-                    ->schema([
-                        TextInput::make('contact_name')
-                            ->label(__('Contact name'))
-                            ->maxLength(255)
-                            ->rule(new PersonName),
-                        TextInput::make('contact_email')
-                            ->label(__('Contact email'))
-                            ->email()
-                            ->mutateStateForValidationUsing(fn (?string $state): ?string => Text::email($state))
-                            ->maxLength(255),
-                        TextInput::make('contact_phone')
-                            ->label(__('Contact phone'))
-                            ->type('tel')
-                            ->maxLength(30)
-                            ->rule(new PhoneNumber),
-                    ]),
+                Group::make([
+                    Section::make(__('Logo'))
+                        ->schema([
+                            SpatieMediaLibraryFileUpload::make('logo')
+                                ->label(__('Logo'))
+                                ->hiddenLabel()
+                                ->collection('logo')
+                                ->image()
+                                ->imageEditor()
+                                ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                                ->maxSize(2048)
+                                ->helperText(__('JPG, PNG or WebP, 2 MB max.')),
+                        ]),
+                    Section::make(__('Contact'))
+                        ->schema([
+                            TextInput::make('contact_name')
+                                ->label(__('Contact name'))
+                                ->maxLength(255)
+                                ->rule(new PersonName),
+                            TextInput::make('contact_email')
+                                ->label(__('Contact email'))
+                                ->email()
+                                ->mutateStateForValidationUsing(fn (?string $state): ?string => Text::email($state))
+                                ->maxLength(255),
+                            TextInput::make('contact_phone')
+                                ->label(__('Contact phone'))
+                                ->type('tel')
+                                ->maxLength(30)
+                                ->rule(new PhoneNumber),
+                        ]),
+                ])->columnSpan(['lg' => 1]),
             ]);
     }
 

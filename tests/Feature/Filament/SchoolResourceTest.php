@@ -9,6 +9,8 @@ use App\Models\School;
 use App\Models\Store;
 use App\Models\User;
 use Filament\Actions\DeleteAction;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -142,4 +144,34 @@ it('checks the contact fields and stores them cleaned up', function () {
         ->name->toBe("École Pierre-D'Iberville")
         ->contact_name->toBe("Josée D'Amour")
         ->contact_email->toBe('direction@example.com');
+});
+
+it('stores an uploaded logo with a thumbnail, replacing the previous one', function () {
+    Storage::fake('public');
+    $school = School::factory()->for($this->store)->create();
+    $this->actingAs($this->manager);
+
+    $uploadLogo = fn () => Livewire::test(EditSchool::class, ['record' => $school->getRouteKey()])
+        ->fillForm(['logo' => [UploadedFile::fake()->image('logo.png', 600, 300)]])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $uploadLogo();
+    $firstLogo = $school->fresh()->getFirstMedia('logo');
+    $uploadLogo();
+
+    $logos = $school->fresh()->getMedia('logo');
+    expect($logos)->toHaveCount(1)
+        ->and($logos->first()->isNot($firstLogo))->toBeTrue()
+        ->and($logos->first()->hasGeneratedConversion('thumb'))->toBeTrue();
+});
+
+it('refuses a logo that is not an image', function () {
+    Storage::fake('public');
+    $this->actingAs($this->manager);
+
+    Livewire::test(CreateSchool::class)
+        ->fillForm(['name' => 'École Laurier', 'default_earned_percentage' => 20, 'logo' => [UploadedFile::fake()->create('logo.pdf', 100, 'application/pdf')]])
+        ->call('create')
+        ->assertHasFormErrors(['logo']);
 });

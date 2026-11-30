@@ -10,6 +10,7 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
+use Filament\Tables\Columns\SpatieMediaLibraryImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
@@ -21,6 +22,12 @@ class SchoolsTable
     {
         return $table
             ->columns([
+                SpatieMediaLibraryImageColumn::make('logo')
+                    ->label(__('Logo'))
+                    ->collection('logo')
+                    ->conversion('thumb')
+                    ->circular()
+                    ->imageSize(32),
                 TextColumn::make('name')
                     ->label(__('Name'))
                     ->searchable()

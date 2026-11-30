@@ -10,11 +10,15 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Spatie\Image\Enums\Fit;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 #[Fillable(['store_id', 'name', 'contact_name', 'contact_email', 'contact_phone', 'default_earned_percentage'])]
-class School extends Model
+class School extends Model implements HasMedia
 {
-    use BelongsToStore, HasFactory, SoftDeletes;
+    use BelongsToStore, HasFactory, InteractsWithMedia, SoftDeletes;
 
     protected function casts(): array
     {
@@ -41,6 +45,24 @@ class School extends Model
     protected function contactPhone(): Attribute
     {
         return Attribute::set(fn (?string $value): ?string => Text::name($value));
+    }
+
+    /** One logo per school; uploading a new one replaces it. */
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection('logo')
+            ->singleFile()
+            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp']);
+    }
+
+    /** Logos keep their proportions, so the thumbnail fits inside the square instead of cropping. */
+    public function registerMediaConversions(?Media $media = null): void
+    {
+        $this->addMediaConversion('thumb')
+            ->performOnCollections('logo')
+            ->fit(Fit::Contain, 200, 200)
+            ->format('webp')
+            ->nonQueued();
     }
 
     public function campaigns(): HasMany
