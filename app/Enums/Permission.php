@@ -23,6 +23,7 @@ enum Permission: string implements HasLabel
     case RefundOrders = 'refund orders';
     case MarkOrdersPickedUp = 'mark orders picked up';
     case ViewReports = 'view reports';
+    case ManagePayouts = 'manage payouts';
 
     public function getLabel(): string
     {
@@ -41,6 +42,7 @@ enum Permission: string implements HasLabel
             self::RefundOrders => __('Refund orders'),
             self::MarkOrdersPickedUp => __('Mark orders picked up'),
             self::ViewReports => __('View reports'),
+            self::ManagePayouts => __('Manage school payouts'),
         };
     }
 
@@ -59,6 +61,7 @@ enum Permission: string implements HasLabel
                 self::RefundOrders,
                 self::MarkOrdersPickedUp,
                 self::ViewReports,
+                self::ManagePayouts,
             ],
             Role::StoreStaff => [
                 self::ViewOrders,

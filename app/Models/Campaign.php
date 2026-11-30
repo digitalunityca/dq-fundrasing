@@ -18,7 +18,6 @@ use Illuminate\Support\Str;
     'store_id', 'school_id', 'name', 'slug', 'message_fr', 'message_en',
     'sale_starts_on', 'sale_ends_on', 'pickup_starts_on', 'pickup_ends_on',
     'earned_percentage', 'status',
-    'payout_amount_cents', 'payout_date', 'payout_method', 'payout_note',
 ])]
 /**
  * A school's fundraising campaign, sold on its own subdomain
@@ -38,9 +37,7 @@ class Campaign extends Model
             'sale_ends_on' => 'date',
             'pickup_starts_on' => 'date',
             'pickup_ends_on' => 'date',
-            'payout_date' => 'date',
             'earned_percentage' => 'decimal:2',
-            'payout_amount_cents' => 'integer',
             'status' => CampaignStatus::class,
         ];
     }
@@ -68,6 +65,71 @@ class Campaign extends Model
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class);
+    }
+
+    public function payouts(): HasMany
+    {
+        return $this->hasMany(Payout::class);
+    }
+
+    /**
+     * Adds sales_subtotal_cents (paid and picked-up orders, before tax),
+     * counted_orders_count and paid_out_cents, so earnedCents() and
+     * balanceCents() need no extra query.
+     */
+    public function scopeWithEarnings(Builder $query): void
+    {
+        $query
+            ->withCount(['orders as counted_orders_count' => fn (Builder $query) => $query->counted()])
+            ->withSum(['orders as sales_subtotal_cents' => fn (Builder $query) => $query->counted()], 'subtotal_cents')
+            ->withSum('payouts as paid_out_cents', 'amount_cents');
+    }
+
+    /** Paid and picked-up order subtotals, before tax. Refunded and cancelled orders don't count. */
+    public function salesSubtotalCents(): int
+    {
+        return (int) ($this->sales_subtotal_cents ?? $this->orders()->counted()->sum('subtotal_cents'));
+    }
+
+    /** The school's share: sales before tax × the campaign's percentage, rounded to the cent. */
+    public function earnedCents(): int
+    {
+        return self::shareOf($this->salesSubtotalCents(), $this->earned_percentage);
+    }
+
+    public function paidOutCents(): int
+    {
+        return (int) ($this->paid_out_cents ?? $this->payouts()->sum('amount_cents'));
+    }
+
+    /** What the store still owes the school (negative when it paid too much). */
+    public function balanceCents(): int
+    {
+        return $this->earnedCents() - $this->paidOutCents();
+    }
+
+    public static function shareOf(int $subtotalCents, string|float|int|null $percentage): int
+    {
+        return (int) round($subtotalCents * (float) $percentage / 100);
+    }
+
+    /**
+     * Once sales are over and the payouts cover what the school earned, the
+     * campaign is completed; when a payout is changed or archived and they
+     * no longer do, it goes back to its dated status.
+     */
+    public function syncCompletion(): void
+    {
+        $this->unsetRelation('payouts');
+        unset($this->paid_out_cents, $this->sales_subtotal_cents);
+
+        $isPaidOut = $this->earnedCents() > 0 && $this->balanceCents() <= 0;
+
+        if ($this->status === CampaignStatus::Scheduled && $isPaidOut && $this->sale_ends_on->lt(today())) {
+            $this->update(['status' => CampaignStatus::Completed]);
+        } elseif ($this->status === CampaignStatus::Completed && ! $isPaidOut) {
+            $this->update(['status' => CampaignStatus::Scheduled]);
+        }
     }
 
     /**
