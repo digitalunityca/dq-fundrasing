@@ -2,10 +2,12 @@
 
 namespace App\Enums;
 
+use Filament\Support\Contracts\HasLabel;
+
 /**
  * One permission per admin section (or sensitive action within one).
  */
-enum Permission: string
+enum Permission: string implements HasLabel
 {
     case ManageUsers = 'manage users';
     case ManageRoles = 'manage roles';
@@ -21,6 +23,26 @@ enum Permission: string
     case RefundOrders = 'refund orders';
     case MarkOrdersPickedUp = 'mark orders picked up';
     case ViewReports = 'view reports';
+
+    public function getLabel(): string
+    {
+        return match ($this) {
+            self::ManageUsers => __('Manage users'),
+            self::ManageRoles => __('Manage roles'),
+            self::ManageTaxes => __('Manage taxes'),
+            self::ManageCatalogue => __('Manage product catalogue'),
+            self::ManageStores => __('Manage stores'),
+            self::ManageStorePrices => __('Manage store prices'),
+            self::ManageSchools => __('Manage schools'),
+            self::ManageCampaigns => __('Manage campaigns'),
+            self::ManageStudents => __('Manage student codes'),
+            self::ViewOrders => __('View orders'),
+            self::ManageOrders => __('Manage orders'),
+            self::RefundOrders => __('Refund orders'),
+            self::MarkOrdersPickedUp => __('Mark orders picked up'),
+            self::ViewReports => __('View reports'),
+        };
+    }
 
     /** @return list<self> */
     public static function for(Role $role): array
