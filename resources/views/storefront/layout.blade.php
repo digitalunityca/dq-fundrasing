@@ -23,7 +23,7 @@
         <a href="#contenu" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-btn focus:bg-white focus:px-4 focus:py-3 focus:font-bold">{{ __('Skip to content') }}</a>
 
         <header class="sticky top-0 z-30 bg-navy text-white">
-            <div class="mx-auto flex h-15 max-w-6xl items-center gap-2.5 pl-3.5 pr-3 sm:h-18 sm:gap-3.5 sm:px-6">
+            <div class="mx-auto flex h-15 max-w-[1440px] items-center gap-2.5 pl-3.5 pr-3 sm:h-18 sm:gap-3.5 sm:px-6 lg:px-10">
                 @if ($campaign)
                     <a href="{{ \App\Support\Storefront::route('home') }}" title="{{ __('All campaigns') }}" class="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3.5">
                         @if ($logo)
@@ -58,13 +58,14 @@
             </div>
         </header>
 
-        <main id="contenu" class="mx-auto w-full max-w-6xl flex-1 px-4 pb-14 pt-6 sm:px-6 sm:pt-10">
+        {{-- Full-bleed pages (home, campaign) lay out their own edge-to-edge bands; the others sit in a reading column. --}}
+        <main id="contenu" @class(['w-full flex-1', 'mx-auto max-w-6xl px-4 pb-14 pt-6 sm:px-6 sm:pt-10' => ! ($fullBleed ?? false)])>
             {{ $slot }}
         </main>
 
         <footer class="bg-navy text-white">
             @if ($store)
-                <div class="mx-auto grid max-w-6xl gap-8 px-4 py-9 text-sm leading-relaxed sm:grid-cols-3 sm:px-6">
+                <div class="wrap grid gap-8 py-10 text-sm leading-relaxed sm:grid-cols-3">
                     <div>
                         <p class="font-display text-2xl font-semibold leading-tight">{{ $store->name }}</p>
                         <p class="mt-1 text-[#d6d6de]">{{ $store->full_address }}</p>
@@ -90,7 +91,7 @@
                 </div>
             @endif
             <div @class(['border-t border-white/12' => $store])>
-                <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-4 text-[13px] sm:px-6">
+                <div class="wrap flex flex-wrap items-center gap-x-6 gap-y-3 py-4 text-[13px]">
                     <span class="flex rounded-md bg-white px-1.5 py-[3px]"><img src="{{ asset('images/dq-logo.png') }}" alt="DQ" class="h-5 w-auto" width="31" height="20"></span>
                     <span>{{ __('All sales are final.') }}</span>
                     @if ($footerPages->isNotEmpty())

@@ -150,6 +150,11 @@
         @apply flex size-11 items-center justify-center text-xl text-ink disabled:text-[#a5a5b2];
     }
 
+    /* The wide page column shared by the header, footer and full-bleed pages. */
+    .wrap {
+        @apply mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10;
+    }
+
     .eyebrow {
         @apply text-xs font-bold tracking-[0.08em] text-brick uppercase;
     }
