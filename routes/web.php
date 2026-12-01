@@ -8,6 +8,7 @@ use App\Http\Middleware\SetStorefrontLocale;
 use App\Livewire\Storefront\CampaignPage;
 use App\Livewire\Storefront\CheckoutPage;
 use App\Livewire\Storefront\ConfirmationPage;
+use App\Livewire\Storefront\OrganizeCampaignPage;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -17,8 +18,8 @@ use Illuminate\Support\Facades\Route;
 */
 // English first: French content pages (/{pageSlug}) would otherwise catch /en.
 $paths = [
-    'en' => ['prefix' => 'en', 'campaign' => 'campaign', 'checkout' => 'checkout'],
-    'fr' => ['prefix' => '', 'campaign' => 'campagne', 'checkout' => 'commande'],
+    'en' => ['prefix' => 'en', 'campaign' => 'campaign', 'checkout' => 'checkout', 'organize' => 'organize-a-campaign'],
+    'fr' => ['prefix' => '', 'campaign' => 'campagne', 'checkout' => 'commande', 'organize' => 'organiser-une-campagne'],
 ];
 
 Route::domain(config('platform.root_domain'))->group(function () use ($paths): void {
@@ -31,6 +32,7 @@ Route::domain(config('platform.root_domain'))->group(function () use ($paths): v
             ->name("storefront.{$locale}.")
             ->group(function () use ($words): void {
                 Route::get('/', HomeController::class)->name('home');
+                Route::get($words['organize'], OrganizeCampaignPage::class)->name('organize');
 
                 Route::prefix("{$words['campaign']}/{campaignSlug}")
                     ->where(['campaignSlug' => '[a-z0-9-]+'])
