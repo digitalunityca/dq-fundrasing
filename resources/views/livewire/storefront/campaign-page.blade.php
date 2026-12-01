@@ -58,6 +58,18 @@
             </nav>
         @endif
 
+        {{-- One campaign per cart: products of another campaign must be ordered or removed first --}}
+        @if ($otherCampaign)
+            <section class="mt-6 rounded-3xl bg-amber-50 p-5 text-amber-900 ring-1 ring-amber-200 sm:p-6" role="alert">
+                <h2 class="font-bold">{{ __('Your cart holds products for another campaign') }}</h2>
+                <p class="mt-1 text-sm">{{ __('An order supports one campaign. Finish your order for :campaign, or empty that cart to shop here.', ['campaign' => $otherCampaign->organization->name.' · '.$otherCampaign->name]) }}</p>
+                <div class="mt-4 flex flex-wrap gap-3">
+                    <a href="{{ \App\Support\Storefront::route('checkout', ['campaignSlug' => $otherCampaign->slug]) }}" class="rounded-xl bg-navy px-4 py-2.5 text-sm font-semibold text-white hover:bg-navy/90">{{ __('Finish that order') }}</a>
+                    <button type="button" wire:click="emptyOtherCart" wire:confirm="{{ __('Empty the cart for :campaign?', ['campaign' => $otherCampaign->name]) }}" class="rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-amber-900 ring-1 ring-amber-300 hover:bg-amber-100">{{ __('Empty that cart') }}</button>
+                </div>
+            </section>
+        @endif
+
         {{-- 1. Who the buyer supports (only when the campaign has participants) --}}
         @if ($participants->isNotEmpty())
             <section class="mt-6 rounded-3xl bg-white p-5 sm:p-6" aria-labelledby="participant-heading"
@@ -186,6 +198,7 @@
                                             <button type="button" class="flex size-11 items-center justify-center text-lg leading-none text-muted hover:text-ink sm:size-9" x-on:click="qty++" aria-label="{{ __('More') }}">+</button>
                                         </div>
                                         <button type="button"
+                                                @disabled($otherCampaign)
                                                 x-on:click="needsSize = ! size; needsFlavour = requiresFlavour && ! flavour; if (needsSize || needsFlavour) { return; } $wire.add({{ $offer->id }}, size, flavour ? Number(flavour) : null, qty).then(() => { added = true; qty = 1; setTimeout(() => added = false, 1500) })"
                                                 class="min-h-11 flex-1 whitespace-nowrap rounded-lg bg-orange px-2 text-sm font-semibold sm:min-h-9 sm:text-[13px] text-navy transition hover:bg-orange-light disabled:cursor-not-allowed disabled:opacity-40">
                                             <span x-show="! added">{{ __('Add') }}<span x-show="size" x-text="' · ' + money(prices[size] * Math.max(1, qty || 1))"></span></span>

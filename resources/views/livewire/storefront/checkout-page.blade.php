@@ -122,6 +122,7 @@
                             </div>
                             @error('turnstileToken') <p class="{{ $error }} mt-4">{{ $message }}<span class="hidden lg:inline"> {{ __('The check is under your order summary.') }}</span></p> @enderror
 
+                            @error('cart') <p class="{{ $error }} mt-4">{{ $message }}</p> @enderror
                             <button type="submit" class="{{ $primary }} mt-5 w-full sm:w-auto">
                                 <span wire:loading.remove wire:target="placeOrder">{{ __('Continue to payment') }}</span>
                                 <span wire:loading wire:target="placeOrder">{{ __('One moment…') }}</span>

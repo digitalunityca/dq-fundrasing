@@ -36,12 +36,16 @@ class Cart
         return "{$campaignDesignId}-{$sizeId}-".($flavourId ?? 0);
     }
 
-    /** Adds to the line (or starts it). Returns false when the campaign doesn't offer that combination. */
+    /**
+     * Adds to the line (or starts it). Returns false when the campaign
+     * doesn't offer that combination, or when the cart already holds
+     * another campaign's products: one order supports one campaign.
+     */
     public function add(int $campaignDesignId, int $sizeId, ?int $flavourId = null, int $quantity = 1): bool
     {
         $key = self::key($campaignDesignId, $sizeId, $flavourId);
 
-        if ($quantity < 1 || $this->resolve($key, 1) === null) {
+        if ($quantity < 1 || $this->otherCampaign() !== null || $this->resolve($key, 1) === null) {
             return false;
         }
 
@@ -73,6 +77,22 @@ class Cart
     public function remove(string $key): void
     {
         $this->update($key, 0);
+    }
+
+    /**
+     * The other campaign whose products are in the buyer's cart, if any.
+     * All campaigns share one site, so this is what keeps a cart to a
+     * single campaign.
+     */
+    public function otherCampaign(): ?Campaign
+    {
+        $campaignIds = collect((array) $this->session->get('cart', []))
+            ->filter(fn (mixed $quantities, int|string $campaignId): bool => (int) $campaignId !== $this->campaign->id && array_sum(array_map('intval', (array) $quantities)) > 0)
+            ->keys();
+
+        return $campaignIds->isEmpty()
+            ? null
+            : Campaign::query()->whereKey($campaignIds->all())->with('organization')->get()->first(fn (Campaign $campaign): bool => ! self::for($campaign)->isEmpty());
     }
 
     public function clear(): void

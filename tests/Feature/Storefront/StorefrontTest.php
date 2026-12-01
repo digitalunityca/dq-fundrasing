@@ -152,3 +152,21 @@ it('has no quantity limit beyond a typo guard', function () {
     $cart->update($key, 0);
     expect($cart->isEmpty())->toBeTrue();
 });
+
+it('keeps a cart to one campaign: another campaign\'s products must be ordered or emptied first', function () {
+    $other = Campaign::factory()->create(['name' => 'Hiver', 'status' => CampaignStatus::Scheduled, 'sale_starts_on' => today()->subDay(), 'sale_ends_on' => today()->addWeek()]);
+    $otherOffer = CampaignDesign::create(['campaign_id' => $other->id, 'design_id' => Design::factory()->for(Category::factory()->withSizes())->create()->id, 'position' => 0]);
+    $otherOffer->sizes()->attach($otherOffer->design->category->sizes->first());
+    Cart::for($other)->add($otherOffer->id, $otherOffer->sizes->first()->id);
+    $offer = $this->campaign->designs()->with('flavours')->get()->first(fn (CampaignDesign $offer): bool => $offer->flavours->isEmpty());
+
+    expect(Cart::for($this->campaign)->add($offer->id, $offer->sizes->first()->id))->toBeFalse();
+
+    Livewire::test(CampaignPage::class, ['campaign' => $this->campaign])
+        ->assertSee('Votre panier contient des produits d\'une autre campagne')
+        ->call('emptyOtherCart')
+        ->assertDontSee('Votre panier contient des produits d\'une autre campagne');
+
+    expect(Cart::for($other)->isEmpty())->toBeTrue()
+        ->and(Cart::for($this->campaign)->add($offer->id, $offer->sizes->first()->id))->toBeTrue();
+});

@@ -47,6 +47,18 @@ class CampaignPage extends Component
         }
     }
 
+    /** Empties the other campaign's cart, so this campaign's products can be added. */
+    public function emptyOtherCart(): void
+    {
+        $other = Cart::for($this->campaign)->otherCampaign();
+
+        if ($other !== null) {
+            Cart::for($other)->clear();
+        }
+
+        $this->dispatch('cart-updated');
+    }
+
     public function isSelling(): bool
     {
         return $this->campaign->currentStatus() === CampaignStatus::Open;
@@ -77,6 +89,7 @@ class CampaignPage extends Component
             'cart' => $cart = Cart::for($this->campaign),
             'participants' => $this->isSelling() ? $cart->participantChoices() : collect(),
             'participantChoice' => $cart->participantChoice(),
+            'otherCampaign' => $this->isSelling() ? $cart->otherCampaign() : null,
         ])->title($this->campaign->organization->name.' · '.$this->campaign->name);
     }
 }

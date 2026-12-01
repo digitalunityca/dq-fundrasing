@@ -208,6 +208,12 @@ class CheckoutPage extends Component
         }
 
         $cart = Cart::for($this->campaign);
+
+        // One order supports one campaign: products of another campaign must go first.
+        if ($cart->otherCampaign() !== null) {
+            throw ValidationException::withMessages(['cart' => __('Your cart holds products for another campaign')]);
+        }
+
         $cart->chooseParticipant($this->participant ?: null);
 
         $order = PlaceOrder::run($this->campaign, $cart, [
