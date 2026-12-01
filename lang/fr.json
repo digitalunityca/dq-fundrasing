@@ -219,7 +219,7 @@
     "flavours": "saveurs",
     "Flavours offered": "Saveurs offertes",
     "Follow-up": "Suivi",
-    "For :organization": "Pour :school",
+    "For :organization": "Pour :organization",
     "For any question, contact the store.": "Pour toute question, contactez la succursale.",
     "For the organization (general)": "Pour l'organisation (général)",
     "Frequently asked questions": "Questions fréquentes",
@@ -298,7 +298,7 @@
     "New campaign request": "Nouvelle demande de campagne",
     "New campaign request · :organization": "Nouvelle demande de campagne · :organization",
     "New order :number": "Nouvelle commande :number",
-    "New order :number · :organization": "Nouvelle commande :number · :school",
+    "New order :number · :organization": "Nouvelle commande :number · :organization",
     "Newfoundland and Labrador": "Terre-Neuve-et-Labrador",
     "Next month": "Mois suivant",
     "Next pickups": "Prochains ramassages",
@@ -683,7 +683,7 @@
     "Your name": "Votre nom",
     "Your order": "Votre commande",
     "Your order :number is confirmed": "Votre commande :number est confirmée",
-    "Your order for the :organization campaign is paid and confirmed.": "Votre commande pour la campagne de :school est payée et confirmée.",
+    "Your order for the :organization campaign is paid and confirmed.": "Votre commande pour la campagne de :organization est payée et confirmée.",
     "Your order is confirmed. A confirmation was sent to :email.": "Votre commande est confirmée. Une confirmation a été envoyée à :email.",
     "Yukon": "Yukon"
 }
