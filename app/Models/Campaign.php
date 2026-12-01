@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\CampaignStatus;
 use App\Models\Concerns\BelongsToStore;
 use App\Models\Concerns\HasLocalizedAttributes;
+use App\Support\Storefront;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,6 +14,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
+use Spatie\Image\Enums\Fit;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 #[Fillable([
     'store_id', 'organization_id', 'name', 'slug', 'message_fr', 'message_en',
@@ -20,15 +25,16 @@ use Illuminate\Support\Str;
     'earned_percentage', 'status',
 ])]
 /**
- * An organization's fundraising campaign, sold on its own subdomain
- * ({slug}.{root_domain}). It belongs to the organization's store.
+ * An organization's fundraising campaign, sold at /campagne/{slug} (French)
+ * and /en/campaign/{slug} (English) on the main site. It belongs to the
+ * organization's store.
  */
-class Campaign extends Model
+class Campaign extends Model implements HasMedia
 {
-    /** A DNS label holds at most 63 characters. */
+    /** Short enough to read and type in a link. */
     public const int SLUG_MAX_LENGTH = 63;
 
-    use BelongsToStore, HasFactory, HasLocalizedAttributes, SoftDeletes;
+    use BelongsToStore, HasFactory, HasLocalizedAttributes, InteractsWithMedia, SoftDeletes;
 
     protected function casts(): array
     {
@@ -40,6 +46,33 @@ class Campaign extends Model
             'earned_percentage' => 'decimal:2',
             'status' => CampaignStatus::class,
         ];
+    }
+
+    /** One optional logo per campaign; uploading a new one replaces it. */
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection('logo')
+            ->useDisk(config('media-library.disk_name'))
+            ->singleFile()
+            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp']);
+    }
+
+    /** Logos keep their proportions, so the thumbnail fits inside the square instead of cropping. */
+    public function registerMediaConversions(?Media $media = null): void
+    {
+        $this->addMediaConversion('thumb')
+            ->performOnCollections('logo')
+            ->fit(Fit::Contain, 200, 200)
+            ->format('webp')
+            ->nonQueued();
+    }
+
+    /** The campaign's own logo, else its organization's; null when neither has one. */
+    public function logoUrl(): ?string
+    {
+        $url = $this->getFirstMediaUrl('logo', 'thumb') ?: $this->organization?->getFirstMediaUrl('logo', 'thumb');
+
+        return $url ?: null;
     }
 
     public function organization(): BelongsTo
@@ -181,24 +214,20 @@ class Campaign extends Model
         return $this->getOriginal('status') !== CampaignStatus::Draft || $this->orders()->exists();
     }
 
-    /** "laurier.dq-fundraising.localhost:8443" */
-    public function host(): string
+    /** The campaign page, e.g. https://dqgateaux.ca/campagne/ecole-laurier (French unless asked). */
+    public function url(?string $locale = Storefront::DEFAULT_LOCALE): string
     {
-        $port = parse_url((string) config('app.url'), PHP_URL_PORT);
-
-        return $this->slug.'.'.config('platform.root_domain').($port ? ":{$port}" : '');
+        return Storefront::route('campaign', ['campaignSlug' => $this->slug], $locale);
     }
 
-    /** The storefront URL of the campaign, e.g. https://laurier.example.ca/r/K7M2QP */
-    public function url(string $path = ''): string
+    /** The same link without the scheme, short enough to print or text: "dqgateaux.ca/campagne/ecole-laurier". */
+    public function displayUrl(): string
     {
-        $scheme = parse_url((string) config('app.url'), PHP_URL_SCHEME) ?: 'https';
-
-        return "{$scheme}://{$this->host()}".($path === '' ? '' : '/'.ltrim($path, '/'));
+        return preg_replace('#^https?://#', '', $this->url());
     }
 
     /**
-     * The subdomain suggested from the organization and campaign names, e.g.
+     * The address suggested from the organization and campaign names, e.g.
      * "ecole-laurier-printemps-2027", made unique among all campaigns
      * (archived ones included) with a -2, -3… suffix when needed.
      */

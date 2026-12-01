@@ -1,7 +1,7 @@
 <?php
 
+use App\Http\Controllers\Storefront\HomeController;
 use App\Http\Controllers\Storefront\PageController;
-use App\Http\Controllers\Storefront\SwitchLocaleController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Http\Middleware\ResolveStorefrontCampaign;
 use App\Http\Middleware\SetStorefrontLocale;
@@ -10,25 +10,39 @@ use App\Livewire\Storefront\CheckoutPage;
 use App\Livewire\Storefront\ConfirmationPage;
 use Illuminate\Support\Facades\Route;
 
-$rootDomain = config('platform.root_domain');
+/*
+| The public site lives on the root domain, French at the root and English
+| under /en, with each language's own words in the paths. The admin keeps
+| its own subdomain (Filament).
+*/
+// English first: French content pages (/{pageSlug}) would otherwise catch /en.
+$paths = [
+    'en' => ['prefix' => 'en', 'campaign' => 'campaign', 'checkout' => 'checkout'],
+    'fr' => ['prefix' => '', 'campaign' => 'campagne', 'checkout' => 'commande'],
+];
 
-Route::domain($rootDomain)->group(function (): void {
-    Route::get('/', fn () => view('welcome'));
-
+Route::domain(config('platform.root_domain'))->group(function () use ($paths): void {
     // One endpoint per store, registered in that store's Stripe dashboard.
     Route::post('webhooks/stripe/{store}', StripeWebhookController::class)->name('webhooks.stripe');
-});
 
-// Campaign storefronts: {slug}.{root_domain}. The admin subdomain is left to Filament.
-Route::domain('{campaignSlug}.'.$rootDomain)
-    ->where(['campaignSlug' => '(?!'.preg_quote(config('platform.admin_subdomain')).'\.)[a-z0-9-]+'])
-    ->middleware([ResolveStorefrontCampaign::class, SetStorefrontLocale::class])
-    ->name('storefront.')
-    ->group(function (): void {
-        Route::get('/', CampaignPage::class)->name('home');
-        Route::get('langue/{locale}', SwitchLocaleController::class)->whereIn('locale', config('platform.locales'))->name('locale');
-        Route::get('commande', CheckoutPage::class)->name('checkout');
-        Route::get('commande/{order}', ConfirmationPage::class)->name('confirmation');
-        // Content pages last, so they never shadow the routes above.
-        Route::get('{pageSlug}', PageController::class)->where('pageSlug', '[a-z0-9-]+')->name('page');
-    });
+    foreach ($paths as $locale => $words) {
+        Route::prefix($words['prefix'])
+            ->middleware(SetStorefrontLocale::class)
+            ->name("storefront.{$locale}.")
+            ->group(function () use ($words): void {
+                Route::get('/', HomeController::class)->name('home');
+
+                Route::prefix("{$words['campaign']}/{campaignSlug}")
+                    ->where(['campaignSlug' => '[a-z0-9-]+'])
+                    ->middleware(ResolveStorefrontCampaign::class)
+                    ->group(function () use ($words): void {
+                        Route::get('/', CampaignPage::class)->name('campaign');
+                        Route::get($words['checkout'], CheckoutPage::class)->name('checkout');
+                        Route::get("{$words['checkout']}/{order}", ConfirmationPage::class)->name('confirmation');
+                    });
+
+                // Content pages last, so they never shadow the routes above.
+                Route::get('{pageSlug}', PageController::class)->where('pageSlug', '[a-z0-9-]+')->name('page');
+            });
+    }
+});

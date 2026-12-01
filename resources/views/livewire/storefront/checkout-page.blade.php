@@ -9,13 +9,13 @@
     $steps = [1 => __('Pickup day'), 2 => __('Your details'), 3 => __('Payment')];
 @endphp
 <div>
-    <a href="{{ route('storefront.home') }}" class="text-sm text-muted hover:text-ink">← {{ __('Keep shopping') }}</a>
+    <a href="{{ \App\Support\Storefront::route('campaign') }}" class="text-sm text-muted hover:text-ink">← {{ __('Keep shopping') }}</a>
     <h1 class="mt-2 text-2xl font-bold">{{ __('Checkout') }}</h1>
 
     @if ($lines->isEmpty() && ! $order)
         <div class="mt-6 rounded-3xl bg-white p-8 text-center">
             <p class="text-muted">{{ __('Your cart is empty. Pick a cake to get started.') }}</p>
-            <a href="{{ route('storefront.home') }}" class="mt-4 inline-block rounded-xl bg-orange px-5 py-2.5 text-sm font-semibold text-navy hover:bg-orange-light">{{ __('See the cakes') }}</a>
+            <a href="{{ \App\Support\Storefront::route('campaign') }}" class="mt-4 inline-block rounded-xl bg-orange px-5 py-2.5 text-sm font-semibold text-navy hover:bg-orange-light">{{ __('See the cakes') }}</a>
         </div>
     @else
         {{-- Stepper --}}

@@ -10,9 +10,10 @@ use Illuminate\Support\Facades\URL;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Finds the campaign of the storefront subdomain and binds it for the
- * request. Drafts and unknown subdomains get a 404; published campaigns
- * always answer, with an info page outside their sale period.
+ * Finds the campaign of the address (/campagne/{slug}, /en/campaign/{slug})
+ * and binds it for the request. Drafts and unknown addresses get a 404;
+ * published campaigns always answer, with an info page outside their sale
+ * period, ended ones included.
  */
 class ResolveStorefrontCampaign
 {

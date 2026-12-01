@@ -25,7 +25,7 @@ class PublishCampaignAction
             ->visible(fn (Campaign $record): bool => $record->isDraft() && ! $record->trashed())
             ->requiresConfirmation()
             ->modalHeading(__('Publish this campaign?'))
-            ->modalDescription(fn (Campaign $record): string => __('The shop goes live at :url (an info page until sales open).', ['url' => $record->host()]))
+            ->modalDescription(fn (Campaign $record): string => __('The shop goes live at :url (an info page until sales open).', ['url' => $record->displayUrl()]))
             ->modalSubmitActionLabel(__('Publish'))
             ->action(function (Action $action, Campaign $record): void {
                 /** @var User $user */

@@ -81,12 +81,12 @@ it('validates the dates in order', function (array $dates, string $field) {
     'pickup ends before it starts' => [['pickup_ends_on' => '2027-03-19'], 'pickup_ends_on'],
 ]);
 
-it('validates the subdomain', function (string $slug) {
+it('validates the address', function (string $slug) {
     Campaign::factory()->create(['slug' => 'pris', 'deleted_at' => now()]);
 
     expect(fn () => SaveCampaign::run($this->manager, campaignData(['slug' => $slug])))
         ->toThrow(fn (ValidationException $e) => expect($e->errors())->toHaveKey('slug'));
-})->with(['école', 'ab', 'with space', '-start', 'double--hyphen', 'admin', 'www', 'pris']);
+})->with(['école', 'ab', 'with space', '-start', 'double--hyphen', 'pris']);
 
 it('only offers sizes and flavours of the design\'s category, and needs a flavour when it has some', function (array $item, string $field) {
     $item += ['design_id' => test()->design->id];

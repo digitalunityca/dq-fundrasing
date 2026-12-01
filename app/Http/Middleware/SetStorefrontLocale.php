@@ -2,23 +2,17 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Storefront;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * Storefronts are in French unless the buyer switched to English; the
- * choice is kept in the session of that campaign's subdomain.
- */
+/** The public site's language comes from its URL: French at the root, English under /en. */
 class SetStorefrontLocale
 {
-    public const string SESSION_KEY = 'storefront_locale';
-
     public function handle(Request $request, Closure $next): Response
     {
-        $locale = $request->session()->get(self::SESSION_KEY);
-
-        app()->setLocale(in_array($locale, config('platform.locales'), true) ? $locale : 'fr');
+        app()->setLocale(Storefront::localeOf($request->route()?->getName()) ?? Storefront::DEFAULT_LOCALE);
 
         return $next($request);
     }

@@ -39,9 +39,15 @@ beforeEach(function () {
     $this->classic->flavours()->attach($this->oreo);
 });
 
+/** A page of the public site, e.g. siteUrl('campagne/ecole-laurier'). */
+function siteUrl(string $path = ''): string
+{
+    return 'https://'.config('platform.root_domain').'/'.ltrim($path, '/');
+}
+
 function storefrontUrl(string $path = ''): string
 {
-    return 'https://ecole-laurier.'.config('platform.root_domain').'/'.ltrim($path, '/');
+    return siteUrl('campagne/ecole-laurier/'.ltrim($path, '/'));
 }
 
 it('shows the campaign designs grouped by category in French by default', function () {
@@ -53,10 +59,29 @@ it('shows the campaign designs grouped by category in French by default', functi
         ->assertSee('39,99');
 });
 
-it('switches to English for the rest of the visit', function () {
-    $this->get(storefrontUrl('langue/en'))->assertRedirect();
+it('serves the campaign in English under /en/campaign, with a switch to the same page in the other language', function () {
+    $this->get(siteUrl('en/campaign/ecole-laurier'))->assertOk()
+        ->assertSee('Thanks for your support!')->assertSee('Rainbow')->assertSee('$39.99')
+        ->assertSee(rtrim(storefrontUrl(), '/'));
 
-    $this->get(storefrontUrl())->assertOk()->assertSee('Thanks for your support!')->assertSee('Rainbow')->assertSee('$39.99');
+    $this->get(storefrontUrl())->assertSee(siteUrl('en/campaign/ecole-laurier'));
+    $this->get(storefrontUrl('commande'))->assertOk()->assertSee(siteUrl('en/campaign/ecole-laurier/checkout'));
+});
+
+it('lists the campaigns selling today on the home page, the soonest to end first', function () {
+    $later = Campaign::factory()->create(['name' => 'Hiver', 'status' => CampaignStatus::Scheduled, 'sale_starts_on' => today()->subDay(), 'sale_ends_on' => today()->addWeeks(3)]);
+    $soon = Campaign::factory()->create(['name' => 'Automne', 'status' => CampaignStatus::Scheduled, 'sale_starts_on' => today()->subDay(), 'sale_ends_on' => today()->addDays(2)]);
+    $ended = Campaign::factory()->create(['name' => 'Terminée', 'status' => CampaignStatus::Scheduled, 'sale_starts_on' => today()->subWeeks(3), 'sale_ends_on' => today()->subWeek()]);
+    $draft = Campaign::factory()->create(['name' => 'Brouillon', 'status' => CampaignStatus::Draft, 'sale_starts_on' => today()->subDay(), 'sale_ends_on' => today()->addWeek()]);
+
+    $this->get(siteUrl())->assertOk()
+        ->assertSee('Campagnes de financement')
+        ->assertSeeInOrder(['Automne', $this->campaign->name, 'Hiver'])
+        ->assertSee($soon->url())
+        ->assertDontSee('Terminée')
+        ->assertDontSee('Brouillon');
+
+    $this->get(siteUrl('en'))->assertOk()->assertSee('Fundraising campaigns')->assertSee($later->url('en'));
 });
 
 it('answers with an info page outside the sale period', function (string $saleStart, string $expected) {
@@ -66,11 +91,11 @@ it('answers with an info page outside the sale period', function (string $saleSt
     $this->get(storefrontUrl())->assertOk()->assertSee($expected)->assertDontSee('Arc-en-ciel');
 })->with([
     'not open yet' => ['+3 days', 'Les ventes ouvrent le'],
-    'sales over' => ['-10 days', 'Les ventes sont terminées'],
+    'sales over' => ['-10 days', 'Campagne terminée'],
 ]);
 
-it('is a 404 for drafts and unknown subdomains, and leaves the admin alone', function () {
-    $this->get('https://inconnue.'.config('platform.root_domain').'/')->assertNotFound()->assertSee('Page introuvable')->assertSee('Page not found');
+it('is a 404 for drafts and unknown campaigns, and leaves the admin alone', function () {
+    $this->get(siteUrl('campagne/inconnue'))->assertNotFound()->assertSee('Page introuvable')->assertSee('Page not found');
 
     $this->campaign->update(['status' => CampaignStatus::Draft]);
     $this->get(storefrontUrl())->assertNotFound();

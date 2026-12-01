@@ -42,7 +42,7 @@ return [
             'driver' => 'local',
             'root' => storage_path('app/public'),
             // Root-relative, so files load from whichever host serves the page
-            // (admin.* or a campaign subdomain) without cross-origin requests.
+            // (admin.* or the public site) without cross-origin requests.
             'url' => env('PUBLIC_DISK_URL', '/storage'),
             'visibility' => 'public',
             'throw' => false,

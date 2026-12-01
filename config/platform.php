@@ -3,8 +3,9 @@
 return [
 
     /*
-    | The root domain. Campaign storefronts live on {slug}.{root_domain}
-    | and the Filament admin on {admin_subdomain}.{root_domain}.
+    | The root domain. The public site (home, /campagne/{slug},
+    | /en/campaign/{slug}) lives on it and the Filament admin on
+    | {admin_subdomain}.{root_domain}.
     */
     'root_domain' => env('PLATFORM_ROOT_DOMAIN', 'dq-fundraising.localhost'),
 

@@ -3,7 +3,7 @@
     use App\Support\Money;
     $organization = $campaign->organization;
     $store = $campaign->store;
-    $logo = $organization->getFirstMediaUrl('logo', 'thumb');
+    $logo = $campaign->logoUrl();
     $lines = $cart->lines();
     $dayMonth = fn ($date) => $date->translatedFormat(app()->getLocale() === 'fr' ? 'j F' : 'F j');
 @endphp
@@ -39,7 +39,8 @@
                 <h2 class="text-xl font-bold">{{ __('Sales open on :date', ['date' => $dayMonth($campaign->sale_starts_on)]) }}</h2>
                 <p class="mt-2 text-muted">{{ __('Come back then to order your cakes. Thank you for supporting the organization!') }}</p>
             @else
-                <h2 class="text-xl font-bold">{{ __('Sales are closed') }}</h2>
+                <h2 class="text-xl font-bold">{{ __('Campaign ended') }}</h2>
+                <p class="mt-2 text-muted">{{ __('Orders are no longer taken for this campaign.') }}</p>
                 <p class="mt-2 text-muted">{{ __('Pickup from :start to :end at :store.', ['start' => $dayMonth($campaign->pickup_starts_on), 'end' => $dayMonth($campaign->pickup_ends_on), 'store' => $store->name]) }}</p>
                 <p class="mt-1 text-muted">{{ __('Thank you for supporting the organization!') }}</p>
             @endif
@@ -201,7 +202,7 @@
 
         @if ($lines->isNotEmpty())
             <div class="mt-12 flex justify-center">
-                <a href="{{ route('storefront.checkout') }}" class="rounded-xl bg-navy px-8 py-3 text-sm font-semibold text-white transition hover:bg-navy/90">
+                <a href="{{ \App\Support\Storefront::route('checkout') }}" class="rounded-xl bg-navy px-8 py-3 text-sm font-semibold text-white transition hover:bg-navy/90">
                     {{ __('Checkout') }} · {{ \App\Support\Money::format($cart->totalCents()) }}
                 </a>
             </div>

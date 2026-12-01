@@ -10,8 +10,8 @@ use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * Publishes a draft: the shop goes live on its subdomain (an info page
- * until sales open) and its organization and subdomain are locked.
+ * Publishes a draft: the campaign page goes live (an info page
+ * until sales open) and its organization and address are locked.
  */
 class PublishCampaign
 {

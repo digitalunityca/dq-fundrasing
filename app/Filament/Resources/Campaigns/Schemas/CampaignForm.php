@@ -17,6 +17,7 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
@@ -45,8 +46,27 @@ class CampaignForm
                         self::generalTab(),
                         self::datesTab(),
                         self::messageTab(),
+                        self::logoTab(),
                         self::designsTab(),
                     ]),
+            ]);
+    }
+
+    /** Optional: without it, the campaign shows its organization's logo. */
+    private static function logoTab(): Tab
+    {
+        return Tab::make(__('Logo'))
+            ->key('logo')
+            ->icon(Heroicon::OutlinedPhoto)
+            ->schema([
+                SpatieMediaLibraryFileUpload::make('logo')
+                    ->label(__('Campaign logo'))
+                    ->collection('logo')
+                    ->image()
+                    ->imageEditor()
+                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                    ->maxSize(2048)
+                    ->helperText(__('Optional. Without a logo, the campaign shows its organization\'s logo. JPG, PNG or WebP, 2 MB max.')),
             ]);
     }
 
@@ -139,9 +159,8 @@ class CampaignForm
     private static function slugInput(): TextInput
     {
         return TextInput::make('slug')
-            ->label(__('Subdomain'))
-            ->prefix('https://')
-            ->suffix('.'.config('platform.root_domain'))
+            ->label(__('Address'))
+            ->prefix(config('platform.root_domain').'/campagne/')
             ->placeholder('ecole-laurier-printemps-2027')
             ->required()
             ->maxLength(Campaign::SLUG_MAX_LENGTH)
@@ -163,7 +182,7 @@ class CampaignForm
                 : __('Made from the organization and campaign names; you can type your own. It locks when the campaign is published, because its link is shared from then on.'));
     }
 
-    /** Whether the subdomain still follows the names: always on a new campaign, on an existing one only if it was never typed by hand. */
+    /** Whether the address still follows the names: always on a new campaign, on an existing one only if it was never typed by hand. */
     private static function slugFollowsNamesInput(): Hidden
     {
         return Hidden::make('slug_follows_names')
@@ -176,7 +195,7 @@ class CampaignForm
             ->dehydrated(false);
     }
 
-    /** Re-derives the subdomain from the organization and campaign names, unless it is locked or was typed by hand. */
+    /** Re-derives the address from the organization and campaign names, unless it is locked or was typed by hand. */
     public static function refreshSlug(Get $get, Set $set, ?Campaign $record): void
     {
         if ($record?->isSlugLocked() || ! $get('slug_follows_names')) {

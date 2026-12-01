@@ -38,7 +38,7 @@ class CampaignsTable
                     ->sortable(),
                 TextColumn::make('slug')
                     ->label(__('Address'))
-                    ->formatStateUsing(fn (Campaign $record): string => $record->host())
+                    ->formatStateUsing(fn (Campaign $record): string => $record->displayUrl())
                     ->url(fn (Campaign $record): string => $record->url(), shouldOpenInNewTab: true)
                     ->color('gray'),
                 TextColumn::make('sale_starts_on')

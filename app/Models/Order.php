@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\OrderStatus;
+use App\Support\Storefront;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
@@ -12,7 +13,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Facades\URL;
 
 #[Fillable([
     'number', 'campaign_id', 'participant_id',
@@ -71,7 +71,7 @@ class Order extends Model
     /** The buyer's own link to their order page: signed, since order ids are guessable. */
     public function confirmationUrl(): string
     {
-        return URL::signedRoute('storefront.confirmation', ['campaignSlug' => $this->campaign->slug, 'order' => $this->id]);
+        return Storefront::signedRoute('confirmation', ['campaignSlug' => $this->campaign->slug, 'order' => $this->id], $this->locale);
     }
 
     public function buyerName(): string

@@ -11,6 +11,7 @@ use App\Rules\PersonName;
 use App\Rules\PhoneNumber;
 use App\Rules\Turnstile;
 use App\Support\Cart;
+use App\Support\Storefront;
 use Carbon\CarbonPeriod;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Arr;
@@ -65,7 +66,7 @@ class CheckoutPage extends Component
         $this->campaign = $campaign;
 
         if ($campaign->currentStatus() !== CampaignStatus::Open) {
-            $this->redirectRoute('storefront.home');
+            $this->redirect(Storefront::route('campaign'));
 
             return;
         }
@@ -182,7 +183,7 @@ class CheckoutPage extends Component
         }
 
         if ($this->campaign->currentStatus() !== CampaignStatus::Open) {
-            $this->redirectRoute('storefront.home');
+            $this->redirect(Storefront::route('campaign'));
 
             return;
         }

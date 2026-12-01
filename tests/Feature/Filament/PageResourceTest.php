@@ -46,16 +46,16 @@ it('refuses addresses the storefront uses or another page has', function () {
         ->assertHasFormErrors(['slug_fr' => 'not_in', 'slug_en' => 'unique']);
 });
 
-it('shows active pages on every storefront and links them in the footer, in order', function () {
+it('shows active pages on the public site and links them in the footer, in order', function () {
     $campaign = Campaign::factory()->create(['slug' => 'laurier', 'status' => CampaignStatus::Scheduled, 'sale_starts_on' => today()->subDay(), 'sale_ends_on' => today()->addWeek()]);
     $faq = Page::factory()->create(['title_fr' => 'Questions fréquentes', 'slug_fr' => 'faq', 'body_fr' => '<p>Réponses <script>alert(1)</script></p>', 'position' => 5]);
     Page::factory()->create(['title_fr' => 'Brouillon', 'slug_fr' => 'brouillon', 'is_active' => false]);
-    $url = fn (string $path = ''): string => 'https://laurier.'.config('platform.root_domain').'/'.$path;
+    $url = fn (string $path = ''): string => 'https://'.config('platform.root_domain').'/'.$path;
 
-    $this->get($url())->assertOk()->assertSeeInOrder(['Politique de vente et de confidentialité', 'Questions fréquentes'])->assertDontSee('Brouillon');
+    $this->get($url('campagne/laurier'))->assertOk()->assertSeeInOrder(['Politique de vente et de confidentialité', 'Questions fréquentes'])->assertDontSee('Brouillon');
     $this->get($url('faq'))->assertOk()->assertSee('Réponses')->assertDontSee('<script>alert(1)</script>', false);
     $this->get($url('politique'))->assertOk()->assertSee('Toutes les ventes sont finales');
     $this->get($url('brouillon'))->assertNotFound();
-    $this->get($url('langue/en'));
-    $this->get($url())->assertSee($url('policy'));
+    $this->get($url('en/campaign/laurier'))->assertSee($url('en/policy'));
+    $this->get($url('en/policy'))->assertOk()->assertSee($url('politique'));
 });

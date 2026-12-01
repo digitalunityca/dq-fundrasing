@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasLocalizedAttributes;
+use App\Support\Storefront;
 use Filament\Forms\Components\RichEditor\RichContentRenderer;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -21,7 +22,7 @@ class Page extends Model
     use HasFactory, HasLocalizedAttributes, SoftDeletes;
 
     /** Storefront paths a page slug can't take. */
-    public const array RESERVED_SLUGS = ['r', 'langue', 'commande', 'livewire', 'up', 'storage', 'build', 'webhooks', 'admin'];
+    public const array RESERVED_SLUGS = ['en', 'campagne', 'campaign', 'commande', 'checkout', 'livewire', 'up', 'storage', 'build', 'webhooks', 'admin'];
 
     protected function casts(): array
     {
@@ -51,7 +52,7 @@ class Page extends Model
     /** The page's storefront URL in the current language. */
     public function url(): string
     {
-        return route('storefront.page', ['pageSlug' => $this->localized('slug')]);
+        return Storefront::route('page', ['pageSlug' => $this->localized('slug')]);
     }
 
     public static function findActiveBySlug(string $slug): ?self

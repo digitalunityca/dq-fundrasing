@@ -221,7 +221,7 @@ it('shows payment pending until Stripe says paid, and needs the signed link', fu
 
 function storefrontUrlFor(Order $order): string
 {
-    return 'https://ecole-laurier.'.config('platform.root_domain').'/commande/'.$order->id;
+    return 'https://'.config('platform.root_domain').'/campagne/ecole-laurier/commande/'.$order->id;
 }
 
 it('renders the confirmation email in the buyer\'s language', function () {

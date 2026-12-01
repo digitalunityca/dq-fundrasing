@@ -19,7 +19,7 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Str;
 
-/** Copies a campaign's settings into a new draft, asking for its new name, subdomain and dates. */
+/** Copies a campaign's settings into a new draft, asking for its new name, address and dates. */
 class DuplicateCampaignAction
 {
     use ReportsValidationErrors;
@@ -57,8 +57,8 @@ class DuplicateCampaignAction
                     ->regex('/\pL/u')
                     ->validationMessages(['regex' => __('The name must contain letters.')]),
                 TextInput::make('slug')
-                    ->label(__('Subdomain'))
-                    ->suffix('.'.config('platform.root_domain'))
+                    ->label(__('Address'))
+                    ->prefix(config('platform.root_domain').'/campagne/')
                     ->required()
                     ->maxLength(Campaign::SLUG_MAX_LENGTH)
                     ->live(onBlur: true)
