@@ -316,7 +316,7 @@ it('walks through the pickup day, the details and the card on one page', functio
         ->call('choosePickupDate')
         ->assertSet('step', 2)
         ->assertSee('Le formulaire de carte s\'ouvre une fois vos coordonnées entrées.')
-        ->set(['firstName' => 'Hélène', 'lastName' => 'Gagné', 'email' => 'h@example.com', 'phone' => '(514) 555-0123', 'participant' => Cart::GENERAL, 'turnstileToken' => 'token'])
+        ->set(['firstName' => 'Hélène', 'lastName' => 'Gagné', 'email' => 'h@example.com', 'phone' => '(514) 555-0123', 'billingAddress' => '1600 boul. Le Corbusier', 'billingCity' => 'Laval', 'billingProvince' => 'QC', 'billingPostalCode' => 'H7S 1Y9', 'participant' => Cart::GENERAL, 'turnstileToken' => 'token'])
         ->call('placeOrder')
         ->assertSet('step', 3)
         ->assertSee('Payer 39,99');
