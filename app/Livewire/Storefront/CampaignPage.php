@@ -81,10 +81,33 @@ class CampaignPage extends Component
             ->values();
     }
 
+    /**
+     * Up to two category photos of the products this campaign offers, for the hero.
+     *
+     * @return Collection<int, array{url: string, alt: string}>
+     */
+    private function heroPhotos(): Collection
+    {
+        return $this->campaign->designs()
+            ->with('design.category.media')
+            ->get()
+            ->map(fn (CampaignDesign $offer): Category => $offer->design->category)
+            ->unique('id')
+            ->filter(fn (Category $category): bool => $category->hasMedia('image'))
+            ->sortBy(fn (Category $category): array => [$category->position, $category->id])
+            ->take(2)
+            ->map(fn (Category $category): array => [
+                'url' => $category->getFirstMediaUrl('image'),
+                'alt' => $category->localized('name'),
+            ])
+            ->values();
+    }
+
     public function render(): View
     {
         return view('livewire.storefront.campaign-page', [
             'status' => $this->campaign->currentStatus(),
+            'heroPhotos' => $this->heroPhotos(),
             'sections' => $this->isSelling() ? $this->sections() : collect(),
             'cart' => $cart = Cart::for($this->campaign),
             'participants' => $this->isSelling() ? $cart->participantChoices() : collect(),
@@ -97,6 +120,7 @@ class CampaignPage extends Component
                 ->orderBy('sale_ends_on')
                 ->orderBy('name')
                 ->get(),
-        ])->title($this->campaign->organization->name.' · '.$this->campaign->name);
+        ])->title($this->campaign->organization->name.' · '.$this->campaign->name)
+            ->layoutData(['fullBleed' => true]);
     }
 }

@@ -11,6 +11,8 @@ use App\Models\Organization;
 use App\Models\Participant;
 use App\Models\Store;
 use App\Support\Cart;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
 
@@ -83,6 +85,20 @@ it('lists the campaigns selling today on the home page, the soonest to end first
         ->assertDontSee('Brouillon');
 
     $this->get(siteUrl('en'))->assertOk()->assertSee('Fundraising campaigns')->assertSee($later->url('en'));
+});
+
+it('shows category photos in the heroes: the catalogue on the home page, only what the campaign offers on its page', function () {
+    Storage::fake('public');
+    $photo = fn (Category $category, string $name) => $category->addMedia(UploadedFile::fake()->image($name, 660, 660))->toMediaCollection('image');
+    $photo(Category::firstWhere('name_fr', 'Gâteaux DQ'), 'gateaux-dq.jpg');
+    $photo(Category::factory()->create(['name_fr' => 'Bûches', 'position' => 2]), 'buches.jpg');
+    $photo(Category::factory()->create(['name_fr' => 'Retirée', 'is_active' => false]), 'retiree.jpg');
+
+    $this->get(siteUrl())->assertOk()
+        ->assertSee('gateaux-dq.jpg')->assertSee('buches.jpg')->assertDontSee('retiree.jpg');
+
+    $this->get(storefrontUrl())->assertOk()
+        ->assertSee('gateaux-dq.jpg')->assertSee('alt="Gâteaux DQ"', false)->assertDontSee('buches.jpg');
 });
 
 it('answers with an info page outside the sale period', function (string $saleStart, string $expected) {

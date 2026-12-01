@@ -15,38 +15,53 @@
         'cake' => '<svg class="size-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8"/><path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1"/><path d="M2 21h20"/><path d="M7 8v3M12 8v3M17 8v3M7 4h.01M12 4h.01M17 4h.01"/></svg>',
     ];
 @endphp
-<div @class(['max-lg:pb-20' => $status === CampaignStatus::Open && $lines->isNotEmpty()])>
-    {{-- Campaign intro --}}
-    <section class="flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-8">
-        @if ($logo)
-            <span class="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-card bg-white p-2 sm:size-32 sm:rounded-panel sm:p-3">
-                <img src="{{ $logo }}" alt="{{ $organization->name }}" class="max-h-full max-w-full object-contain">
-            </span>
-        @endif
-        <div class="min-w-0 flex-1">
-            <h1 class="font-display text-display-sm font-semibold text-balance sm:text-display">{{ $organization->name }}</h1>
-            <p class="mt-2 text-base font-bold text-brick sm:text-lg">{{ $campaign->name }}</p>
-            @if ($campaign->localized('message'))
-                <p class="mt-3 max-w-[65ch] whitespace-pre-line leading-relaxed text-ink-soft">{{ $campaign->localized('message') }}</p>
+<div @class(['pb-16 sm:pb-20', 'max-lg:pb-36' => $status === CampaignStatus::Open && $lines->isNotEmpty()])>
+    {{-- Campaign hero: who you support and when, with photos of what they sell running to the right edge --}}
+    <section class="bg-white" aria-labelledby="campaign-heading">
+        <div @class(['grid', 'lg:min-h-[min(560px,calc(100svh-4.5rem))] lg:grid-cols-12' => $heroPhotos->isNotEmpty()])>
+            @if ($heroPhotos->isNotEmpty())
+                <div @class(['grid gap-1 lg:order-last lg:col-span-6 lg:gap-1.5 xl:col-span-5', 'grid-cols-2' => $heroPhotos->count() === 2])>
+                    @foreach ($heroPhotos as $photo)
+                        <img src="{{ $photo['url'] }}" alt="{{ $photo['alt'] }}" width="660" height="660"
+                             @class(['size-full object-cover lg:aspect-auto', 'aspect-[4/3] sm:aspect-[16/9]' => $heroPhotos->count() === 1, 'aspect-square sm:aspect-[4/3]' => $heroPhotos->count() === 2])>
+                    @endforeach
+                </div>
             @endif
-            <dl class="mt-5 flex flex-col items-start gap-2 text-sm sm:flex-row sm:flex-wrap">
-                <div class="flex items-center gap-2 rounded-card border-[1.5px] border-line bg-white px-3.5 py-2.5 sm:rounded-full">
-                    {!! $icon['calendar'] !!}
-                    <dt class="sr-only">{{ __('Orders') }}</dt>
-                    <dd>{{ __('Orders from :start to :end', ['start' => $dayMonth($campaign->sale_starts_on), 'end' => $dayMonth($campaign->sale_ends_on)]) }}</dd>
-                </div>
-                <div class="flex items-center gap-2 rounded-card border-[1.5px] border-line bg-white px-3.5 py-2.5 sm:rounded-full">
-                    {!! $icon['store'] !!}
-                    <dt class="sr-only">{{ __('Pickup') }}</dt>
-                    <dd>{{ __('Pickup from :start to :end at :store', ['start' => $dayMonth($campaign->pickup_starts_on), 'end' => $dayMonth($campaign->pickup_ends_on), 'store' => $store->name]) }}</dd>
-                </div>
-            </dl>
+            <div @class([
+                'flex flex-col justify-center px-4 py-8 sm:px-6 sm:py-12 lg:py-14',
+                'lg:col-span-6 lg:pl-[max(2.5rem,calc((100vw-1440px)/2+2.5rem))] lg:pr-14 xl:col-span-7' => $heroPhotos->isNotEmpty(),
+                'wrap' => $heroPhotos->isEmpty(),
+            ])>
+                @if ($logo)
+                    <span class="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-card border border-line bg-white p-1.5 sm:size-24 sm:p-2">
+                        <img src="{{ $logo }}" alt="{{ $organization->name }}" class="max-h-full max-w-full object-contain">
+                    </span>
+                @endif
+                <h1 id="campaign-heading" @class(['font-display text-[2.5rem] font-semibold leading-[1] tracking-[-0.01em] text-balance sm:text-[3.5rem] xl:text-[4rem]', 'mt-5 sm:mt-6' => $logo])>{{ $organization->name }}</h1>
+                <p class="mt-2.5 text-base font-bold text-brick sm:text-lg">{{ $campaign->name }}</p>
+                @if ($campaign->localized('message'))
+                    <p class="mt-4 max-w-[60ch] whitespace-pre-line text-[17px] leading-relaxed text-ink-soft">{{ $campaign->localized('message') }}</p>
+                @endif
+                <dl class="mt-7 max-w-xl divide-y divide-line border-y border-line text-[15px]">
+                    <div class="flex items-center gap-3 py-3">
+                        {!! $icon['calendar'] !!}
+                        <dt class="sr-only">{{ __('Orders') }}</dt>
+                        <dd>{{ __('Orders from :start to :end', ['start' => $dayMonth($campaign->sale_starts_on), 'end' => $dayMonth($campaign->sale_ends_on)]) }}</dd>
+                    </div>
+                    <div class="flex items-center gap-3 py-3">
+                        {!! $icon['store'] !!}
+                        <dt class="sr-only">{{ __('Pickup') }}</dt>
+                        <dd>{{ __('Pickup from :start to :end at :store', ['start' => $dayMonth($campaign->pickup_starts_on), 'end' => $dayMonth($campaign->pickup_ends_on), 'store' => $store->name]) }}</dd>
+                    </div>
+                </dl>
+            </div>
         </div>
     </section>
 
     @if ($status !== CampaignStatus::Open)
+        <div class="wrap">
         {{-- Outside the sale period: an info page, never an error --}}
-        <section class="mt-8 rounded-panel bg-white px-6 py-10 text-center sm:px-10 sm:py-12">
+        <section class="mt-10 rounded-panel bg-white px-6 py-10 text-center sm:px-10 sm:py-12">
             <span class="mx-auto flex size-14 items-center justify-center rounded-full bg-orange-tint text-brick">{!! str_replace('size-4 shrink-0 text-brick', 'size-6', $icon['calendar']) !!}</span>
             @if ($status === CampaignStatus::Scheduled)
                 <h2 class="mt-4 font-display text-h2-sm font-semibold text-balance sm:text-h2">{{ __('Sales open on :date', ['date' => $dayMonth($campaign->sale_starts_on)]) }}</h2>
@@ -63,14 +78,16 @@
         @if ($sellingCampaigns->isNotEmpty())
             <section class="mt-12" aria-labelledby="other-campaigns-heading">
                 <h2 id="other-campaigns-heading" class="border-b border-line pb-3 font-display text-h2-sm font-semibold sm:text-h2">{{ __('Campaigns on now') }}</h2>
-                <ul class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <ul class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
                     @foreach ($sellingCampaigns as $sellingCampaign)
                         @include('storefront.partials.campaign-card', ['campaign' => $sellingCampaign, 'headingTag' => 'h3'])
                     @endforeach
                 </ul>
             </section>
         @endif
+        </div>
     @else
+        <div class="wrap">
         {{-- One campaign per cart: products of another campaign must be ordered or removed first --}}
         @if ($otherCampaign)
             <section class="mt-8 flex gap-3 rounded-card border border-warning-line bg-warning-bg p-4 text-[#3d2a00] sm:p-5" role="alert">
@@ -140,10 +157,13 @@
             </section>
         @endif
 
-        {{-- Jump to a category; it follows the visitor down the page --}}
+        </div>
+
+        {{-- Jump to a category; it follows the visitor down the page, edge to edge --}}
         @if ($sections->count() > 1)
-            <nav class="sticky top-15 z-20 -mx-4 mt-8 flex gap-2 overflow-x-auto bg-surface/95 px-4 py-2.5 backdrop-blur-sm [scrollbar-width:none] sm:top-18 sm:-mx-6 sm:px-6" aria-label="{{ __('Categories') }}"
-                 x-data="{ current: null }" x-on:category-seen.window="current = $event.detail; $nextTick(() => { const link = $el.querySelector('[aria-current]'); if (link) { $el.scrollTo({ left: link.offsetLeft - 16, behavior: 'smooth' }) } })">
+            <nav class="sticky top-15 z-20 mt-8 border-b border-line bg-surface/95 backdrop-blur-sm sm:top-18" aria-label="{{ __('Categories') }}"
+                 x-data="{ current: null }" x-on:category-seen.window="current = $event.detail; $nextTick(() => { const link = $refs.track.querySelector('[aria-current]'); if (link) { $refs.track.scrollTo({ left: link.offsetLeft - 16, behavior: 'smooth' }) } })">
+                <div x-ref="track" class="wrap relative flex gap-2 overflow-x-auto py-2.5 [scrollbar-width:none]">
                 @foreach ($sections as $section)
                     <a href="#categorie-{{ $section['category']->id }}" wire:key="nav-{{ $section['category']->id }}"
                        x-on:click="current = {{ $section['category']->id }}"
@@ -152,21 +172,22 @@
                         {{ $section['category']->localized('name') }}
                     </a>
                 @endforeach
+                </div>
             </nav>
         @endif
 
-        <div @class(['space-y-14', 'mt-6' => $sections->count() > 1, 'mt-10' => $sections->count() <= 1])>
+        <div @class(['wrap space-y-16', 'mt-10' => $sections->count() > 1, 'mt-12' => $sections->count() <= 1])>
             @foreach ($sections as $section)
-                <section id="categorie-{{ $section['category']->id }}" wire:key="category-{{ $section['category']->id }}" class="scroll-mt-36"
+                <section id="categorie-{{ $section['category']->id }}" wire:key="category-{{ $section['category']->id }}" class="scroll-mt-40"
                          x-intersect.margin.-40%.0.-55%.0="$dispatch('category-seen', {{ $section['category']->id }})">
                     <div class="border-b border-line pb-3">
-                        <h2 class="font-display text-h2-sm font-semibold sm:text-h2">{{ $section['category']->localized('name') }}</h2>
+                        <h2 class="font-display text-h2-sm font-semibold sm:text-[2.75rem] sm:leading-[1.05]">{{ $section['category']->localized('name') }}</h2>
                         @if ($section['category']->localized('description'))
                             <p class="mt-1.5 max-w-[65ch] text-ink-soft">{{ $section['category']->localized('description') }}</p>
                         @endif
                     </div>
 
-                    <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5 2xl:grid-cols-4">
                         @foreach ($section['offers'] as $offer)
                             @php
                                 $design = $offer->design;
