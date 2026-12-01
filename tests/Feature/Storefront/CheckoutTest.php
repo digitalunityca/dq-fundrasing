@@ -70,6 +70,11 @@ function fillCheckout(array $overrides = [])
             'lastName' => "D'Amour",
             'email' => ' Helene@Example.com ',
             'phone' => '514-555-0123',
+            'billingAddress' => ' 1600 boul. Le Corbusier ',
+            'billingUnit' => 'app. 4',
+            'billingCity' => 'Laval',
+            'billingProvince' => 'QC',
+            'billingPostalCode' => 'h7s1y9',
             'pickupDate' => test()->campaign->pickup_starts_on->toDateString(),
             'participant' => (string) test()->participant->id,
             'turnstileToken' => 'token',
@@ -120,7 +125,13 @@ it('turns the cart into a pending order credited to the participant and opens th
         ->participant_id->toBe($this->participant->id)
         ->buyer_email->toBe('helene@example.com')
         ->buyer_phone->toBe('(514) 555-0123')
-        ->subtotal_cents->toBe(3 * 3999)
+        ->billing_address->toBe('1600 boul. Le Corbusier')
+        ->billing_unit->toBe('app. 4')
+        ->billing_city->toBe('Laval')
+        ->billing_province->toBe('QC')
+        ->billing_postal_code->toBe('H7S 1Y9')
+        ->and($order->getRawOriginal('billing_address'))->not->toContain('Corbusier')
+        ->and($order)->subtotal_cents->toBe(3 * 3999)
         ->total_cents->toBe(3 * 3999)
         ->number->toMatch('/^DQ-[A-Z2-9]{6}$/')
         ->and(Order::whereBuyerEmail('HELENE@example.com ')->exists())->toBeTrue()
@@ -158,6 +169,27 @@ it('validates the buyer, the pickup day and the robot check', function () {
         ->assertDispatched('turnstile-reset');
 
     expect(Order::count())->toBe(0);
+});
+
+it('requires the billing address with a Canadian postal code, the unit being optional', function () {
+    Cart::for($this->campaign)->add($this->offer->id, $this->size->id);
+
+    fillCheckout(['billingAddress' => ' ', 'billingCity' => '', 'billingProvince' => 'XX', 'billingPostalCode' => 'D1A 1A1', 'billingUnit' => ''])
+        ->call('placeOrder')
+        ->assertHasErrors(['billingAddress', 'billingCity', 'billingProvince', 'billingPostalCode'])
+        ->assertHasNoErrors('billingUnit');
+
+    fillCheckout(['billingUnit' => ''])->call('placeOrder')->assertHasNoErrors();
+
+    expect(Order::sole()->billing_unit)->toBeNull();
+});
+
+it('formats the postal code as the buyer leaves the field', function () {
+    Livewire::test(CheckoutPage::class, ['campaign' => $this->campaign])
+        ->assertSet('billingProvince', $this->store->province->value)
+        ->set('billingPostalCode', ' h7s1y9 ')
+        ->assertSet('billingPostalCode', 'H7S 1Y9')
+        ->assertHasNoErrors('billingPostalCode');
 });
 
 it('refuses an email domain that does not exist and a phone number that is not ten digits', function () {
@@ -335,15 +367,17 @@ it('brings the buyer back to the step they reached with their entries, encrypted
     Livewire::test(CheckoutPage::class, ['campaign' => $this->campaign])
         ->set('pickupDate', $this->campaign->pickup_starts_on->toDateString())
         ->call('choosePickupDate')
-        ->set(['firstName' => 'Hélène', 'email' => 'helene@example', 'turnstileToken' => 'token']);
+        ->set(['firstName' => 'Hélène', 'email' => 'helene@example', 'billingAddress' => '1600 boul. Le Corbusier', 'billingPostalCode' => 'H7S 1Y9', 'turnstileToken' => 'token']);
 
-    expect(session()->get(CheckoutProgress::for($this->campaign)->sessionKey()))->not->toContain('Hélène');
+    expect(session()->get(CheckoutProgress::for($this->campaign)->sessionKey()))->not->toContain('Hélène')->not->toContain('Corbusier');
 
     Livewire::test(CheckoutPage::class, ['campaign' => $this->campaign])
         ->assertSet('step', 2)
         ->assertSet('pickupDate', $this->campaign->pickup_starts_on->toDateString())
         ->assertSet('firstName', 'Hélène')
         ->assertSet('email', 'helene@example')
+        ->assertSet('billingAddress', '1600 boul. Le Corbusier')
+        ->assertSet('billingPostalCode', 'H7S 1Y9')
         ->assertSet('turnstileToken', '')
         ->call('goToStep', 1);
 

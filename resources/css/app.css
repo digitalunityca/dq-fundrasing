@@ -189,3 +189,12 @@
 .page-content strong {
     @apply text-ink;
 }
+
+/* Google's address search at checkout, drawn like the other fields. */
+.dq-address-search gmp-place-autocomplete {
+    @apply block min-h-12 w-full rounded-input border-[1.5px] border-line bg-white text-base text-ink;
+    color-scheme: light;
+}
+.dq-address-search gmp-place-autocomplete:focus-within {
+    @apply border-2 border-ink shadow-[0_0_0_4px_var(--color-orange-tint)];
+}

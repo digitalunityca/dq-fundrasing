@@ -175,6 +175,47 @@
                                 @endforeach
                             </div>
 
+                            {{-- Billing address: Google's search fills the fields below, which stay editable. --}}
+                            <fieldset class="mt-6 border-t border-line pt-5">
+                                <legend class="sr-only">{{ __('Billing address') }}</legend>
+                                <p class="text-base font-bold" aria-hidden="true">{{ __('Billing address') }}</p>
+                                @if ($mapsKey)
+                                    <div class="mt-3" wire:key="address-search" wire:ignore
+                                         x-data="addressSearch(@js(['key' => $mapsKey, 'locale' => app()->getLocale(), 'placeholder' => __('Start typing your address…'), 'label' => __('Find your address')]))">
+                                        <p class="{{ $label }}" aria-hidden="true">{{ __('Find your address') }}</p>
+                                        <div x-ref="search" class="dq-address-search mt-1.5"></div>
+                                        <span class="mt-1.5 block text-[13px] text-muted">{{ __('Pick it from the list to fill the fields below, or type it in yourself.') }}</span>
+                                    </div>
+                                @endif
+                                <div class="mt-5 grid gap-x-4 gap-y-5 sm:grid-cols-6">
+                                    @foreach ([
+                                        ['billingAddress', __('Address'), 'address-line1', 'sm:col-span-4', true],
+                                        ['billingUnit', __('Apartment, unit'), 'address-line2', 'sm:col-span-2', false],
+                                        ['billingCity', __('City'), 'address-level2', 'sm:col-span-2', true],
+                                        ['billingProvince', __('Province'), 'address-level1', 'sm:col-span-2', true],
+                                        ['billingPostalCode', __('Postal code'), 'postal-code', 'sm:col-span-2', true],
+                                    ] as [$field, $fieldLabel, $autocomplete, $span, $isRequired])
+                                        <div wire:key="field-{{ $field }}" class="{{ $span }}">
+                                            <label for="{{ $field }}" class="{{ $label }}">{{ $fieldLabel }} @if ($isRequired){!! $required !!}@else<span class="font-normal text-muted">({{ __('optional') }})</span>@endif</label>
+                                            @if ($field === 'billingProvince')
+                                                <select id="{{ $field }}" wire:model.live="{{ $field }}" autocomplete="{{ $autocomplete }}" required aria-required="true"
+                                                        @error($field) aria-invalid="true" aria-describedby="{{ $field }}-error" @enderror class="{{ $input }}">
+                                                    @foreach ($provinces as $value => $provinceName)
+                                                        <option value="{{ $value }}" wire:key="province-{{ $value }}">{{ $provinceName }}</option>
+                                                    @endforeach
+                                                </select>
+                                            @else
+                                                <input id="{{ $field }}" type="text" wire:model.live.blur="{{ $field }}" autocomplete="{{ $autocomplete }}"
+                                                       @if ($field === 'billingPostalCode') placeholder="H7S 1Y9" maxlength="7" class="{{ $input }} uppercase" @else class="{{ $input }}" @endif
+                                                       @if ($isRequired) required aria-required="true" @endif
+                                                       @error($field) aria-invalid="true" aria-describedby="{{ $field }}-error" @enderror>
+                                            @endif
+                                            @error($field) <span id="{{ $field }}-error" class="{{ $error }}">{{ $message }}</span> @enderror
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </fieldset>
+
                             @if ($participants->count() > 1)
                             <div class="mt-6 border-t border-line pt-5">
                                 <label for="participant" class="{{ $label }}">{{ __('Who are you supporting?') }} {!! $required !!}</label>
@@ -207,6 +248,9 @@
                         </form>
                     @elseif ($step > 2 && $order)
                         <p class="mt-1 text-sm sm:pl-[38px]">{{ $order->buyerName() }} · {{ $order->buyer_email }} · {{ $order->buyer_phone }}</p>
+                        @if ($order->billingAddressLines())
+                            <p class="mt-1 text-sm text-ink-soft sm:pl-[38px]">{{ implode(', ', $order->billingAddressLines()) }}</p>
+                        @endif
                         @if ($order->participant)
                             <p class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-success-bg px-3 py-1 text-sm font-bold text-success sm:ml-[38px]">{!! $check !!} {{ __('You are supporting :name', ['name' => $order->participant->publicName()]) }}</p>
                         @endif
@@ -227,7 +271,13 @@
                                      'name' => $order->buyerName(),
                                      'email' => $order->buyer_email,
                                      'phone' => '+1'.preg_replace('/\D/', '', $order->buyer_phone),
-                                     'address' => ['country' => 'CA'],
+                                     'address' => array_filter([
+                                         'line1' => $order->billing_address,
+                                         'line2' => $order->billing_unit,
+                                         'city' => $order->billing_city,
+                                         'state' => $order->billing_province,
+                                         'postal_code' => $order->billing_postal_code,
+                                     ]) + ['country' => 'CA'],
                                  ],
                                  'failed' => __('The payment did not go through. Check your details or try another card.'),
                              ]))">
@@ -262,6 +312,47 @@
 @push('head')
     <script src="https://js.stripe.com/v3/"></script>
     <script>
+        // Google's address search (Places API, new): picking a suggestion fills the billing fields, which stay editable.
+        window.addressSearch = (config) => ({
+            async init() {
+                if (! window.google?.maps?.importLibrary) {
+                    ((g) => { var h, a, k, p = 'The Google Maps JavaScript API', c = 'google', l = 'importLibrary', q = '__ib__', m = document, b = window; b = b[c] || (b[c] = {}); var d = b.maps || (b.maps = {}), r = new Set(), e = new URLSearchParams(), u = () => h || (h = new Promise(async (f, n) => { await (a = m.createElement('script')); e.set('libraries', [...r] + ''); for (k in g) e.set(k.replace(/[A-Z]/g, (t) => '_' + t[0].toLowerCase()), g[k]); e.set('callback', c + '.maps.' + q); a.src = `https://maps.${c}apis.com/maps/api/js?` + e; d[q] = f; a.onerror = () => (h = n(Error(p + ' could not load.'))); a.nonce = m.querySelector('script[nonce]')?.nonce || ''; m.head.append(a) })); d[l] ? console.warn(p + ' only loads once. Ignoring:', g) : (d[l] = (f, ...n) => r.add(f) && u().then(() => d[l](f, ...n))) })({ key: config.key, v: 'weekly', language: config.locale, region: 'CA' })
+                }
+
+                let PlaceAutocompleteElement
+                try {
+                    ({ PlaceAutocompleteElement } = await google.maps.importLibrary('places'))
+                } catch (error) {
+                    // No search without Google: the fields below still work by hand.
+                    this.$el.hidden = true
+
+                    return
+                }
+
+                const search = new PlaceAutocompleteElement({ includedRegionCodes: ['ca'] })
+                search.setAttribute('aria-label', config.label)
+                search.setAttribute('placeholder', config.placeholder)
+                this.$refs.search.appendChild(search)
+
+                search.addEventListener('gmp-select', async ({ placePrediction }) => {
+                    const place = placePrediction.toPlace()
+                    await place.fetchFields({ fields: ['addressComponents'] })
+
+                    const part = (type, short = false) => {
+                        const component = place.addressComponents.find((c) => c.types.includes(type))
+
+                        return component ? (short ? component.shortText : component.longText) : ''
+                    }
+
+                    this.$wire.$set('billingAddress', [part('street_number'), part('route')].filter(Boolean).join(' '), false)
+                    this.$wire.$set('billingUnit', part('subpremise'), false)
+                    this.$wire.$set('billingCity', part('locality') || part('sublocality') || part('administrative_area_level_3'), false)
+                    this.$wire.$set('billingPostalCode', part('postal_code'), false)
+                    this.$wire.$set('billingProvince', part('administrative_area_level_1', true))
+                })
+            },
+        })
+
         // Stripe's Payment Element for the order's PaymentIntent, in the storefront's look.
         window.stripePayment = (config) => ({
             ready: false,

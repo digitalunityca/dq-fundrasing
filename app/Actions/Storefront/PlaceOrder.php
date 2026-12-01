@@ -22,7 +22,7 @@ class PlaceOrder
     use AsAction;
 
     /**
-     * @param  array{first_name: string, last_name: string, email: string, phone: string, pickup_date: string, participant_id?: ?int}  $details
+     * @param  array{first_name: string, last_name: string, email: string, phone: string, billing_address: string, billing_unit?: ?string, billing_city: string, billing_province: string, billing_postal_code: string, pickup_date: string, participant_id?: ?int}  $details
      */
     public function handle(Campaign $campaign, Cart $cart, array $details, string $locale): Order
     {
@@ -49,6 +49,11 @@ class PlaceOrder
                 'buyer_last_name' => trim($details['last_name']),
                 'buyer_email' => mb_strtolower(trim($details['email'])),
                 'buyer_phone' => Text::phone($details['phone']),
+                'billing_address' => trim($details['billing_address']),
+                'billing_unit' => filled($details['billing_unit'] ?? null) ? trim($details['billing_unit']) : null,
+                'billing_city' => trim($details['billing_city']),
+                'billing_province' => $details['billing_province'],
+                'billing_postal_code' => Text::postalCode($details['billing_postal_code']),
                 'pickup_date' => $details['pickup_date'],
                 'subtotal_cents' => $subtotal,
                 'tax_cents' => 0,

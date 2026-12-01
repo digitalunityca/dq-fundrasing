@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 #[Fillable([
     'number', 'campaign_id', 'participant_id',
     'buyer_first_name', 'buyer_last_name', 'buyer_email', 'buyer_phone',
+    'billing_address', 'billing_unit', 'billing_city', 'billing_province', 'billing_postal_code',
     'pickup_date', 'subtotal_cents', 'tax_cents', 'total_cents', 'locale', 'status',
     'paid_at', 'picked_up_at', 'refunded_at', 'cancelled_at',
 ])]
@@ -79,6 +80,24 @@ class Order extends Model
         return trim("{$this->buyer_first_name} {$this->buyer_last_name}");
     }
 
+    /**
+     * The billing address on two lines ("1600 boul. Le Corbusier, app. 4",
+     * "Laval QC H7S 1Y9"), or none for orders placed before it was asked.
+     *
+     * @return list<string>
+     */
+    public function billingAddressLines(): array
+    {
+        if (blank($this->billing_address)) {
+            return [];
+        }
+
+        return array_values(array_filter([
+            collect([$this->billing_address, $this->billing_unit])->filter()->implode(', '),
+            collect([$this->billing_city, trim($this->billing_province.' '.$this->billing_postal_code)])->filter()->implode(' '),
+        ]));
+    }
+
     public function scopeWhereBuyerEmail($query, string $email)
     {
         return $query->where('buyer_email_hash', static::hashEmail($email));
@@ -91,6 +110,11 @@ class Order extends Model
             'buyer_last_name' => 'encrypted',
             'buyer_email' => 'encrypted',
             'buyer_phone' => 'encrypted',
+            'billing_address' => 'encrypted',
+            'billing_unit' => 'encrypted',
+            'billing_city' => 'encrypted',
+            'billing_province' => 'encrypted',
+            'billing_postal_code' => 'encrypted',
             'pickup_date' => 'date',
             'subtotal_cents' => 'integer',
             'tax_cents' => 'integer',

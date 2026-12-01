@@ -18,7 +18,10 @@ use Illuminate\Support\Facades\Crypt;
 class CheckoutProgress
 {
     /** The buyer's fields that are kept; the robot check is never kept. */
-    public const array FIELDS = ['firstName', 'lastName', 'email', 'phone', 'pickupDate'];
+    public const array FIELDS = [
+        'firstName', 'lastName', 'email', 'phone', 'pickupDate',
+        'billingAddress', 'billingUnit', 'billingCity', 'billingProvince', 'billingPostalCode',
+    ];
 
     public function __construct(private Campaign $campaign, private Session $session) {}
 

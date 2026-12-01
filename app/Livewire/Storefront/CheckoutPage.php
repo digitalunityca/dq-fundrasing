@@ -8,19 +8,23 @@ use App\Actions\Storefront\StartPayment;
 use App\Enums\CampaignStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use App\Enums\Province;
 use App\Models\Campaign;
 use App\Models\Order;
 use App\Payments\PaymentConnectors;
 use App\Rules\PersonName;
 use App\Rules\PhoneNumber;
+use App\Rules\PostalCode;
 use App\Rules\Turnstile;
 use App\Support\Cart;
 use App\Support\CheckoutProgress;
 use App\Support\Storefront;
+use App\Support\Text;
 use Carbon\CarbonPeriod;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -29,7 +33,8 @@ use Throwable;
 
 /**
  * Guest checkout in three steps on one page: 1. pickup day, 2. buyer
- * details, the participant supported (when the campaign has any) and
+ * details with the billing address (Google's address search fills it,
+ * every field stays editable), the participant supported (when the campaign has any) and
  * Turnstile, which create the pending
  * order, 3. card details in Stripe's Payment Element.
  *
@@ -49,6 +54,17 @@ class CheckoutPage extends Component
     public string $email = '';
 
     public string $phone = '';
+
+    public string $billingAddress = '';
+
+    public string $billingUnit = '';
+
+    public string $billingCity = '';
+
+    /** A Province value; starts at the store's province. */
+    public string $billingProvince = '';
+
+    public string $billingPostalCode = '';
 
     public string $pickupDate = '';
 
@@ -83,6 +99,7 @@ class CheckoutPage extends Component
         }
 
         $this->participant = Cart::for($campaign)->participantChoice() ?? '';
+        $this->billingProvince = $campaign->store->province?->value ?? Province::Quebec->value;
 
         if ($this->pickupDates()->count() === 1) {
             $this->pickupDate = $this->pickupDates()->keys()->first();
@@ -230,6 +247,9 @@ class CheckoutPage extends Component
         $this->dispatch('cart-updated');
     }
 
+    /** Fields trimmed before they are checked, kept and saved. */
+    private const array TRIMMED = ['firstName', 'lastName', 'email', 'phone', 'billingAddress', 'billingUnit', 'billingCity', 'billingPostalCode'];
+
     /** Checks each field as soon as the buyer leaves it (the robot check waits for the submit). */
     public function updated(string $property): void
     {
@@ -237,8 +257,12 @@ class CheckoutPage extends Component
             return;
         }
 
-        if (in_array($property, ['firstName', 'lastName', 'email', 'phone'], true)) {
+        if (in_array($property, self::TRIMMED, true)) {
             $this->{$property} = trim($this->{$property});
+        }
+
+        if ($property === 'billingPostalCode') {
+            $this->billingPostalCode = Text::postalCode($this->billingPostalCode) ?? '';
         }
 
         if (in_array($property, CheckoutProgress::FIELDS, true)) {
@@ -260,6 +284,11 @@ class CheckoutPage extends Component
             'lastName' => ['required', 'string', 'max:100', new PersonName],
             'email' => ['required', 'string', 'email:rfc,dns', 'max:190'],
             'phone' => ['required', 'string', 'max:30', new PhoneNumber],
+            'billingAddress' => ['required', 'string', 'max:190'],
+            'billingUnit' => ['nullable', 'string', 'max:50'],
+            'billingCity' => ['required', 'string', 'max:100'],
+            'billingProvince' => ['required', Rule::enum(Province::class)],
+            'billingPostalCode' => ['required', 'string', new PostalCode],
             'pickupDate' => ['required', 'date_format:Y-m-d', 'in:'.$this->pickupDates()->keys()->implode(',')],
             'participant' => [Cart::for($this->campaign)->participantChoices()->isEmpty() ? 'nullable' : 'required', 'string', 'in:'.Cart::for($this->campaign)->participantChoices()->keys()->implode(',')],
             'turnstileToken' => ['required', new Turnstile(request()->ip())],
@@ -287,6 +316,11 @@ class CheckoutPage extends Component
             'lastName' => __('last name'),
             'email' => __('email'),
             'phone' => __('phone'),
+            'billingAddress' => __('address'),
+            'billingUnit' => __('apartment or unit'),
+            'billingCity' => __('city'),
+            'billingProvince' => __('province'),
+            'billingPostalCode' => __('postal code'),
             'pickupDate' => __('pickup date'),
             'participant' => __('participant'),
         ];
@@ -294,7 +328,7 @@ class CheckoutPage extends Component
 
     public function placeOrder(): void
     {
-        foreach (['firstName', 'lastName', 'email', 'phone'] as $field) {
+        foreach (self::TRIMMED as $field) {
             $this->{$field} = trim($this->{$field});
         }
 
@@ -337,6 +371,11 @@ class CheckoutPage extends Component
             'last_name' => $this->lastName,
             'email' => $this->email,
             'phone' => $this->phone,
+            'billing_address' => $this->billingAddress,
+            'billing_unit' => $this->billingUnit,
+            'billing_city' => $this->billingCity,
+            'billing_province' => $this->billingProvince,
+            'billing_postal_code' => $this->billingPostalCode,
             'pickup_date' => $this->pickupDate,
             'participant_id' => $cart->participantId(),
         ], app()->getLocale());
@@ -377,6 +416,8 @@ class CheckoutPage extends Component
             'lines' => $cart->lines(),
             'dates' => $this->pickupDates(),
             'participants' => $cart->participantChoices(),
+            'provinces' => collect(Province::cases())->mapWithKeys(fn (Province $province): array => [$province->value => $province->getLabel()]),
+            'mapsKey' => config('services.google.maps_browser_key'),
         ])->title(__('Checkout').' · '.$this->campaign->organization->name);
     }
 }
