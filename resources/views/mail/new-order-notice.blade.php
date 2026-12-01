@@ -7,6 +7,9 @@
 **{{ __('Campaign') }}:** {{ $campaign->organization->name }} · {{ $campaign->name }}<br>
 **{{ __('Pickup') }}:** {{ ucfirst($order->pickup_date->translatedFormat('l j F Y')) }}<br>
 **{{ __('Buyer') }}:** {{ $order->buyerName() }} · {{ $order->buyer_phone }}<br>
+@if ($order->billingAddressLines())
+**{{ __('Billing address') }}:** {{ implode(', ', $order->billingAddressLines()) }}<br>
+@endif
 **{{ __('Participant') }}:** {{ $order->participant?->name ?? __('General') }}
 
 <x-mail::table>

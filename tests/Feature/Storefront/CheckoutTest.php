@@ -213,8 +213,10 @@ it('marks the order paid once from the signed webhook and sends both emails', fu
     expect($order->fresh())->status->toBe(OrderStatus::Paid)->paid_at->not->toBeNull()
         ->and($order->payments->sole()->fresh())->status->toBe(PaymentStatus::Succeeded)->responses->toHaveCount(3);
 
-    Mail::assertQueued(OrderConfirmation::class, fn (OrderConfirmation $mail): bool => $mail->hasTo('helene@example.com') && $mail->locale === 'fr');
-    Mail::assertQueued(NewOrderNotice::class, fn (NewOrderNotice $mail): bool => $mail->hasTo($this->store->contact_email));
+    Mail::assertQueued(OrderConfirmation::class, fn (OrderConfirmation $mail): bool => $mail->hasTo('helene@example.com') && $mail->locale === 'fr'
+        && str_contains($mail->render(), '1600 boul. Le Corbusier, app. 4, Laval QC H7S 1Y9'));
+    Mail::assertQueued(NewOrderNotice::class, fn (NewOrderNotice $mail): bool => $mail->hasTo($this->store->contact_email)
+        && str_contains($mail->render(), '1600 boul. Le Corbusier, app. 4, Laval QC H7S 1Y9'));
     Mail::assertQueuedCount(2);
 });
 

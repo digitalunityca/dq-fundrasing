@@ -62,6 +62,12 @@ class OrderInfolist
                             TextEntry::make('buyer_phone')->hiddenLabel()
                                 ->icon(Heroicon::OutlinedPhone)
                                 ->url(fn (Order $record): string => 'tel:+1'.preg_replace('/\D/', '', $record->buyer_phone)),
+                            TextEntry::make('billing_address')->hiddenLabel()
+                                ->icon(Heroicon::OutlinedMapPin)
+                                ->tooltip(__('Billing address'))
+                                ->state(fn (Order $record): array => $record->billingAddressLines())
+                                ->listWithLineBreaks()
+                                ->visible(fn (Order $record): bool => $record->billingAddressLines() !== []),
                         ]),
                     Section::make(__('History'))
                         ->contained(false)

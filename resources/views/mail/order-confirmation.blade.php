@@ -16,6 +16,9 @@
 @if ($order->participant)
 <br>**{{ __('Participant supported') }}:** {{ $order->participant->publicName() }}
 @endif
+@if ($order->billingAddressLines())
+<br>**{{ __('Billing address') }}:** {{ implode(', ', $order->billingAddressLines()) }}
+@endif
 
 <x-mail::table>
 | {{ __('Item') }} | {{ __('Qty') }} | {{ __('Total') }} |

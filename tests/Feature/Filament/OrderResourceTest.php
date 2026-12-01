@@ -95,7 +95,11 @@ it('shows the order details and its transactions in tabs, with a link to Stripe'
     $payment->recordEvent(PaymentEvent::SOURCE_WEBHOOK, ['webhook_event' => 'payment_intent.succeeded', 'status' => 'succeeded', 'amount' => 10000]);
     $this->actingAs($this->staff);
 
-    $this->get(route('filament.admin.resources.orders.view', $this->order))->assertOk()->assertSee(__('Details'))->assertSee(__('Transactions'));
+    $this->order->update(['billing_address' => '1600 boul. Le Corbusier', 'billing_unit' => 'app. 4', 'billing_city' => 'Laval', 'billing_province' => 'QC', 'billing_postal_code' => 'H7S 1Y9']);
+
+    $this->get(route('filament.admin.resources.orders.view', $this->order))->assertOk()->assertSee(__('Details'))->assertSee(__('Transactions'))
+        ->assertSee('1600 boul. Le Corbusier, app. 4')
+        ->assertSee('Laval QC H7S 1Y9');
 
     Livewire::test(TransactionsRelationManager::class, ['ownerRecord' => $this->order, 'pageClass' => ViewOrder::class])
         ->assertCanSeeTableRecords($this->order->paymentEvents)
