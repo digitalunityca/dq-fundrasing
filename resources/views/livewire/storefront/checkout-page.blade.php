@@ -55,7 +55,7 @@
                         <h2 class="flex items-center gap-2 font-display text-[26px] font-semibold leading-tight">@if ($step === 3) {!! $lock !!} @endif {{ __('Your order') }}</h2>
                     </div>
                     <div id="order-summary" x-show="open || wide" x-cloak class="max-lg:max-h-[55vh] max-lg:overflow-y-auto max-lg:border-t max-lg:border-line max-lg:px-4 max-lg:pb-4">
-                    <p class="mt-1 text-[13px] text-muted max-lg:pt-3">{{ __('For :organization', ['organization' => $campaign->organization->name]) }}</p>
+                    <p class="mt-1 text-[13px] text-muted max-lg:pt-3">{{ __('For :organization', ['organization' => $campaign->organization->name]) }}@if ($participant !== '' && $participant !== \App\Support\Cart::GENERAL && $participants->has($participant)) · {{ $participants->get($participant) }}@endif</p>
 
                     <ul class="mt-3 border-t border-line">
                         @foreach ($lines as $line)
