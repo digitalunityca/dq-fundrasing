@@ -2,8 +2,6 @@
 
 namespace App\Filament\Resources\Organizations\Tables;
 
-use App\Models\Store;
-use App\Models\User;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -12,7 +10,6 @@ use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Tables\Columns\SpatieMediaLibraryImageColumn;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 
@@ -32,8 +29,9 @@ class OrganizationsTable
                     ->label(__('Name'))
                     ->searchable()
                     ->sortable(),
-                TextColumn::make('store.name')
-                    ->label(__('Store'))
+                TextColumn::make('campaigns_count')
+                    ->label(__('Campaigns'))
+                    ->counts('campaigns')
                     ->sortable(),
                 TextColumn::make('contact_name')
                     ->label(__('Contact name'))
@@ -50,14 +48,6 @@ class OrganizationsTable
             ])
             ->defaultSort('name')
             ->filters([
-                SelectFilter::make('store_id')
-                    ->label(__('Store'))
-                    ->options(function (): array {
-                        /** @var User $user */
-                        $user = auth()->user();
-
-                        return Store::query()->visibleTo($user)->orderBy('name')->pluck('name', 'id')->all();
-                    }),
                 TrashedFilter::make(),
             ])
             ->recordActions([

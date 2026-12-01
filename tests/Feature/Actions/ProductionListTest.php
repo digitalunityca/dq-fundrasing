@@ -16,7 +16,7 @@ use Livewire\Livewire;
 
 beforeEach(function () {
     $this->store = Store::factory()->create(['name' => 'DQ Laval']);
-    $this->campaign = Campaign::factory()->for(Organization::factory()->for($this->store))->create();
+    $this->campaign = Campaign::factory()->for($this->store)->for(Organization::factory())->create();
     $this->day = today()->addDays(10);
 
     $category = Category::factory()->withSizes()->create();

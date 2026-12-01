@@ -19,7 +19,7 @@ beforeEach(function () {
     $this->store = Store::factory()->create();
     $this->manager = User::factory()->create()->assignRole(Role::Manager);
     $this->manager->stores()->attach($this->store);
-    $this->organization = Organization::factory()->for($this->store)->create(['name' => 'École Laurier', 'default_earned_percentage' => 18]);
+    $this->organization = Organization::factory()->create(['name' => 'École Laurier', 'default_earned_percentage' => 18]);
 
     $this->blizzard = Category::factory()->withSizes()->create();
     $this->blizzard->flavours()->attach($this->flavours = Flavour::factory()->count(2)->create());
@@ -32,6 +32,7 @@ function campaignData(array $overrides = []): array
     $test = test();
 
     return array_replace([
+        'store_id' => $test->store->id,
         'organization_id' => $test->organization->id,
         'name' => 'Printemps 2027',
         'slug' => 'ecole-laurier',
@@ -59,10 +60,10 @@ it('creates a draft campaign in the organization\'s store with its designs in or
         ->and($campaign->designs->last()->flavours)->toHaveCount(2);
 });
 
-it('refuses an organization of another store', function () {
-    $foreignOrganization = Organization::factory()->create();
+it('runs the campaign in the store picked, only among the manager\'s stores', function () {
+    expect(SaveCampaign::run($this->manager, campaignData())->store_id)->toBe($this->store->id);
 
-    SaveCampaign::run($this->manager, campaignData(['organization_id' => $foreignOrganization->id]));
+    SaveCampaign::run($this->manager, campaignData(['slug' => 'autre', 'store_id' => Store::factory()->create()->id]));
 })->throws(AuthorizationException::class);
 
 it('refuses users without the campaigns permission', function () {
@@ -121,16 +122,20 @@ it('reorders, removes and restores designs on update', function () {
         ->and($removed->fresh()->trashed())->toBeFalse();
 });
 
-it('locks the address and organization once the campaign is published', function () {
+it('locks the address, organization and store once the campaign is published', function () {
     $campaign = SaveCampaign::run($this->manager, campaignData());
-    $otherOrganization = Organization::factory()->for($this->store)->create();
+    $otherOrganization = Organization::factory()->create();
 
     expect(SaveCampaign::run($this->manager, campaignData(['slug' => 'nouveau']), $campaign)->slug)->toBe('nouveau');
 
     $campaign->update(['status' => CampaignStatus::Scheduled]);
 
-    expect(fn () => SaveCampaign::run($this->manager, campaignData(['slug' => 'encore-nouveau', 'organization_id' => $otherOrganization->id]), $campaign))
-        ->toThrow(fn (ValidationException $e) => expect($e->errors())->toHaveKeys(['slug', 'organization_id']));
+    $otherStore = Store::factory()->create();
+    $this->manager->stores()->attach($otherStore);
+    $this->manager->load('stores');
+
+    expect(fn () => SaveCampaign::run($this->manager, campaignData(['slug' => 'encore-nouveau', 'organization_id' => $otherOrganization->id, 'store_id' => $otherStore->id]), $campaign))
+        ->toThrow(fn (ValidationException $e) => expect($e->errors())->toHaveKeys(['slug', 'organization_id', 'store_id']));
 
     expect(SaveCampaign::run($this->manager, campaignData(['slug' => 'nouveau', 'name' => 'Renommée']), $campaign)->name)->toBe('Renommée');
 });

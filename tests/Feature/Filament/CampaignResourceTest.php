@@ -21,7 +21,7 @@ beforeEach(function () {
     $this->store = Store::factory()->create();
     $this->manager = User::factory()->create()->assignRole(Role::Manager);
     $this->manager->stores()->attach($this->store);
-    $this->organization = Organization::factory()->for($this->store)->create(['name' => 'École Laurier', 'default_earned_percentage' => 18]);
+    $this->organization = Organization::factory()->create(['name' => 'École Laurier', 'default_earned_percentage' => 18]);
     $this->design = Design::factory()->for(Category::factory()->withSizes())->create();
 });
 
@@ -33,7 +33,7 @@ it('is closed to store staff', function () {
 });
 
 it('lists only the campaigns of the manager\'s stores', function () {
-    $own = Campaign::factory()->for($this->organization)->create();
+    $own = Campaign::factory()->for($this->store)->for($this->organization)->create();
     $foreign = Campaign::factory()->create();
     $this->actingAs($this->manager);
 
@@ -80,7 +80,7 @@ it('flags pickup dates before the end of sales in the form', function () {
 });
 
 it('fills the edit form with the designs and shows the address locked once published', function () {
-    $campaign = Campaign::factory()->for($this->organization)->create(['status' => CampaignStatus::Scheduled]);
+    $campaign = Campaign::factory()->for($this->store)->for($this->organization)->create(['status' => CampaignStatus::Scheduled]);
     $campaign->designs()->create(['design_id' => $this->design->id])->sizes()->attach($this->design->category->sizes);
     $this->actingAs($this->manager);
     $undoRepeaterFake = Repeater::fake();
@@ -99,7 +99,7 @@ it('fills the edit form with the designs and shows the address locked once publi
 });
 
 it('publishes and duplicates from the edit page', function () {
-    $campaign = Campaign::factory()->for($this->organization)->create(['slug' => 'laurier', 'name' => 'Printemps 2026']);
+    $campaign = Campaign::factory()->for($this->store)->for($this->organization)->create(['slug' => 'laurier', 'name' => 'Printemps 2026']);
     $campaign->designs()->create(['design_id' => $this->design->id])->sizes()->attach($this->design->category->sizes);
     $this->actingAs($this->manager);
 
@@ -130,8 +130,8 @@ it('stops following the names once the subdomain is typed by hand, and follows t
 });
 
 it('keeps following the names on a draft whose subdomain was never typed by hand', function () {
-    $campaign = Campaign::factory()->for($this->organization)->create(['name' => 'Printemps 2027', 'slug' => 'ecole-laurier-printemps-2027']);
-    $custom = Campaign::factory()->for($this->organization)->create(['name' => 'Automne 2027', 'slug' => 'laurier-automne']);
+    $campaign = Campaign::factory()->for($this->store)->for($this->organization)->create(['name' => 'Printemps 2027', 'slug' => 'ecole-laurier-printemps-2027']);
+    $custom = Campaign::factory()->for($this->store)->for($this->organization)->create(['name' => 'Automne 2027', 'slug' => 'laurier-automne']);
     $this->actingAs($this->manager);
 
     Livewire::test(EditCampaign::class, ['record' => $campaign->getRouteKey()])
@@ -214,7 +214,7 @@ it('prefills a new campaign in catalogue order', function () {
 });
 
 it('adds participants from a pasted list and renames one in the participants tab', function () {
-    $campaign = Campaign::factory()->for($this->organization)->create();
+    $campaign = Campaign::factory()->for($this->store)->for($this->organization)->create();
     $this->actingAs($this->manager);
 
     Livewire::test(ParticipantsRelationManager::class, ['ownerRecord' => $campaign, 'pageClass' => EditCampaign::class])

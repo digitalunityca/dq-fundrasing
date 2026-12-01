@@ -32,37 +32,31 @@ it('is closed to store staff', function () {
         ->assertForbidden();
 });
 
-it('lists only the organizations of the manager\'s stores', function () {
-    $own = Organization::factory()->for($this->store)->create();
-    $foreign = Organization::factory()->for($this->otherStore)->create();
+it('lists every organization to a manager, a new one included', function () {
+    $new = Organization::factory()->create();
+    $elsewhere = Organization::factory()->create();
+    Campaign::factory()->for($this->otherStore)->for($elsewhere)->create();
     $this->actingAs($this->manager);
 
-    Livewire::test(ListOrganizations::class)
-        ->assertCanSeeTableRecords([$own])
-        ->assertCanNotSeeTableRecords([$foreign]);
+    Livewire::test(ListOrganizations::class)->assertCanSeeTableRecords([$new, $elsewhere]);
 });
 
-it('lists every organization for a Super Admin', function () {
-    $organizations = Organization::factory()->count(2)->sequence(['store_id' => $this->store->id], ['store_id' => $this->otherStore->id])->create();
-    $this->actingAs(User::factory()->create()->assignRole(Role::SuperAdmin));
+it('shows store staff only the organizations with a campaign in their store', function () {
+    $staff = User::factory()->create()->assignRole(Role::StoreStaff);
+    $staff->stores()->attach($this->store);
+    $own = Organization::factory()->create();
+    Campaign::factory()->for($this->store)->for($own)->create();
+    $foreign = Organization::factory()->create();
+    Campaign::factory()->for($this->otherStore)->for($foreign)->create();
 
-    Livewire::test(ListOrganizations::class)->assertCanSeeTableRecords($organizations);
+    expect(Organization::query()->visibleTo($staff)->pluck('id')->all())->toBe([$own->id]);
 });
 
-it('does not open an organization of another store', function () {
-    $foreign = Organization::factory()->for($this->otherStore)->create();
-
-    $this->actingAs($this->manager)
-        ->get(route('filament.admin.resources.organizations.edit', $foreign))
-        ->assertNotFound();
-});
-
-it('creates an organization with its contact, pre-selecting the manager\'s only store', function () {
+it('creates an organization with its contact', function () {
     $this->actingAs($this->manager);
 
     Livewire::test(CreateOrganization::class)
         ->assertSchemaStateSet([
-            'store_id' => $this->store->id,
             'default_earned_percentage' => config('platform.default_organization_earned_percentage'),
         ])
         ->fillForm([
@@ -77,19 +71,7 @@ it('creates an organization with its contact, pre-selecting the manager\'s only 
         ->assertHasNoFormErrors();
 
     $organization = Organization::firstWhere('name', 'École Laurier');
-    expect($organization->store->is($this->store))->toBeTrue()
-        ->and($organization->contact_email)->toBe('direction@example.com');
-});
-
-it('rejects a store outside the manager\'s list', function () {
-    $this->actingAs($this->manager);
-
-    Livewire::test(CreateOrganization::class)
-        ->fillForm(['name' => 'École Laurier', 'store_id' => $this->otherStore->id, 'default_earned_percentage' => 18])
-        ->call('create')
-        ->assertHasFormErrors(['store_id']);
-
-    expect(Organization::count())->toBe(0);
+    expect($organization->contact_email)->toBe('direction@example.com');
 });
 
 it('rejects a percentage above 100', function () {
@@ -102,7 +84,7 @@ it('rejects a percentage above 100', function () {
 });
 
 it('edits and soft deletes an organization', function () {
-    $organization = Organization::factory()->for($this->store)->create();
+    $organization = Organization::factory()->create();
     $this->actingAs($this->manager);
 
     Livewire::test(EditOrganization::class, ['record' => $organization->getRouteKey()])
@@ -116,27 +98,8 @@ it('edits and soft deletes an organization', function () {
         ->trashed()->toBeTrue();
 });
 
-it('locks the store field once the organization has a campaign, even a deleted one', function () {
-    $locked = Organization::factory()->for($this->store)->create();
-    Campaign::factory()->for($locked)->create()->delete();
-    $free = Organization::factory()->for($this->store)->create();
-    $this->actingAs($this->manager);
-
-    Livewire::test(EditOrganization::class, ['record' => $locked->getRouteKey()])
-        ->assertFormFieldDisabled('organization_tabs.general.store_id')
-        ->assertSee(__('The store can no longer be changed once a campaign exists.'))
-        ->fillForm(['contact_name' => 'Julie Directrice', 'logo' => [UploadedFile::fake()->image('logo.png', 400, 400)]])
-        ->call('save')
-        ->assertHasNoFormErrors();
-
-    Livewire::test(EditOrganization::class, ['record' => $free->getRouteKey()])
-        ->assertFormFieldEnabled('organization_tabs.general.store_id');
-
-    expect($locked->fresh()->store_id)->toBe($this->store->id);
-});
-
-it('refuses a duplicate organization name in the same store, in French for French users', function () {
-    Organization::factory()->for($this->store)->create(['name' => 'École Laurier']);
+it('refuses a duplicate organization name, in French for French users', function () {
+    Organization::factory()->create(['name' => 'École Laurier']);
     $this->manager->update(['locale' => 'fr']);
     app()->setLocale('fr');
     $this->actingAs($this->manager);
@@ -144,7 +107,7 @@ it('refuses a duplicate organization name in the same store, in French for Frenc
     Livewire::test(CreateOrganization::class)
         ->fillForm(['name' => 'ecole  LAURIER', 'default_earned_percentage' => 20])
         ->call('create')
-        ->assertHasFormErrors(['name' => 'Cette succursale a déjà un organisme portant ce nom.']);
+        ->assertHasFormErrors(['name' => 'Un autre organisme porte déjà ce nom.']);
 
     expect(Organization::count())->toBe(1);
 });
@@ -169,7 +132,7 @@ it('checks the contact fields and stores them cleaned up', function () {
 });
 
 it('stores an uploaded logo with a thumbnail, replacing the previous one', function () {
-    $organization = Organization::factory()->for($this->store)->create();
+    $organization = Organization::factory()->create();
     $this->actingAs($this->manager);
 
     $uploadLogo = fn () => Livewire::test(EditOrganization::class, ['record' => $organization->getRouteKey()])

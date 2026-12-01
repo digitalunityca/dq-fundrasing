@@ -53,7 +53,7 @@ class OrganizationResource extends Resource
         /** @var User $user */
         $user = auth()->user();
 
-        return parent::getEloquentQuery()->visibleTo($user)->with('store');
+        return parent::getEloquentQuery()->visibleTo($user);
     }
 
     public static function getPages(): array

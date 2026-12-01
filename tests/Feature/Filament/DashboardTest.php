@@ -22,8 +22,8 @@ beforeEach(function () {
     $this->manager->stores()->attach($this->store);
 
     $open = ['status' => CampaignStatus::Scheduled, 'sale_starts_on' => today()->subDay(), 'sale_ends_on' => today()->addWeek(), 'earned_percentage' => 20];
-    $this->campaign = Campaign::factory()->for(Organization::factory()->for($this->store))->create($open);
-    $this->paidOut = Campaign::factory()->for($this->campaign->organization)->create($open);
+    $this->campaign = Campaign::factory()->for($this->store)->for(Organization::factory())->create($open);
+    $this->paidOut = Campaign::factory()->for($this->store)->for($this->campaign->organization)->create($open);
     $this->foreign = Campaign::factory()->create($open);
 
     foreach ([$this->campaign, $this->paidOut, $this->foreign] as $campaign) {

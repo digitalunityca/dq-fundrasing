@@ -33,7 +33,7 @@ class SaveCampaign
 
     /**
      * @param  array{
-     *     organization_id: int|string, name: string, slug: string, message_fr?: ?string, message_en?: ?string,
+     *     store_id: int|string, organization_id: int|string, name: string, slug: string, message_fr?: ?string, message_en?: ?string,
      *     sale_starts_on: string, sale_ends_on: string, pickup_starts_on: string, pickup_ends_on: string,
      *     earned_percentage: float|int|string,
      *     designs: list<array{design_id: int|string, size_ids?: list<int|string>, flavour_ids?: list<int|string>}>,
@@ -51,21 +51,19 @@ class SaveCampaign
             throw new AuthorizationException(__('This campaign belongs to a store you do not manage.'));
         }
 
-        $organization = Organization::find($data['organization_id'] ?? null);
-
-        if ($organization !== null && ! $actor->canAccessStore($organization->store_id)) {
-            throw new AuthorizationException(__('You can only run campaigns for the organizations of your own stores.'));
+        if (filled($data['store_id'] ?? null) && ! $actor->canAccessStore((int) $data['store_id'])) {
+            throw new AuthorizationException(__('You can only run campaigns in your own stores.'));
         }
 
         $data = $this->clean($data);
 
         $this->validate($data, $campaign);
 
-        return DB::transaction(function () use ($campaign, $data, $organization): Campaign {
+        return DB::transaction(function () use ($campaign, $data): Campaign {
             $campaign->fill(Arr::only($data, [
-                'organization_id', 'name', 'slug', 'message_fr', 'message_en',
+                'store_id', 'organization_id', 'name', 'slug', 'message_fr', 'message_en',
                 'sale_starts_on', 'sale_ends_on', 'pickup_starts_on', 'pickup_ends_on', 'earned_percentage',
-            ]) + ['store_id' => $organization->store_id])->save();
+            ]))->save();
 
             $this->syncDesigns($campaign, $data['designs']);
 
@@ -99,6 +97,7 @@ class SaveCampaign
     private function validate(array $data, Campaign $campaign): void
     {
         $validator = Validator::make($data, [
+            'store_id' => ['required', 'integer', Rule::exists('stores', 'id')->withoutTrashed()],
             'organization_id' => ['required', 'integer', Rule::exists('organizations', 'id')->withoutTrashed()],
             'name' => ['required', 'string', 'max:255', 'regex:/\pL/u'],
             'slug' => ['required', 'string', new CampaignSlug($campaign)],
@@ -133,6 +132,10 @@ class SaveCampaign
 
                 if ((int) $data['organization_id'] !== $campaign->organization_id) {
                     $validator->errors()->add('organization_id', __('The organization can\'t change once the campaign has been published.'));
+                }
+
+                if ((int) $data['store_id'] !== $campaign->store_id) {
+                    $validator->errors()->add('store_id', __('The store can\'t change once the campaign has been published.'));
                 }
             }
 

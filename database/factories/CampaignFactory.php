@@ -5,6 +5,7 @@ namespace Database\Factories;
 use App\Enums\CampaignStatus;
 use App\Models\Campaign;
 use App\Models\Organization;
+use App\Models\Store;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
@@ -17,7 +18,7 @@ class CampaignFactory extends Factory
 
         return [
             'organization_id' => Organization::factory(),
-            'store_id' => fn (array $attributes) => Organization::find($attributes['organization_id'])->store_id,
+            'store_id' => Store::factory(),
             'name' => 'Campagne '.fake()->year(),
             'slug' => Str::slug(fake()->unique()->words(2, true)),
             'sale_starts_on' => $saleStart,

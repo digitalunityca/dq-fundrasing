@@ -49,15 +49,15 @@ class NotTaken implements ValidationRule
         );
     }
 
-    public static function organizationName(int|string|null $storeId, ?Organization $ignore = null): self
+    public static function organizationName(?Organization $ignore = null): self
     {
         return new self(
-            fn (): Builder => Organization::withTrashed()->where('store_id', $storeId),
+            fn (): Builder => Organization::withTrashed(),
             'name',
             Text::name(...),
             $ignore,
-            __('This store already has an organization with this name.'),
-            __('An archived organization in this store already has this name. Restore it instead.'),
+            __('Another organization already has this name.'),
+            __('An archived organization already has this name. Restore it instead.'),
         );
     }
 

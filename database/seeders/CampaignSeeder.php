@@ -8,6 +8,7 @@ use App\Enums\CampaignStatus;
 use App\Models\Campaign;
 use App\Models\Category;
 use App\Models\Organization;
+use App\Models\Store;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -31,20 +32,21 @@ class CampaignSeeder extends Seeder
         ]))->values()->all();
 
         $samples = [
-            ['École Paul-Bruchési', 'paul-bruchesi', 'Automne', today()->subWeeks(5), CampaignStatus::Scheduled, 20],
-            ['École primaire Les Explorateurs', 'les-explorateurs', 'Hiver', today()->subWeek(), CampaignStatus::Scheduled, 16],
-            ['École Pierre-D\'Iberville', 'pierre-d-iberville', 'Noël', today()->subDays(3), CampaignStatus::Scheduled, 18],
-            ['Club de soccer FC Laval', 'fc-laval', 'Tournoi d\'été', today()->subDays(10), CampaignStatus::Scheduled, 22],
-            ['Collège Charles-Lemoyne', 'charles-lemoyne', 'Voyage à Québec', today()->subDays(1), CampaignStatus::Scheduled, 0],
-            ['Troupe de théâtre Le Rideau', 'le-rideau', 'Spectacle de fin d\'année', today()->subDays(5), CampaignStatus::Scheduled, 12],
-            ['École Laurier', 'ecole-laurier', 'Printemps', today()->addWeeks(2), CampaignStatus::Scheduled, 24],
-            ['École Saint-Martin', 'saint-martin', 'Fête des mères', today()->addMonths(2), CampaignStatus::Draft, 0],
+            ['École Paul-Bruchési', 'DQ Montréal Plateau', 'paul-bruchesi', 'Automne', today()->subWeeks(5), CampaignStatus::Scheduled, 20],
+            ['École primaire Les Explorateurs', 'DQ Laval', 'les-explorateurs', 'Hiver', today()->subWeek(), CampaignStatus::Scheduled, 16],
+            ['École Pierre-D\'Iberville', 'DQ Longueuil', 'pierre-d-iberville', 'Noël', today()->subDays(3), CampaignStatus::Scheduled, 18],
+            ['Club de soccer FC Laval', 'DQ Laval', 'fc-laval', 'Tournoi d\'été', today()->subDays(10), CampaignStatus::Scheduled, 22],
+            ['Collège Charles-Lemoyne', 'DQ Longueuil', 'charles-lemoyne', 'Voyage à Québec', today()->subDays(1), CampaignStatus::Scheduled, 0],
+            ['Troupe de théâtre Le Rideau', 'DQ Montréal Plateau', 'le-rideau', 'Spectacle de fin d\'année', today()->subDays(5), CampaignStatus::Scheduled, 12],
+            ['École Laurier', 'DQ Montréal Plateau', 'ecole-laurier', 'Printemps', today()->addWeeks(2), CampaignStatus::Scheduled, 24],
+            ['École Saint-Martin', 'DQ Laval', 'saint-martin', 'Fête des mères', today()->addMonths(2), CampaignStatus::Draft, 0],
         ];
 
-        foreach ($samples as [$organizationName, $slug, $name, $saleStart, $status, $participants]) {
+        foreach ($samples as [$organizationName, $storeName, $slug, $name, $saleStart, $status, $participants]) {
             $organization = Organization::firstWhere('name', $organizationName);
+            $store = Store::firstWhere('name', $storeName);
 
-            if ($organization === null) {
+            if ($organization === null || $store === null) {
                 continue;
             }
 
@@ -60,6 +62,7 @@ class CampaignSeeder extends Seeder
             }
 
             $campaign = SaveCampaign::run($admin, [
+                'store_id' => $store->id,
                 'organization_id' => $organization->id,
                 'name' => "{$name} {$saleStart->year}",
                 'slug' => $slug,

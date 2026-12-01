@@ -6,7 +6,7 @@ use App\Filament\Resources\Stores\Pages\CreateStore;
 use App\Filament\Resources\Stores\Pages\EditStore;
 use App\Filament\Resources\Stores\Pages\ListStores;
 use App\Filament\Resources\Stores\Pages\ViewStore;
-use App\Models\Organization;
+use App\Models\Campaign;
 use App\Models\PaymentMethod;
 use App\Models\Store;
 use App\Models\User;
@@ -228,9 +228,8 @@ it('soft deletes a store', function () {
     expect($this->otherStore->fresh()->trashed())->toBeTrue();
 });
 
-it('keeps a store with organizations from being deleted', function () {
-    Organization::factory()->for($this->store)->create();
-    Organization::factory()->for($this->otherStore)->create()->delete();
+it('keeps a store with campaigns, even archived ones, from being deleted', function () {
+    Campaign::factory()->for($this->store)->create()->delete();
     $this->actingAs($this->admin);
 
     Livewire::test(EditStore::class, ['record' => $this->store->getRouteKey()])

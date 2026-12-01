@@ -38,6 +38,7 @@ class DuplicateCampaign
         return SaveCampaign::run($actor, Arr::only($data, [
             'name', 'slug', 'sale_starts_on', 'sale_ends_on', 'pickup_starts_on', 'pickup_ends_on',
         ]) + [
+            'store_id' => $source->store_id,
             'organization_id' => $source->organization_id,
             'message_fr' => $source->message_fr,
             'message_en' => $source->message_en,

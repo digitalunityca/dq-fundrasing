@@ -18,9 +18,8 @@ beforeEach(function () {
     $this->manager->stores()->attach($this->store);
 });
 
-it('creates an organization in one of the manager\'s stores', function () {
+it('creates an organization without any store: each campaign picks its own', function () {
     $organization = SaveOrganization::run($this->manager, [
-        'store_id' => $this->store->id,
         'name' => 'École Laurier',
         'contact_name' => 'Julie Directrice',
         'contact_email' => 'direction@example.com',
@@ -28,65 +27,30 @@ it('creates an organization in one of the manager\'s stores', function () {
     ]);
 
     expect($organization->exists)->toBeTrue()
-        ->and($organization->store->is($this->store))->toBeTrue()
         ->and($organization->default_earned_percentage)->toBe('15.00');
 });
 
-it('refuses a store the manager does not run', function () {
-    SaveOrganization::run($this->manager, [
-        'store_id' => $this->otherStore->id,
-        'name' => 'École Laurier',
-        'default_earned_percentage' => 15,
-    ]);
-})->throws(AuthorizationException::class);
+it('lets a manager edit any organization, even one whose campaigns run in another store', function () {
+    $organization = Organization::factory()->create();
+    Campaign::factory()->for($this->otherStore)->for($organization)->create();
 
-it('refuses to edit an organization of another store, or move one there', function (string $case) {
-    $organization = $case === 'foreign organization'
-        ? Organization::factory()->for($this->otherStore)->create()
-        : Organization::factory()->for($this->store)->create();
-    $targetStore = $case === 'foreign organization' ? $this->store : $this->otherStore;
+    SaveOrganization::run($this->manager, ['name' => 'Renommée', 'contact_name' => 'Julie Directrice', 'default_earned_percentage' => 10], $organization);
 
-    SaveOrganization::run($this->manager, ['store_id' => $targetStore->id, 'name' => 'Renamed', 'contact_name' => 'Julie Directrice', 'default_earned_percentage' => 10], $organization);
-})->with(['foreign organization', 'move away'])->throws(AuthorizationException::class);
-
-it('lets a Super Admin save an organization in any store', function () {
-    $admin = User::factory()->create()->assignRole(Role::SuperAdmin);
-
-    $organization = SaveOrganization::run($admin, ['store_id' => $this->otherStore->id, 'name' => 'École Laurier', 'contact_name' => 'Julie Directrice', 'default_earned_percentage' => 20]);
-
-    expect($organization->store->is($this->otherStore))->toBeTrue();
+    expect($organization->fresh()->name)->toBe('Renommée');
 });
 
-it('refuses an organization name already used in the store, even typed differently', function () {
-    Organization::factory()->for($this->store)->create(['name' => 'École Laurier']);
+it('refuses store staff', function () {
+    $staff = User::factory()->create()->assignRole(Role::StoreStaff);
 
-    SaveOrganization::run($this->manager, ['store_id' => $this->store->id, 'name' => 'ECOLE LAURIER', 'contact_name' => 'Julie Directrice', 'default_earned_percentage' => 20]);
+    SaveOrganization::run($staff, ['name' => 'École Laurier', 'contact_name' => 'Julie Directrice', 'default_earned_percentage' => 20]);
+})->throws(AuthorizationException::class);
+
+it('refuses an organization name already used, even typed differently', function () {
+    Organization::factory()->create(['name' => 'École Laurier']);
+
+    SaveOrganization::run($this->manager, ['name' => 'ECOLE LAURIER', 'contact_name' => 'Julie Directrice', 'default_earned_percentage' => 20]);
 })->throws(ValidationException::class);
 
 it('requires a contact name', function () {
-    SaveOrganization::run($this->manager, ['store_id' => $this->store->id, 'name' => 'École Laurier', 'default_earned_percentage' => 20]);
+    SaveOrganization::run($this->manager, ['name' => 'École Laurier', 'default_earned_percentage' => 20]);
 })->throws(ValidationException::class);
-
-it('moves an organization to another store only while it has no campaign', function (bool $hasCampaign, bool $campaignDeleted) {
-    $admin = User::factory()->create()->assignRole(Role::SuperAdmin);
-    $organization = Organization::factory()->for($this->store)->create();
-
-    if ($hasCampaign) {
-        $campaign = Campaign::factory()->for($organization)->create();
-        $campaignDeleted && $campaign->delete();
-    }
-
-    $move = fn () => SaveOrganization::run($admin, ['store_id' => $this->otherStore->id, 'name' => $organization->name, 'contact_name' => 'Julie Directrice', 'default_earned_percentage' => 10], $organization);
-
-    if ($hasCampaign) {
-        expect($move)->toThrow(ValidationException::class);
-        expect($organization->fresh()->store_id)->toBe($this->store->id);
-    } else {
-        $move();
-        expect($organization->fresh()->store_id)->toBe($this->otherStore->id);
-    }
-})->with([
-    'without a campaign' => [false, false],
-    'with a campaign' => [true, false],
-    'with a deleted campaign' => [true, true],
-]);

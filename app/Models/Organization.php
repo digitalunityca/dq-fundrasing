@@ -2,9 +2,10 @@
 
 namespace App\Models;
 
-use App\Models\Concerns\BelongsToStore;
+use App\Enums\Permission;
 use App\Support\Text;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -15,10 +16,10 @@ use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
-#[Fillable(['store_id', 'name', 'contact_name', 'contact_email', 'contact_phone', 'default_earned_percentage'])]
+#[Fillable(['name', 'contact_name', 'contact_email', 'contact_phone', 'default_earned_percentage'])]
 class Organization extends Model implements HasMedia
 {
-    use BelongsToStore, HasFactory, InteractsWithMedia, SoftDeletes;
+    use HasFactory, InteractsWithMedia, SoftDeletes;
 
     protected function casts(): array
     {
@@ -66,10 +67,18 @@ class Organization extends Model implements HasMedia
             ->nonQueued();
     }
 
-    /** Once a campaign exists (even a deleted one), the organization stays in its store: orders and payouts follow it. */
-    public function isStoreLocked(): bool
+    /**
+     * Who sees an organization in the admin: anyone who manages organizations
+     * sees them all (a new one has no campaign yet); others see those with
+     * a campaign in one of their stores.
+     */
+    public function scopeVisibleTo(Builder $query, User $user): void
     {
-        return $this->exists && $this->campaigns()->withTrashed()->exists();
+        if ($user->isSuperAdmin() || $user->can(Permission::ManageOrganizations->value)) {
+            return;
+        }
+
+        $query->whereHas('campaigns', fn (Builder $campaigns) => $campaigns->withTrashed()->whereIn('store_id', $user->stores->modelKeys()));
     }
 
     public function campaigns(): HasMany

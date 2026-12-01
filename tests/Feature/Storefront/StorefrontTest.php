@@ -16,7 +16,7 @@ use Livewire\Livewire;
 
 beforeEach(function () {
     $this->campaign = Campaign::factory()
-        ->for(Organization::factory()->for(Store::factory()->withStripe()), 'organization')
+        ->for(Store::factory()->withStripe())->for(Organization::factory())
         ->create([
             'slug' => 'ecole-laurier',
             'status' => CampaignStatus::Scheduled,

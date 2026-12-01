@@ -59,7 +59,7 @@ it('marks the paid payment refunded, with who did it, when the order is marked r
     $store = Store::factory()->create();
     $manager = User::factory()->create()->assignRole(Role::Manager);
     $manager->stores()->attach($store);
-    $order = Order::factory()->paid()->create(['campaign_id' => Campaign::factory()->for(Organization::factory()->for($store))->create()->id]);
+    $order = Order::factory()->paid()->create(['campaign_id' => Campaign::factory()->for($store)->for(Organization::factory())->create()->id]);
     $payment = Payment::factory()->for($order)->succeeded()->create();
 
     MarkOrderRefunded::run($manager, $order);

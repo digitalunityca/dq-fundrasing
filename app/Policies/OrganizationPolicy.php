@@ -59,8 +59,9 @@ class OrganizationPolicy
         return false;
     }
 
+    /** Organizations aren't tied to a store, so whoever manages organizations manages them all. */
     private function managesOrganizationsOf(User $user, Organization $organization): bool
     {
-        return $user->can(Permission::ManageOrganizations->value) && $user->canAccessStore($organization->store_id);
+        return $user->can(Permission::ManageOrganizations->value);
     }
 }

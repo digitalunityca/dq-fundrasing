@@ -29,7 +29,7 @@ beforeEach(function () {
     $this->manager->stores()->attach($this->store);
     $this->staff = User::factory()->create()->assignRole(Role::StoreStaff);
     $this->staff->stores()->attach($this->store);
-    $this->campaign = Campaign::factory()->for(Organization::factory()->for($this->store))->create(['status' => CampaignStatus::Scheduled, 'earned_percentage' => 20]);
+    $this->campaign = Campaign::factory()->for($this->store)->for(Organization::factory())->create(['status' => CampaignStatus::Scheduled, 'earned_percentage' => 20]);
     $this->order = Order::factory()->paid()->create(['campaign_id' => $this->campaign->id, 'number' => 'DQ-7K3M9P', 'buyer_email' => 'helene@example.com', 'subtotal_cents' => 10000, 'total_cents' => 10000]);
 });
 
@@ -72,7 +72,7 @@ it('hides the refund from store staff and refuses unpaid orders', function () {
 });
 
 it('filters orders by organization and campaign, and by pickup and order dates', function () {
-    $otherCampaign = Campaign::factory()->for(Organization::factory()->for($this->store))->create(['status' => CampaignStatus::Scheduled]);
+    $otherCampaign = Campaign::factory()->for($this->store)->for(Organization::factory())->create(['status' => CampaignStatus::Scheduled]);
     $other = Order::factory()->paid()->create(['campaign_id' => $otherCampaign->id, 'pickup_date' => today()->addMonths(2)->toDateString()]);
     $this->actingAs($this->manager);
 

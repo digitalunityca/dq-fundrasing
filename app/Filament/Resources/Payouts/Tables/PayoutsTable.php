@@ -20,6 +20,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class PayoutsTable
 {
@@ -63,7 +64,7 @@ class PayoutsTable
             ->filters([
                 SelectFilter::make('organization_id')
                     ->label(__('Organization'))
-                    ->options(fn (): array => Organization::query()->visibleTo(self::user())->orderBy('name')->pluck('name', 'id')->all())
+                    ->options(fn (): array => Organization::query()->whereHas('campaigns', fn (Builder $campaigns) => $campaigns->withTrashed()->visibleTo(self::user()))->orderBy('name')->pluck('name', 'id')->all())
                     ->searchable(),
                 SelectFilter::make('campaign_id')
                     ->label(__('Campaign'))

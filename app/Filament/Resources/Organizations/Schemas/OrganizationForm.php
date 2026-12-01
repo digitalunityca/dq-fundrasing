@@ -3,18 +3,14 @@
 namespace App\Filament\Resources\Organizations\Schemas;
 
 use App\Models\Organization;
-use App\Models\Store;
-use App\Models\User;
 use App\Rules\NotTaken;
 use App\Rules\PersonName;
 use App\Rules\PhoneNumber;
 use App\Support\Text;
-use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
-use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 
@@ -49,15 +45,8 @@ class OrganizationForm
                     ->maxLength(255)
                     ->regex('/\pL/u')
                     ->validationMessages(['regex' => __('The organization name must contain letters.')])
-                    ->rule(fn (Get $get, ?Organization $record): NotTaken => NotTaken::organizationName($get('store_id'), $record))
+                    ->rule(fn (?Organization $record): NotTaken => NotTaken::organizationName($record))
                     ->columnSpanFull(),
-                Select::make('store_id')
-                    ->label(__('Store'))
-                    ->options(fn (): array => self::storeOptions())
-                    ->default(fn (): ?int => count($options = self::storeOptions()) === 1 ? array_key_first($options) : null)
-                    ->disabled(fn (?Organization $record): bool => (bool) $record?->isStoreLocked())
-                    ->helperText(fn (?Organization $record): ?string => $record?->isStoreLocked() ? __('The store can no longer be changed once a campaign exists.') : null)
-                    ->required(),
                 TextInput::make('default_earned_percentage')
                     ->label(__('Default earned percentage'))
                     ->helperText(__('Copied to each new campaign, where it can be changed.'))
@@ -117,14 +106,5 @@ class OrganizationForm
                     ->maxSize(2048)
                     ->helperText(__('JPG, PNG or WebP, 2 MB max.')),
             ]);
-    }
-
-    /** @return array<int, string> */
-    private static function storeOptions(): array
-    {
-        /** @var User $user */
-        $user = auth()->user();
-
-        return Store::query()->visibleTo($user)->orderBy('name')->pluck('name', 'id')->all();
     }
 }

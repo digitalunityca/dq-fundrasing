@@ -9,6 +9,7 @@ use App\Models\CampaignDesign;
 use App\Models\Category;
 use App\Models\Design;
 use App\Models\Organization;
+use App\Models\Store;
 use App\Models\User;
 use App\Rules\CampaignSlug;
 use App\Support\Money;
@@ -78,6 +79,7 @@ class CampaignForm
             ->columns(2)
             ->schema([
                 self::organizationSelect(),
+                self::storeSelect(),
                 TextInput::make('name')
                     ->label(__('Name'))
                     ->placeholder(__('Spring :year', ['year' => now()->year + 1]))
@@ -375,13 +377,29 @@ class CampaignForm
         /** @var User $user */
         $user = auth()->user();
 
-        return Organization::query()
-            ->visibleTo($user)
-            ->with('store')
-            ->orderBy('name')
-            ->get()
-            ->mapWithKeys(fn (Organization $organization): array => [$organization->id => "{$organization->name} · {$organization->store->name}"])
-            ->all();
+        return Organization::query()->visibleTo($user)->orderBy('name')->pluck('name', 'id')->all();
+    }
+
+    /** The store that makes and sells the cakes; prefilled when the user runs only one. */
+    private static function storeSelect(): Select
+    {
+        return Select::make('store_id')
+            ->label(__('Store'))
+            ->options(fn (): array => self::storeOptions())
+            ->default(fn (): ?int => count(self::storeOptions()) === 1 ? array_key_first(self::storeOptions()) : null)
+            ->required()
+            ->disabled(fn (?Campaign $record): bool => (bool) $record?->isSlugLocked())
+            ->dehydrated()
+            ->helperText(fn (?Campaign $record): ?string => $record?->isSlugLocked() ? __('Locked: the campaign has been published.') : null);
+    }
+
+    /** @return array<int, string> */
+    private static function storeOptions(): array
+    {
+        /** @var User $user */
+        $user = auth()->user();
+
+        return Store::query()->visibleTo($user)->orderBy('name')->pluck('name', 'id')->all();
     }
 
     /**

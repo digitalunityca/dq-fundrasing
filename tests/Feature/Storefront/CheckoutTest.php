@@ -28,7 +28,7 @@ use Livewire\Livewire;
 
 beforeEach(function () {
     $this->store = Store::factory()->withStripe()->create(['name' => 'DQ Laval']);
-    $this->campaign = Campaign::factory()->for(Organization::factory()->for($this->store), 'organization')->create([
+    $this->campaign = Campaign::factory()->for($this->store)->for(Organization::factory())->create([
         'slug' => 'ecole-laurier',
         'status' => CampaignStatus::Scheduled,
         'sale_starts_on' => today()->subDay(),

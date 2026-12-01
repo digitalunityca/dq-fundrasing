@@ -20,7 +20,7 @@ beforeEach(function () {
     $this->store = Store::factory()->create();
     $this->manager = User::factory()->create()->assignRole(Role::Manager);
     $this->manager->stores()->attach($this->store);
-    $this->campaign = Campaign::factory()->for(Organization::factory()->for($this->store))->create(['slug' => 'laurier', 'earned_percentage' => 17.5]);
+    $this->campaign = Campaign::factory()->for($this->store)->for(Organization::factory())->create(['slug' => 'laurier', 'earned_percentage' => 17.5]);
 
     $design = Design::factory()->for(Category::factory()->withSizes())->create();
     $item = $this->campaign->designs()->create(['design_id' => $design->id, 'position' => 0]);

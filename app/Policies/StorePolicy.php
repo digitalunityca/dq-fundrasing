@@ -33,15 +33,15 @@ class StorePolicy
         return $this->managesStore($user, $store);
     }
 
-    /** A store keeps its organizations: they have to be moved or deleted first. */
+    /** A store with campaigns stays, so their orders and payouts keep their store. */
     public function delete(User $user, Store $store): Response
     {
         if (! $this->managesStore($user, $store)) {
             return Response::deny();
         }
 
-        return $store->organizations()->exists()
-            ? Response::deny(__('This store has organizations and cannot be deleted.'))
+        return $store->campaigns()->withTrashed()->exists()
+            ? Response::deny(__('This store has campaigns and cannot be deleted.'))
             : Response::allow();
     }
 

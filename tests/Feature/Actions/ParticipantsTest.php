@@ -18,7 +18,7 @@ beforeEach(function () {
     $this->store = Store::factory()->create();
     $this->manager = User::factory()->create()->assignRole(Role::Manager);
     $this->manager->stores()->attach($this->store);
-    $this->campaign = Campaign::factory()->for(Organization::factory()->for($this->store))->create();
+    $this->campaign = Campaign::factory()->for($this->store)->for(Organization::factory())->create();
 });
 
 it('adds one participant per pasted line, skipping blanks and names already there', function () {

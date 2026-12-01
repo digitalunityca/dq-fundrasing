@@ -147,8 +147,9 @@ class OrdersTable
                     }),
                 Select::make('organization_id')
                     ->label(__('Organization'))
-                    ->options(fn (Get $get): array => Organization::query()->visibleTo(self::user())
-                        ->when($get('store_id'), fn (Builder $query, mixed $storeId) => $query->where('store_id', $storeId))
+                    ->options(fn (Get $get): array => Organization::query()
+                        ->whereHas('campaigns', fn (Builder $campaigns) => $campaigns->withTrashed()->visibleTo(self::user())
+                            ->when($get('store_id'), fn (Builder $query, mixed $storeId) => $query->where('store_id', $storeId)))
                         ->orderBy('name')->pluck('name', 'id')->all())
                     ->searchable()
                     ->live()

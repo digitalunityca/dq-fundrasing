@@ -20,7 +20,7 @@ beforeEach(function () {
     $this->store = Store::factory()->create();
     $this->manager = User::factory()->create()->assignRole(Role::Manager);
     $this->manager->stores()->attach($this->store);
-    $this->campaign = Campaign::factory()->for(Organization::factory()->for($this->store))->create(['status' => CampaignStatus::Scheduled, 'earned_percentage' => 20]);
+    $this->campaign = Campaign::factory()->for($this->store)->for(Organization::factory())->create(['status' => CampaignStatus::Scheduled, 'earned_percentage' => 20]);
 });
 
 it('is closed to store staff', function () {

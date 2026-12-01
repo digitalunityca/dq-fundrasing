@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\Organization;
-use App\Models\Store;
 use App\Models\User;
 use App\Rules\NotTaken;
 use Illuminate\Support\Facades\Validator;
@@ -37,33 +36,27 @@ it('lets a user keep their own email', function () {
 it('treats organization names that differ by accents, case, spaces or apostrophes as the same', function (string $typed) {
     $organization = Organization::factory()->create(['name' => "École Pierre-D'Iberville"]);
 
-    expect(errorFor(NotTaken::organizationName($organization->store_id), $typed))->toBe('This store already has an organization with this name.');
+    expect(errorFor(NotTaken::organizationName(), $typed))->toBe('Another organization already has this name.');
 })->with(["ecole pierre-d'iberville", 'ÉCOLE  PIERRE-D’IBERVILLE', ' Ecole Pierre-D’Iberville ']);
-
-it('allows the same organization name in another store', function () {
-    Organization::factory()->create(['name' => 'École Laurier']);
-
-    expect(errorFor(NotTaken::organizationName(Store::factory()->create()->id), 'École Laurier'))->toBeNull();
-});
 
 it('asks to restore an archived organization instead of creating it again', function () {
     $organization = Organization::factory()->create(['name' => 'École Laurier']);
     $organization->delete();
 
-    expect(errorFor(NotTaken::organizationName($organization->store_id), 'Ecole Laurier'))
-        ->toBe('An archived organization in this store already has this name. Restore it instead.');
+    expect(errorFor(NotTaken::organizationName(), 'Ecole Laurier'))
+        ->toBe('An archived organization already has this name. Restore it instead.');
 });
 
 it('lets an organization keep its own name', function () {
     $organization = Organization::factory()->create(['name' => 'École Laurier']);
 
-    expect(errorFor(NotTaken::organizationName($organization->store_id, $organization), 'école laurier'))->toBeNull();
+    expect(errorFor(NotTaken::organizationName($organization), 'école laurier'))->toBeNull();
 });
 
 it('explains duplicates in French', function () {
     app()->setLocale('fr');
     $organization = Organization::factory()->create(['name' => 'École Laurier']);
 
-    expect(errorFor(NotTaken::organizationName($organization->store_id), 'ecole laurier'))
-        ->toBe('Cette succursale a déjà un organisme portant ce nom.');
+    expect(errorFor(NotTaken::organizationName(), 'ecole laurier'))
+        ->toBe('Un autre organisme porte déjà ce nom.');
 });

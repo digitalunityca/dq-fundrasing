@@ -21,7 +21,7 @@ beforeEach(function () {
     $this->manager->stores()->attach($this->store);
 
     // Sales ended yesterday; 2 × 100 $ paid at 20 % = 40 $ earned.
-    $this->campaign = Campaign::factory()->for(Organization::factory()->for($this->store))->create([
+    $this->campaign = Campaign::factory()->for($this->store)->for(Organization::factory())->create([
         'status' => CampaignStatus::Scheduled,
         'sale_starts_on' => today()->subWeeks(2),
         'sale_ends_on' => today()->subDay(),

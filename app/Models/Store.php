@@ -128,11 +128,6 @@ class Store extends Model
         return $this->belongsToMany(User::class);
     }
 
-    public function organizations(): HasMany
-    {
-        return $this->hasMany(Organization::class);
-    }
-
     public function campaigns(): HasMany
     {
         return $this->hasMany(Campaign::class);
