@@ -90,6 +90,13 @@ class CampaignPage extends Component
             'participants' => $this->isSelling() ? $cart->participantChoices() : collect(),
             'participantChoice' => $cart->participantChoice(),
             'otherCampaign' => $this->isSelling() ? $cart->otherCampaign() : null,
+            'sellingCampaigns' => $this->isSelling() ? collect() : Campaign::query()
+                ->whereCurrentStatus(CampaignStatus::Open)
+                ->whereKeyNot($this->campaign->id)
+                ->with(['organization.media', 'media'])
+                ->orderBy('sale_ends_on')
+                ->orderBy('name')
+                ->get(),
         ])->title($this->campaign->organization->name.' · '.$this->campaign->name);
     }
 }

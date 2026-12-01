@@ -35,7 +35,10 @@
     @if ($status !== CampaignStatus::Open)
         {{-- Outside the sale period: an info page, never an error --}}
         <section class="mt-6 rounded-3xl bg-white p-8 text-center">
-            @if ($status === CampaignStatus::Scheduled)
+            @if ($status === CampaignStatus::Draft)
+                <h2 class="text-xl font-bold">{{ __('This campaign is not online yet') }}</h2>
+                <p class="mt-2 text-muted">{{ __('Come back soon. Thank you for supporting the organization!') }}</p>
+            @elseif ($status === CampaignStatus::Scheduled)
                 <h2 class="text-xl font-bold">{{ __('Sales open on :date', ['date' => $dayMonth($campaign->sale_starts_on)]) }}</h2>
                 <p class="mt-2 text-muted">{{ __('Come back then to order your cakes. Thank you for supporting the organization!') }}</p>
             @else
@@ -45,6 +48,18 @@
                 <p class="mt-1 text-muted">{{ __('Thank you for supporting the organization!') }}</p>
             @endif
         </section>
+
+        {{-- Point the visitor to the campaigns selling today --}}
+        @if ($sellingCampaigns->isNotEmpty())
+            <section class="mt-10" aria-labelledby="other-campaigns-heading">
+                <h2 id="other-campaigns-heading" class="text-xl font-bold">{{ __('Campaigns on now') }}</h2>
+                <ul class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($sellingCampaigns as $sellingCampaign)
+                        @include('storefront.partials.campaign-card', ['campaign' => $sellingCampaign, 'headingTag' => 'h3'])
+                    @endforeach
+                </ul>
+            </section>
+        @endif
     @else
         {{-- Jump to a category --}}
         @if ($sections->count() > 1)
