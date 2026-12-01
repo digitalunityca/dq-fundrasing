@@ -47,6 +47,8 @@
                     </a>
                     @if ($campaign)
                         <livewire:storefront.cart-badge :campaign="$campaign" />
+                    @elseif ($cartCampaign = \App\Support\Cart::activeCampaign())
+                        <livewire:storefront.cart-badge :campaign="$cartCampaign" :show-campaign="true" />
                     @endif
                 </nav>
             </div>

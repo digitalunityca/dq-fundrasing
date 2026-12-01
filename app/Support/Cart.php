@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\CampaignStatus;
 use App\Models\Campaign;
 use App\Models\CampaignDesign;
 use App\Models\Participant;
@@ -86,13 +87,30 @@ class Cart
      */
     public function otherCampaign(): ?Campaign
     {
-        $campaignIds = collect((array) $this->session->get('cart', []))
-            ->filter(fn (mixed $quantities, int|string $campaignId): bool => (int) $campaignId !== $this->campaign->id && array_sum(array_map('intval', (array) $quantities)) > 0)
+        return self::activeCampaign(except: $this->campaign);
+    }
+
+    /**
+     * The campaign whose cart holds products, if any, among those still
+     * selling (a cart left on an ended campaign can't be ordered, so it
+     * never blocks or shows).
+     */
+    public static function activeCampaign(?Campaign $except = null): ?Campaign
+    {
+        $campaignIds = collect((array) session()->get('cart', []))
+            ->filter(fn (mixed $quantities, int|string $campaignId): bool => (int) $campaignId !== $except?->id && array_sum(array_map('intval', (array) $quantities)) > 0)
             ->keys();
 
-        return $campaignIds->isEmpty()
-            ? null
-            : Campaign::query()->whereKey($campaignIds->all())->with('organization')->get()->first(fn (Campaign $campaign): bool => ! self::for($campaign)->isEmpty());
+        if ($campaignIds->isEmpty()) {
+            return null;
+        }
+
+        return Campaign::query()
+            ->whereKey($campaignIds->all())
+            ->whereCurrentStatus(CampaignStatus::Open)
+            ->with('organization')
+            ->get()
+            ->first(fn (Campaign $campaign): bool => ! self::for($campaign)->isEmpty());
     }
 
     public function clear(): void

@@ -181,3 +181,21 @@ it('lists the campaigns on now on the page of a campaign that has ended', functi
         ->assertSee('Campagnes en cours')
         ->assertSee($selling->url());
 });
+
+it('shows the cart on the home page with the campaign it belongs to, and ignores a cart left on an ended campaign', function () {
+    $offer = $this->campaign->designs()->with('flavours')->get()->first(fn (CampaignDesign $offer): bool => $offer->flavours->isEmpty());
+
+    $this->get(siteUrl())->assertDontSee('Panier pour');
+
+    Cart::for($this->campaign)->add($offer->id, $offer->sizes->first()->id);
+
+    $this->get(siteUrl())->assertOk()
+        ->assertSee('Panier pour')
+        ->assertSee($this->campaign->organization->name.' · '.$this->campaign->name)
+        ->assertSee(storefrontUrl('commande'));
+
+    $this->campaign->update(['sale_starts_on' => today()->subWeeks(3), 'sale_ends_on' => today()->subWeek()]);
+
+    $this->get(siteUrl())->assertDontSee('Panier pour');
+    expect(Cart::activeCampaign())->toBeNull();
+});
