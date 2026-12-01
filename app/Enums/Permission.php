@@ -25,6 +25,7 @@ enum Permission: string implements HasLabel
     case ManagePayouts = 'manage payouts';
     case ViewProductionList = 'view production list';
     case ManagePages = 'manage pages';
+    case ManageLeads = 'manage leads';
 
     public function getLabel(): string
     {
@@ -45,6 +46,7 @@ enum Permission: string implements HasLabel
             self::ManagePayouts => __('Manage organization payouts'),
             self::ViewProductionList => __('View the production list'),
             self::ManagePages => __('Manage storefront pages'),
+            self::ManageLeads => __('Manage campaign requests'),
         };
     }
 
@@ -64,6 +66,7 @@ enum Permission: string implements HasLabel
                 self::ViewReports,
                 self::ManagePayouts,
                 self::ViewProductionList,
+                self::ManageLeads,
             ],
             Role::StoreStaff => [
                 self::ViewOrders,
