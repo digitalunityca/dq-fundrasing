@@ -89,16 +89,6 @@
 
                     </div>
 
-                    @if ($step < 3)
-                    <div class="mt-4 hidden lg:block" wire:key="turnstile-desktop" wire:ignore
-                         x-data="{ id: null, render() { if (this.id !== null || ! this.$el.offsetParent || ! window.turnstile) { return; } this.id = turnstile.render(this.$refs.widget, { sitekey: @js(config('services.turnstile.site_key')), language: @js(app()->getLocale()), callback: (token) => this.$wire.turnstileToken = token, 'expired-callback': () => this.$wire.turnstileToken = '' }); } }"
-                         x-init="render(); window.addEventListener('turnstile-ready', () => render(), { once: true })"
-                         x-on:resize.window.debounce.200ms="render()"
-                         x-on:turnstile-reset.window="id !== null && turnstile.reset(id)">
-                        <div x-ref="widget"></div>
-                    </div>
-                    @error('turnstileToken') <p class="{{ $error }} hidden lg:block">{{ $message }}</p> @enderror
-                    @endif
                     <div class="mt-4 hidden flex-col gap-2 border-t border-line pt-3 text-[13px] leading-relaxed text-ink-soft lg:flex">
                         <p class="flex items-center gap-2">{!! $lock !!} {{ __('Secure payment by Stripe') }}</p>
                         <p>
@@ -150,7 +140,7 @@
                         @endif
                     </div>
                     @if ($step === 2)
-                        <form wire:submit="placeOrder" novalidate>
+                        <form wire:submit="continueToPayment" novalidate>
                             <p class="mt-1 text-sm text-ink-soft">{{ __('We send the confirmation by email. Your details are only used for this order.') }}</p>
                             <p class="mt-1 text-[13px] text-muted">{!! $required !!} {{ __('Required') }}</p>
                             <div class="mt-5 grid gap-x-4 gap-y-5 sm:grid-cols-2">
@@ -231,28 +221,19 @@
                             </div>
                             @endif
 
-                            <div class="mt-6 lg:hidden" wire:key="turnstile-phone" wire:ignore
-                                 x-data="{ id: null, render() { if (this.id !== null || ! this.$el.offsetParent || ! window.turnstile) { return; } this.id = turnstile.render(this.$refs.widget, { sitekey: @js(config('services.turnstile.site_key')), language: @js(app()->getLocale()), callback: (token) => this.$wire.turnstileToken = token, 'expired-callback': () => this.$wire.turnstileToken = '' }); } }"
-                                 x-init="render(); window.addEventListener('turnstile-ready', () => render(), { once: true })"
-                                 x-on:resize.window.debounce.200ms="render()"
-                                 x-on:turnstile-reset.window="id !== null && turnstile.reset(id)">
-                                <div x-ref="widget"></div>
-                            </div>
-                            @error('turnstileToken') <p class="{{ $error }} mt-4" role="alert">{{ $message }}<span class="hidden lg:inline"> {{ __('The check is under your order summary.') }}</span></p> @enderror
-
                             @error('cart') <p class="{{ $error }} mt-4" role="alert">{{ $message }}</p> @enderror
-                            <button type="submit" class="{{ $primary }} mt-6 w-full sm:w-auto sm:px-8" wire:loading.attr="aria-busy" wire:target="placeOrder">
-                                <span wire:loading.remove wire:target="placeOrder">{{ __('Continue to payment') }}</span>
-                                <span wire:loading wire:target="placeOrder" class="inline-flex items-center gap-2.5"><span class="size-[18px] animate-dqspin rounded-full border-[2.5px] border-ink/25 border-t-ink"></span>{{ __('One moment…') }}</span>
+                            <button type="submit" class="{{ $primary }} mt-6 w-full sm:w-auto sm:px-8" wire:loading.attr="aria-busy" wire:target="continueToPayment">
+                                <span wire:loading.remove wire:target="continueToPayment">{{ __('Continue to payment') }}</span>
+                                <span wire:loading wire:target="continueToPayment" class="inline-flex items-center gap-2.5"><span class="size-[18px] animate-dqspin rounded-full border-[2.5px] border-ink/25 border-t-ink"></span>{{ __('One moment…') }}</span>
                             </button>
                         </form>
-                    @elseif ($step > 2 && $order)
-                        <p class="mt-1 text-sm sm:pl-[38px]">{{ $order->buyerName() }} · {{ $order->buyer_email }} · {{ $order->buyer_phone }}</p>
-                        @if ($order->billingAddressLines())
-                            <p class="mt-1 text-sm text-ink-soft sm:pl-[38px]">{{ implode(', ', $order->billingAddressLines()) }}</p>
+                    @elseif ($step > 2)
+                        <p class="mt-1 text-sm sm:pl-[38px]">{{ $firstName }} {{ $lastName }} · {{ $email }} · {{ $phone }}</p>
+                        @if ($billingAddress !== '')
+                            <p class="mt-1 text-sm text-ink-soft sm:pl-[38px]">{{ collect([collect([$billingAddress, $billingUnit])->filter()->implode(', '), collect([$billingCity, trim($billingProvince.' '.$billingPostalCode)])->filter()->implode(' ')])->filter()->implode(', ') }}</p>
                         @endif
-                        @if ($order->participant)
-                            <p class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-success-bg px-3 py-1 text-sm font-bold text-success sm:ml-[38px]">{!! $check !!} {{ __('You are supporting :name', ['name' => $order->participant->publicName()]) }}</p>
+                        @if ($participant !== '' && $participant !== \App\Support\Cart::GENERAL && $participants->has($participant))
+                            <p class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-success-bg px-3 py-1 text-sm font-bold text-success sm:ml-[38px]">{!! $check !!} {{ __('You are supporting :name', ['name' => $participants->get($participant)]) }}</p>
                         @endif
                     @endif
                 </section>
@@ -260,23 +241,27 @@
                 {{-- 3. Card --}}
                 <section @class([$section, 'text-muted' => $step < 3]) aria-labelledby="step-3-heading">
                     <h2 id="step-3-heading" class="text-lg font-bold">{{ __('Payment') }}</h2>
-                    @if ($step === 3 && $order)
-                        <div wire:key="payment-{{ $order->id }}" wire:ignore
+                    @if ($step === 3)
+                        {{-- wire:ignore.self: Livewire updates the errors inside, never the Alpine config. --}}
+                        <div wire:key="payment" wire:ignore.self
                              x-data="stripePayment(@js([
                                  'publishableKey' => $publishableKey,
+                                 // Set when the buyer comes back to an order already waiting for its card.
                                  'clientSecret' => $clientSecret,
-                                 'returnUrl' => $order->confirmationUrl(),
+                                 'returnUrl' => $order?->confirmationUrl(),
+                                 'amount' => $order?->total_cents ?? $cart->totalCents(),
+                                 'currency' => strtolower((string) config('platform.currency')),
                                  'locale' => app()->getLocale(),
                                  'billingDetails' => [
-                                     'name' => $order->buyerName(),
-                                     'email' => $order->buyer_email,
-                                     'phone' => '+1'.preg_replace('/\D/', '', $order->buyer_phone),
+                                     'name' => trim($firstName.' '.$lastName),
+                                     'email' => $email,
+                                     'phone' => '+1'.preg_replace('/\D/', '', $phone),
                                      'address' => array_filter([
-                                         'line1' => $order->billing_address,
-                                         'line2' => $order->billing_unit,
-                                         'city' => $order->billing_city,
-                                         'state' => $order->billing_province,
-                                         'postal_code' => $order->billing_postal_code,
+                                         'line1' => $billingAddress,
+                                         'line2' => $billingUnit,
+                                         'city' => $billingCity,
+                                         'state' => $billingProvince,
+                                         'postal_code' => $billingPostalCode,
                                      ]) + ['country' => 'CA'],
                                  ],
                                  'failed' => __('The payment did not go through. Check your details or try another card.'),
@@ -285,10 +270,23 @@
                             <div x-show="! ready" class="mt-5 flex items-center gap-3 text-sm text-muted">
                                 <span class="size-[18px] animate-dqspin rounded-full border-[2.5px] border-orange/30 border-t-orange-press"></span> {{ __('Loading the payment form…') }}
                             </div>
-                            <div x-ref="element" class="mt-5"></div>
+                            <div x-ref="element" class="mt-5" wire:ignore></div>
+
+                            {{-- The robot check, last before Pay; not needed once the order exists. --}}
+                            @if (! $clientSecret)
+                                <div class="mt-5" wire:key="turnstile" wire:ignore
+                                     x-data="{ id: null, render() { if (this.id !== null || ! window.turnstile) { return; } this.id = turnstile.render(this.$refs.widget, { sitekey: @js(config('services.turnstile.site_key')), language: @js(app()->getLocale()), callback: (token) => this.$wire.turnstileToken = token, 'expired-callback': () => this.$wire.turnstileToken = '' }); } }"
+                                     x-init="render(); window.addEventListener('turnstile-ready', () => render(), { once: true })"
+                                     x-on:turnstile-reset.window="id !== null && turnstile.reset(id)">
+                                    <div x-ref="widget"></div>
+                                </div>
+                            @endif
+                            @error('turnstileToken') <p class="{{ $error }} mt-3" role="alert">{{ $message }}</p> @enderror
+                            @error('cart') <p class="{{ $error }} mt-3" role="alert">{{ $message }}</p> @enderror
+
                             <p x-show="error" x-text="error" x-cloak role="alert" class="mt-4 rounded-card border border-error-line bg-error-bg px-4 py-3 text-sm font-semibold text-error"></p>
                             <button type="button" x-on:click="pay()" x-bind:disabled="busy || ! ready" x-bind:aria-busy="busy" class="{{ $primary }} mt-5 min-h-13 w-full text-base">
-                                <span x-show="! busy">{{ __('Pay :amount', ['amount' => Money::format($order->total_cents)]) }}</span>
+                                <span x-show="! busy">{{ __('Pay :amount', ['amount' => Money::format($order?->total_cents ?? $cart->totalCents())]) }}</span>
                                 <span x-show="busy" x-cloak class="inline-flex items-center gap-2.5"><span class="size-[18px] animate-dqspin rounded-full border-[2.5px] border-ink/25 border-t-ink"></span>{{ __('One moment…') }}</span>
                             </button>
                         </div>
@@ -353,17 +351,22 @@
             },
         })
 
-        // Stripe's Payment Element for the order's PaymentIntent, in the storefront's look.
+        // Stripe's Payment Element in the storefront's look. It opens before the order exists
+        // (Stripe's deferred intent flow): Pay checks the card form, asks the server to pass the
+        // robot check and create the order with its PaymentIntent, then confirms the card.
+        // Coming back to an order already waiting for its card, it opens on that PaymentIntent.
         window.stripePayment = (config) => ({
             ready: false,
             busy: false,
             error: null,
             stripe: null,
             elements: null,
+            deferred: ! config.clientSecret,
+            clientSecret: config.clientSecret,
+            returnUrl: config.returnUrl,
             init() {
                 this.stripe = Stripe(config.publishableKey, { locale: config.locale });
-                this.elements = this.stripe.elements({
-                    clientSecret: config.clientSecret,
+                const look = {
                     locale: config.locale,
                     fonts: [{ cssSrc: 'https://fonts.bunny.net/css?family=plus-jakarta-sans:400,600,700' }],
                     appearance: {
@@ -378,7 +381,10 @@
                         },
                         rules: { '.Input': { borderColor: '#E6E6EC', borderWidth: '1.5px' }, '.Input:focus': { borderColor: '#1E1E2C', boxShadow: '0 0 0 4px #FDEBDD' } },
                     },
-                });
+                };
+                this.elements = this.stripe.elements(this.deferred
+                    ? { ...look, mode: 'payment', amount: config.amount, currency: config.currency }
+                    : { ...look, clientSecret: config.clientSecret });
                 // The buyer already gave these in step 2: Stripe (and Link) shouldn't ask again.
                 const element = this.elements.create('payment', { layout: 'tabs', defaultValues: { billingDetails: config.billingDetails } });
                 element.on('ready', () => { this.ready = true; });
@@ -387,9 +393,36 @@
             async pay() {
                 this.busy = true;
                 this.error = null;
+
+                if (this.deferred) {
+                    // The card form shows its own mistakes.
+                    const { error: formError } = await this.elements.submit();
+                    if (formError) {
+                        this.busy = false;
+                        return;
+                    }
+                }
+
+                if (! this.clientSecret) {
+                    let order = null;
+                    try {
+                        order = await this.$wire.placeOrder();
+                    } catch (exception) {
+                        order = null;
+                    }
+                    // The robot check or the details failed: Livewire shows why.
+                    if (! order) {
+                        this.busy = false;
+                        return;
+                    }
+                    this.clientSecret = order.clientSecret;
+                    this.returnUrl = order.returnUrl;
+                }
+
                 const { error, paymentIntent } = await this.stripe.confirmPayment({
                     elements: this.elements,
-                    confirmParams: { return_url: config.returnUrl },
+                    ...(this.deferred ? { clientSecret: this.clientSecret } : {}),
+                    confirmParams: { return_url: this.returnUrl },
                     redirect: 'if_required',
                 });
                 if (error) {
@@ -397,7 +430,7 @@
                     this.busy = false;
                     return;
                 }
-                window.location.href = config.returnUrl + '&payment_intent=' + encodeURIComponent(paymentIntent.id);
+                window.location.href = this.returnUrl + '&payment_intent=' + encodeURIComponent(paymentIntent.id);
             },
         });
     </script>

@@ -34,9 +34,11 @@ use Throwable;
 /**
  * Guest checkout in three steps on one page: 1. pickup day, 2. buyer
  * details with the billing address (Google's address search fills it,
- * every field stays editable), the participant supported (when the campaign has any) and
- * Turnstile, which create the pending
- * order, 3. card details in Stripe's Payment Element.
+ * every field stays editable) and the participant supported (when the
+ * campaign has any), 3. card details in Stripe's Payment Element with the
+ * robot check (Turnstile) right above the Pay button. The pending order and
+ * its Stripe payment are created only when Pay is pressed and the robot
+ * check passes (Stripe's "deferred intent" flow), then the card is charged.
  *
  * What the buyer entered and the step they reached are kept (see
  * CheckoutProgress), so coming back after a refresh or a closed browser
@@ -73,7 +75,7 @@ class CheckoutPage extends Component
 
     public string $turnstileToken = '';
 
-    /** The open step: 1 pickup day, 2 details, 3 payment (only once the order exists). */
+    /** The open step: 1 pickup day, 2 details, 3 payment (the order is created when the buyer pays). */
     #[Locked]
     public int $step = 1;
 
@@ -86,6 +88,10 @@ class CheckoutPage extends Component
 
     #[Locked]
     public ?string $publishableKey = null;
+
+    /** The total the card form opened with; the order must charge the same. */
+    #[Locked]
+    public ?int $payAmount = null;
 
     public function mount(Campaign $campaign): void
     {
@@ -223,13 +229,14 @@ class CheckoutPage extends Component
         $this->orderId = null;
         $this->clientSecret = null;
         $this->publishableKey = null;
+        $this->payAmount = null;
         $this->step = $step;
         $this->saveProgress();
     }
 
     public function updateQuantity(string $key, int $quantity): void
     {
-        if ($this->orderId !== null) {
+        if ($this->step === 3 || $this->orderId !== null) {
             return;
         }
 
@@ -239,7 +246,7 @@ class CheckoutPage extends Component
 
     public function remove(string $key): void
     {
-        if ($this->orderId !== null) {
+        if ($this->step === 3 || $this->orderId !== null) {
             return;
         }
 
@@ -326,42 +333,56 @@ class CheckoutPage extends Component
         ];
     }
 
-    public function placeOrder(): void
+    /**
+     * Step 2 → 3: the buyer's details check out, so the card form opens. No
+     * order yet: it waits for the robot check and the Pay button.
+     */
+    public function continueToPayment(): void
     {
-        foreach (self::TRIMMED as $field) {
-            $this->{$field} = trim($this->{$field});
-        }
-
-        if ($this->campaign->currentStatus() !== CampaignStatus::Open) {
-            $this->redirect(Storefront::route('campaign'));
-
+        if (! $this->checkBuyer()) {
             return;
         }
 
-        // The buyer's fields first: a mistake there keeps the robot check as it is.
-        try {
-            $this->validate(Arr::except($this->rules(), 'turnstileToken'));
-        } catch (ValidationException $exception) {
-            if (array_key_exists('pickupDate', $exception->errors())) {
-                $this->step = 1;
-            }
+        $this->ensureOneCampaign();
+        Cart::for($this->campaign)->chooseParticipant($this->participant ?: null);
 
-            throw $exception;
+        // When the store has no payment keys this fails and the buyer gets the error page.
+        $this->publishableKey = app(PaymentConnectors::class)->forStore($this->campaign->store)->publishableKey();
+        $this->payAmount = Cart::for($this->campaign)->totalCents();
+        $this->step = 3;
+        $this->saveProgress();
+    }
+
+    /**
+     * Pay pressed: checks the details again, then the robot check, then
+     * creates the pending order and its Stripe payment. The page's script
+     * confirms the card with what this returns; null when something failed
+     * (the errors show on the page).
+     *
+     * @return array{clientSecret: string, returnUrl: string}|null
+     */
+    public function placeOrder(): ?array
+    {
+        if (! $this->checkBuyer()) {
+            return null;
         }
 
-        // Then the robot check, which spends the token: the widget hands out a new one.
+        $cart = Cart::for($this->campaign);
+        $this->ensureOneCampaign();
+
+        // The cart changed in another tab since the card form opened: back to the details.
+        if ($this->payAmount !== null && $cart->totalCents() !== $this->payAmount) {
+            $this->goToStep(2);
+
+            throw ValidationException::withMessages(['cart' => __('Your cart changed. Check your order, then continue to payment again.')]);
+        }
+
+        // The robot check last, as it spends the token: the widget hands out a new one.
         try {
             $this->validateOnly('turnstileToken');
         } finally {
             $this->turnstileToken = '';
             $this->dispatch('turnstile-reset');
-        }
-
-        $cart = Cart::for($this->campaign);
-
-        // One order supports one campaign: products of another campaign must go first.
-        if ($cart->otherCampaign() !== null) {
-            throw ValidationException::withMessages(['cart' => __('Your cart holds products for another campaign')]);
         }
 
         $cart->chooseParticipant($this->participant ?: null);
@@ -389,6 +410,45 @@ class CheckoutPage extends Component
         $this->publishableKey = $payment['publishable_key'];
         $this->step = 3;
         $this->saveProgress();
+
+        return ['clientSecret' => $payment['client_secret'], 'returnUrl' => $order->confirmationUrl()];
+    }
+
+    /**
+     * Trims and checks the buyer's fields (not the robot check, whose token
+     * a mistake there shouldn't spend). False when the campaign has closed.
+     *
+     * @throws ValidationException back on the step with the mistake
+     */
+    private function checkBuyer(): bool
+    {
+        foreach (self::TRIMMED as $field) {
+            $this->{$field} = trim($this->{$field});
+        }
+
+        if ($this->campaign->currentStatus() !== CampaignStatus::Open) {
+            $this->redirect(Storefront::route('campaign'));
+
+            return false;
+        }
+
+        try {
+            $this->validate(Arr::except($this->rules(), 'turnstileToken'));
+        } catch (ValidationException $exception) {
+            $this->goToStep(array_key_exists('pickupDate', $exception->errors()) ? 1 : 2);
+
+            throw $exception;
+        }
+
+        return true;
+    }
+
+    /** One order supports one campaign: products of another campaign must go first. */
+    private function ensureOneCampaign(): void
+    {
+        if (Cart::for($this->campaign)->otherCampaign() !== null) {
+            throw ValidationException::withMessages(['cart' => __('Your cart holds products for another campaign')]);
+        }
     }
 
     /**

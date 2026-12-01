@@ -278,6 +278,10 @@ it('fails to the error page, leaving the order pending, when the store has no pa
     $this->store->paymentMethods()->detach();
     Cart::for($this->campaign)->add($this->offer->id, $this->size->id);
 
+    // Already when the card form would open, before any order.
+    expect(fn () => fillCheckout()->call('continueToPayment'))->toThrow(PaymentUnavailable::class)
+        ->and(Order::count())->toBe(0);
+
     expect(fn () => fillCheckout()->call('placeOrder'))->toThrow(PaymentUnavailable::class)
         ->and(Order::sole()->status)->toBe(OrderStatus::PendingPayment);
     Http::assertNotSent(fn (HttpRequest $request): bool => str_starts_with($request->url(), StripeConnector::API));
@@ -316,10 +320,28 @@ it('walks through the pickup day, the details and the card on one page', functio
         ->call('choosePickupDate')
         ->assertSet('step', 2)
         ->assertSee('Le formulaire de carte s\'ouvre une fois vos coordonnées entrées.')
-        ->set(['firstName' => 'Hélène', 'lastName' => 'Gagné', 'email' => 'h@example.com', 'phone' => '(514) 555-0123', 'billingAddress' => '1600 boul. Le Corbusier', 'billingCity' => 'Laval', 'billingProvince' => 'QC', 'billingPostalCode' => 'H7S 1Y9', 'participant' => Cart::GENERAL, 'turnstileToken' => 'token'])
-        ->call('placeOrder')
+        ->assertDontSeeHtml('wire:key="turnstile"')
+        ->set(['firstName' => 'Hélène', 'lastName' => 'Gagné', 'email' => 'h@example.com', 'phone' => '(514) 555-0123', 'billingAddress' => '1600 boul. Le Corbusier', 'billingCity' => 'Laval', 'billingProvince' => 'QC', 'billingPostalCode' => 'H7S 1Y9', 'participant' => Cart::GENERAL])
+        ->call('continueToPayment')
+        ->assertHasNoErrors()
         ->assertSet('step', 3)
-        ->assertSee('Payer 39,99');
+        ->assertSet('orderId', null)
+        ->assertSet('payAmount', 3999)
+        ->assertSet('publishableKey', $this->store->paymentLink(PaymentMethod::sole())->credentials['publishable_key'])
+        ->assertSee(['Payer 39,99', 'Hélène Gagné', '1600 boul. Le Corbusier, Laval QC H7S 1Y9'])
+        // The robot check sits on the payment step, right above Pay.
+        ->assertSeeHtmlInOrder(['x-ref="element"', 'wire:key="turnstile"', 'Payer 39,99']);
+
+    // No order and no robot check until the buyer presses Pay.
+    expect(Order::count())->toBe(0);
+    Http::assertNothingSent();
+
+    $checkout->set('turnstileToken', 'token')
+        ->call('placeOrder')
+        ->assertHasNoErrors()
+        ->assertReturned(fn ($returned): bool => $returned['clientSecret'] === 'pi_123_secret_abc' && $returned['returnUrl'] === Order::sole()->confirmationUrl())
+        ->assertSet('orderId', Order::sole()->id)
+        ->assertDontSeeHtml('wire:key="turnstile"');
 
     $checkout->call('goToStep', 3)->assertSet('step', 3)
         ->call('goToStep', 1)
@@ -328,6 +350,29 @@ it('walks through the pickup day, the details and the card on one page', functio
         ->assertSet('clientSecret', null);
 
     expect(Order::sole()->status)->toBe(OrderStatus::PendingPayment);
+});
+
+it('keeps the cart as it is on the payment step and asks again when it changed in another tab', function () {
+    Cart::for($this->campaign)->add($this->offer->id, $this->size->id);
+
+    $checkout = fillCheckout()->call('continueToPayment')->assertSet('step', 3);
+    $key = Cart::for($this->campaign)->lines()->first()->key;
+
+    $checkout->call('updateQuantity', $key, 5)->call('remove', $key);
+    expect(Cart::for($this->campaign)->itemCount())->toBe(1);
+
+    // Another tab adds a cake: back to the details, the robot check token kept.
+    Cart::for($this->campaign)->add($this->offer->id, $this->size->id);
+
+    $checkout->call('placeOrder')
+        ->assertHasErrors(['cart'])
+        ->assertReturned(null)
+        ->assertSet('step', 2)
+        ->assertSet('turnstileToken', 'token')
+        ->assertSee('Votre panier a changé.');
+
+    expect(Order::count())->toBe(0);
+    Http::assertNotSent(fn (HttpRequest $request): bool => $request->url() === Turnstile::VERIFY_URL);
 });
 
 it('remembers the participant chosen on the campaign page and requires a choice when the campaign has participants', function () {
