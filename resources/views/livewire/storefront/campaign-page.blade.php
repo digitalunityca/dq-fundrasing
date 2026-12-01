@@ -57,6 +57,39 @@
             </nav>
         @endif
 
+        {{-- 1. Who the buyer supports (only when the campaign has participants) --}}
+        @if ($participants->isNotEmpty())
+            <section class="mt-6 rounded-3xl bg-white p-5 sm:p-6" aria-labelledby="participant-heading"
+                     x-data="{ search: '', choice: @js($participantChoice), open: @js($participantChoice === null),
+                               choices: @js($participants->map(fn ($name, $value) => ['value' => (string) $value, 'name' => $name])->values()),
+                               get matches() { const q = this.search.trim().toLocaleLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, ''); return q === '' ? this.choices : this.choices.filter((c, i) => i === 0 || c.name.toLocaleLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').includes(q)); },
+                               label(value) { return (this.choices.find(c => c.value === value) || {}).name },
+                               pick(value) { this.choice = value; this.open = false; this.search = ''; $wire.chooseParticipant(value); } }">
+                <h2 id="participant-heading" class="text-lg font-bold"><span class="text-orange-deep">1.</span> {{ __('Who are you supporting?') }}</h2>
+                <template x-if="! open && choice">
+                    <p class="mt-2 flex flex-wrap items-center gap-3 text-sm">
+                        <span class="rounded-full bg-emerald-50 px-3 py-1 font-semibold text-emerald-700">✓ <span x-text="label(choice)"></span></span>
+                        <button type="button" x-on:click="open = true; $nextTick(() => $refs.search.focus())" class="font-medium text-orange-deep underline-offset-2 hover:underline">{{ __('Change') }}</button>
+                    </p>
+                </template>
+                <div x-show="open" x-cloak>
+                    <p class="mt-1 text-sm text-muted">{{ __('Type the first name of the person, or choose the organization in general.') }}</p>
+                    <input type="search" x-ref="search" x-model="search" autocomplete="off" placeholder="{{ __('Search a name') }}" aria-label="{{ __('Search a name') }}"
+                           class="mt-3 w-full rounded-xl border-0 px-4 py-3 ring-1 ring-line focus:ring-2 focus:ring-orange sm:max-w-sm">
+                    <ul class="mt-3 grid max-h-72 gap-1.5 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3" role="listbox" aria-labelledby="participant-heading">
+                        <template x-for="item in matches" :key="item.value">
+                            <li>
+                                <button type="button" role="option" x-on:click="pick(item.value)" x-bind:aria-selected="choice === item.value"
+                                        x-bind:class="choice === item.value ? 'bg-navy text-white ring-navy' : (item.value === @js(\App\Support\Cart::GENERAL) ? 'bg-surface ring-line font-semibold' : 'ring-line hover:bg-surface')"
+                                        class="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm ring-1 transition" x-text="item.name"></button>
+                            </li>
+                        </template>
+                    </ul>
+                    <p x-show="matches.length === 1 && search.trim() !== ''" class="mt-2 text-sm text-muted">{{ __('No participant with this name. You can choose the organization in general.') }}</p>
+                </div>
+            </section>
+        @endif
+
         <div class="mt-10 space-y-14">
             @foreach ($sections as $section)
                 <section id="categorie-{{ $section['category']->id }}" wire:key="category-{{ $section['category']->id }}" class="scroll-mt-24">

@@ -20,11 +20,7 @@ return [
     */
     'default_organization_earned_percentage' => (float) env('PLATFORM_DEFAULT_ORGANIZATION_EARNED_PERCENTAGE', 20),
 
-    'referral' => [
-        'cookie' => 'dq_referral',
-        'code_length' => 6,
-        // No look-alike characters (0/O, 1/I).
-        'alphabet' => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789',
-    ],
+    // Order numbers ("DQ-7K3M9P") avoid look-alike characters (0/O, 1/I).
+    'order_number_alphabet' => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789',
 
 ];

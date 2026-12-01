@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Campaign;
 use App\Models\CampaignDesign;
+use App\Models\Participant;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Collection;
 
@@ -14,6 +15,9 @@ use Illuminate\Support\Collection;
  */
 class Cart
 {
+    /** The participant choice that credits the order to the organization in general. */
+    public const string GENERAL = 'general';
+
     /** Guard against typos and overflow; not a sales limit. */
     public const int MAX_LINE_QUANTITY = 999;
 
@@ -73,7 +77,61 @@ class Cart
 
     public function clear(): void
     {
-        $this->session->forget($this->sessionKey());
+        $this->session->forget([$this->sessionKey(), $this->participantSessionKey()]);
+    }
+
+    /**
+     * Who the buyer can support, in the order shown: the organization in
+     * general, then each participant by first name and last initial,
+     * alphabetically. Empty when the campaign has no participants, since
+     * there is nothing to choose.
+     *
+     * @return Collection<string, string>
+     */
+    public function participantChoices(): Collection
+    {
+        $participants = $this->campaign->participants()->get();
+
+        if ($participants->isEmpty()) {
+            return collect();
+        }
+
+        return collect([self::GENERAL => __('For the organization (general)')])
+            ->union($participants->mapWithKeys(fn (Participant $participant): array => [(string) $participant->id => $participant->publicName()]));
+    }
+
+    /** Remembers who the buyer supports; ignored unless it is one of the choices. */
+    public function chooseParticipant(?string $choice): void
+    {
+        if ($choice !== null && $this->participantChoices()->has($choice)) {
+            $this->session->put($this->participantSessionKey(), $choice);
+        } else {
+            $this->session->forget($this->participantSessionKey());
+        }
+    }
+
+    /** The buyer's choice while it is still one of the campaign's (a removed name drops out). */
+    public function participantChoice(): ?string
+    {
+        $choice = $this->session->get($this->participantSessionKey());
+
+        return is_string($choice) && $this->participantChoices()->has($choice) ? $choice : null;
+    }
+
+    /** The participant the order is credited to, or null for the organization in general. */
+    public function participantId(): ?int
+    {
+        $choice = $this->participantChoice();
+
+        return $choice !== null && ctype_digit($choice) ? (int) $choice : null;
+    }
+
+    /** "Marie T." or "For the organization (general)"; null until the buyer chooses. */
+    public function participantLabel(): ?string
+    {
+        $choice = $this->participantChoice();
+
+        return $choice === null ? null : $this->participantChoices()->get($choice);
     }
 
     /** @return Collection<int, CartLine> */
@@ -165,5 +223,10 @@ class Cart
     private function sessionKey(): string
     {
         return "cart.{$this->campaign->id}";
+    }
+
+    private function participantSessionKey(): string
+    {
+        return "cart_participant.{$this->campaign->id}";
     }
 }

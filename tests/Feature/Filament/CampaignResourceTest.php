@@ -6,18 +6,14 @@ use App\Enums\Role;
 use App\Filament\Resources\Campaigns\Pages\CreateCampaign;
 use App\Filament\Resources\Campaigns\Pages\EditCampaign;
 use App\Filament\Resources\Campaigns\Pages\ListCampaigns;
-use App\Filament\Resources\Campaigns\RelationManagers\StudentsRelationManager;
-use App\Mail\QrArchiveMail;
+use App\Filament\Resources\Campaigns\RelationManagers\ParticipantsRelationManager;
 use App\Models\Campaign;
 use App\Models\Category;
 use App\Models\Design;
 use App\Models\Organization;
 use App\Models\Store;
-use App\Models\Student;
 use App\Models\User;
-use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Repeater;
-use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -83,10 +79,9 @@ it('flags pickup dates before the end of sales in the form', function () {
         ->assertHasFormErrors(['pickup_starts_on' => 'after_or_equal']);
 });
 
-it('fills the edit form with the designs and shows the subdomain locked once codes exist', function () {
-    $campaign = Campaign::factory()->for($this->organization)->create();
+it('fills the edit form with the designs and shows the address locked once published', function () {
+    $campaign = Campaign::factory()->for($this->organization)->create(['status' => CampaignStatus::Scheduled]);
     $campaign->designs()->create(['design_id' => $this->design->id])->sizes()->attach($this->design->category->sizes);
-    Student::factory()->for($campaign)->create();
     $this->actingAs($this->manager);
     $undoRepeaterFake = Repeater::fake();
 
@@ -121,44 +116,6 @@ it('publishes and duplicates from the edit page', function () {
     expect(Campaign::firstWhere('slug', 'ecole-laurier-printemps-2027'))
         ->status->toBe(CampaignStatus::Draft)
         ->name->toBe('Printemps 2027');
-});
-
-it('generates codes from the codes tab', function () {
-    $campaign = Campaign::factory()->for($this->organization)->create();
-    $this->actingAs($this->manager);
-
-    Livewire::test(StudentsRelationManager::class, ['ownerRecord' => $campaign, 'pageClass' => EditCampaign::class])
-        ->callTableAction('generateCodes', data: ['quantity' => 12])
-        ->assertHasNoTableActionErrors()
-        ->assertCountTableRecords(12);
-});
-
-it('refuses more than the batch limit in the codes form', function () {
-    $campaign = Campaign::factory()->for($this->organization)->create();
-    $this->actingAs($this->manager);
-
-    Livewire::test(StudentsRelationManager::class, ['ownerRecord' => $campaign, 'pageClass' => EditCampaign::class])
-        ->callTableAction('generateCodes', data: ['quantity' => 5000])
-        ->assertHasTableActionErrors(['quantity' => 'max']);
-
-    expect($campaign->students()->count())->toBe(0);
-});
-
-it('downloads the QR archive and sends it to the organization from the codes tab', function () {
-    Mail::fake();
-    $this->organization->update(['contact_email' => 'direction@laurier.example']);
-    $campaign = Campaign::factory()->for($this->organization)->create(['slug' => 'laurier']);
-    Student::factory()->for($campaign)->count(2)->create();
-    $this->actingAs($this->manager);
-
-    Livewire::test(StudentsRelationManager::class, ['ownerRecord' => $campaign, 'pageClass' => EditCampaign::class])
-        ->callTableAction('downloadQrArchive')
-        ->assertFileDownloaded('codes-qr-laurier.zip')
-        ->callTableAction('sendQrArchive')
-        ->assertHasNoTableActionErrors()
-        ->assertNotified('Archive QR en route vers direction@laurier.example.');
-
-    Mail::assertQueued(QrArchiveMail::class);
 });
 
 it('stops following the names once the subdomain is typed by hand, and follows them again when cleared', function () {
@@ -256,36 +213,22 @@ it('prefills a new campaign in catalogue order', function () {
     expect(collect($state["designs_{$this->design->category_id}"])->pluck('design_id')->all())->toBe([$first->id, $this->design->id]);
 });
 
-it('downloads or sends only the selected codes', function () {
-    Mail::fake();
-    $this->organization->update(['contact_email' => 'direction@laurier.example']);
-    $campaign = Campaign::factory()->for($this->organization)->create(['slug' => 'laurier']);
-    $students = Student::factory()->for($campaign)->count(3)->create();
-    $this->actingAs($this->manager);
-
-    Livewire::test(StudentsRelationManager::class, ['ownerRecord' => $campaign, 'pageClass' => EditCampaign::class])
-        ->callTableBulkAction('downloadSelectedQrArchive', $students->take(2))
-        ->assertFileDownloaded('codes-qr-laurier.zip')
-        ->callTableBulkAction('sendSelectedQrArchive', $students->take(2))
-        ->assertHasNoTableBulkActionErrors();
-
-    Mail::assertQueued(QrArchiveMail::class, fn (QrArchiveMail $mail): bool => $mail->studentIds === $students->take(2)->modelKeys());
-});
-
-it('shows a code\'s QR and downloads its PNG and printable card', function () {
+it('adds participants from a pasted list and renames one in the participants tab', function () {
     $campaign = Campaign::factory()->for($this->organization)->create();
-    $student = Student::factory()->for($campaign)->create(['code' => 'K7M2QP']);
     $this->actingAs($this->manager);
 
-    Livewire::test(StudentsRelationManager::class, ['ownerRecord' => $campaign, 'pageClass' => EditCampaign::class])
-        ->mountTableAction('viewQr', $student)
-        ->assertSee('K7M2QP');
+    Livewire::test(ParticipantsRelationManager::class, ['ownerRecord' => $campaign, 'pageClass' => EditCampaign::class])
+        ->callTableAction('addParticipants', data: ['names' => "Léo Gagnon\nMarie-Ève Tremblay\nléo gagnon"])
+        ->assertHasNoTableActionErrors()
+        ->assertNotified('2 participants ajoutés.')
+        ->assertCountTableRecords(2)
+        ->assertTableColumnStateSet('public_name', 'Marie-Ève T.', $campaign->participants()->firstWhere('name', 'Marie-Ève Tremblay'));
 
-    Livewire::test(StudentsRelationManager::class, ['ownerRecord' => $campaign, 'pageClass' => EditCampaign::class])
-        ->callAction([TestAction::make('viewQr')->table($student), TestAction::make('downloadQrPng')])
-        ->assertFileDownloaded('K7M2QP.png');
+    $leo = $campaign->participants()->firstWhere('name', 'Léo Gagnon');
 
-    Livewire::test(StudentsRelationManager::class, ['ownerRecord' => $campaign, 'pageClass' => EditCampaign::class])
-        ->callAction([TestAction::make('viewQr')->table($student), TestAction::make('downloadQrCard')])
-        ->assertFileDownloaded('carte-qr-K7M2QP.pdf');
+    Livewire::test(ParticipantsRelationManager::class, ['ownerRecord' => $campaign, 'pageClass' => EditCampaign::class])
+        ->callTableAction('edit', $leo, data: ['name' => 'Léo Gagnon-Roy'])
+        ->assertHasNoTableActionErrors();
+
+    expect($leo->fresh()->name)->toBe('Léo Gagnon-Roy');
 });

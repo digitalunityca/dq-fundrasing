@@ -58,7 +58,7 @@ class OrderResource extends Resource
         /** @var User $user */
         $user = auth()->user();
 
-        return parent::getEloquentQuery()->visibleTo($user)->with(['campaign.organization', 'campaign.store', 'student']);
+        return parent::getEloquentQuery()->visibleTo($user)->with(['campaign.organization', 'campaign.store', 'participant']);
     }
 
     public static function getRelations(): array

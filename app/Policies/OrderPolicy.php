@@ -45,6 +45,12 @@ class OrderPolicy
         return $user->can(Permission::RefundOrders->value) && $this->isVisibleTo($user, $order);
     }
 
+    /** Which participant the sale is credited to; items and amounts never change. */
+    public function changeParticipant(User $user, Order $order): bool
+    {
+        return $user->can(Permission::ManageOrders->value) && $this->isVisibleTo($user, $order);
+    }
+
     private function isVisibleTo(User $user, Order $order): bool
     {
         return Order::query()->visibleTo($user)->whereKey($order->id)->exists();

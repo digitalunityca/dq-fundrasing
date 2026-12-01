@@ -23,9 +23,9 @@ use Lorisleiva\Actions\Concerns\AsAction;
 /**
  * Creates or updates a campaign of one of the actor's organizations, with the
  * designs it sells (in display order) and, for each, the sizes and
- * flavours offered. The campaign belongs to the organization's store. Once a
- * student code exists, its organization and subdomain are locked: the QR cards
- * print a link on that subdomain.
+ * flavours offered. The campaign belongs to the organization's store. Once it has
+ * been published, its organization and address are locked: its link is
+ * being shared.
  */
 class SaveCampaign
 {
@@ -128,11 +128,11 @@ class SaveCampaign
         $validator->after(function (ValidatorInstance $validator) use ($data, $campaign): void {
             if ($campaign->isSlugLocked()) {
                 if ($data['slug'] !== $campaign->slug) {
-                    $validator->errors()->add('slug', __('The subdomain can\'t change once student codes have been generated.'));
+                    $validator->errors()->add('slug', __('The address can\'t change once the campaign has been published.'));
                 }
 
                 if ((int) $data['organization_id'] !== $campaign->organization_id) {
-                    $validator->errors()->add('organization_id', __('The organization can\'t change once student codes have been generated.'));
+                    $validator->errors()->add('organization_id', __('The organization can\'t change once the campaign has been published.'));
                 }
             }
 

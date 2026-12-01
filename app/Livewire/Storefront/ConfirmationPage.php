@@ -70,7 +70,7 @@ class ConfirmationPage extends Component
 
     public function render(): View
     {
-        $this->order->loadMissing(['items.design', 'items.size', 'items.flavour', 'student']);
+        $this->order->loadMissing(['items.design', 'items.size', 'items.flavour', 'participant']);
 
         return view('livewire.storefront.confirmation-page', [
             'store' => $this->campaign->store,

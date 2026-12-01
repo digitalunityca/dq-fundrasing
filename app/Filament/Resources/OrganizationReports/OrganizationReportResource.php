@@ -6,8 +6,8 @@ use App\Enums\CampaignStatus;
 use App\Enums\Permission;
 use App\Filament\Resources\OrganizationReports\Pages\ListOrganizationReports;
 use App\Filament\Resources\OrganizationReports\Pages\ViewOrganizationReport;
+use App\Filament\Resources\OrganizationReports\RelationManagers\ParticipantSalesRelationManager;
 use App\Filament\Resources\OrganizationReports\RelationManagers\PayoutsRelationManager;
-use App\Filament\Resources\OrganizationReports\RelationManagers\StudentSalesRelationManager;
 use App\Filament\Resources\OrganizationReports\Schemas\OrganizationReportInfolist;
 use App\Filament\Resources\OrganizationReports\Tables\OrganizationReportsTable;
 use App\Models\Campaign;
@@ -122,7 +122,7 @@ class OrganizationReportResource extends Resource
     public static function getRelations(): array
     {
         return [
-            'sales' => StudentSalesRelationManager::class,
+            'sales' => ParticipantSalesRelationManager::class,
             'payouts' => PayoutsRelationManager::class,
         ];
     }

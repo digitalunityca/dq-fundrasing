@@ -11,7 +11,7 @@ use Lorisleiva\Actions\Concerns\AsAction;
 /**
  * Starts a new draft from a past campaign: same organization, percentage,
  * message, designs with their sizes, flavours and display order, but new
- * name, subdomain and dates, and no student codes. Designs archived or
+ * name, subdomain and dates, and no participants. Designs archived or
  * made inactive since are left out.
  */
 class DuplicateCampaign

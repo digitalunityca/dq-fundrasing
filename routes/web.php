@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\Storefront\PageController;
-use App\Http\Controllers\Storefront\ReferralController;
 use App\Http\Controllers\Storefront\SwitchLocaleController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Http\Middleware\ResolveStorefrontCampaign;
@@ -27,7 +26,6 @@ Route::domain('{campaignSlug}.'.$rootDomain)
     ->name('storefront.')
     ->group(function (): void {
         Route::get('/', CampaignPage::class)->name('home');
-        Route::get('r/{code}', ReferralController::class)->name('referral');
         Route::get('langue/{locale}', SwitchLocaleController::class)->whereIn('locale', config('platform.locales'))->name('locale');
         Route::get('commande', CheckoutPage::class)->name('checkout');
         Route::get('commande/{order}', ConfirmationPage::class)->name('confirmation');

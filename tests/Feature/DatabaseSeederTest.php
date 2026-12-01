@@ -6,9 +6,9 @@ use App\Models\Category;
 use App\Models\Design;
 use App\Models\Order;
 use App\Models\Organization;
+use App\Models\Participant;
 use App\Models\Size;
 use App\Models\Store;
-use App\Models\Student;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 
@@ -24,7 +24,7 @@ it('seeds one account per role with their stores, organizations for every store,
         ->and(Size::count())->toBe(7)
         ->and(Design::count())->toBe(7)
         ->and(Campaign::count())->toBe(4)
-        ->and(Student::count())->toBe(60)
+        ->and(Participant::count())->toBe(60)
         ->and(Order::count())->toBe(70)
         ->and(Order::counted()->count())->toBeGreaterThan(0);
 });
@@ -40,6 +40,6 @@ it('can run again without duplicating data', function () {
         ->and(Size::count())->toBe(7)
         ->and(Design::count())->toBe(7)
         ->and(Campaign::count())->toBe(4)
-        ->and(Student::count())->toBe(60)
+        ->and(Participant::count())->toBe(60)
         ->and(Order::count())->toBe(70);
 });

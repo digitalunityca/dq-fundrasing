@@ -32,7 +32,7 @@ class DuplicateCampaignAction
             ->color('gray')
             ->authorize('replicate')
             ->modalHeading(fn (Campaign $record): string => __('Duplicate “:name”', ['name' => $record->name]))
-            ->modalDescription(__('The new draft keeps the organization, percentage, message and designs. It has no student codes.'))
+            ->modalDescription(__('The new draft keeps the organization, percentage, message and designs. Participants are not copied.'))
             ->modalSubmitActionLabel(__('Duplicate'))
             ->fillForm(fn (Campaign $record): array => [
                 'name' => $name = self::nextYearName($record->name),

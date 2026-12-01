@@ -53,8 +53,8 @@ class CampaignsTable
                     ->label(__('Status'))
                     ->state(fn (Campaign $record): CampaignStatus => $record->currentStatus())
                     ->badge(),
-                TextColumn::make('students_count')
-                    ->label(__('Codes'))
+                TextColumn::make('participants_count')
+                    ->label(__('Participants'))
                     ->numeric()
                     ->sortable(),
             ])

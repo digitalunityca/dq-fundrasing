@@ -12,9 +12,9 @@ use App\Models\Category;
 use App\Models\Design;
 use App\Models\Order;
 use App\Models\Organization;
+use App\Models\Participant;
 use App\Models\PaymentMethod;
 use App\Models\Store;
-use App\Models\Student;
 use App\Payments\PaymentUnavailable;
 use App\Payments\StripeConnector;
 use App\Rules\Turnstile;
@@ -42,7 +42,7 @@ beforeEach(function () {
     $this->offer = CampaignDesign::create(['campaign_id' => $this->campaign->id, 'design_id' => Design::factory()->for($category)->create(['name_fr' => 'Arc-en-ciel', 'name_en' => 'Rainbow'])->id, 'position' => 0]);
     $this->offer->sizes()->attach($this->size);
 
-    $this->student = Student::factory()->for($this->campaign)->create();
+    $this->participant = Participant::factory()->for($this->campaign)->create(['name' => 'Léo Gagnon']);
 
     URL::defaults(['campaignSlug' => $this->campaign->slug]);
     app()->instance(Campaign::class, $this->campaign);
@@ -70,7 +70,7 @@ function fillCheckout(array $overrides = [])
             'email' => ' Helene@Example.com ',
             'phone' => '514-555-0123',
             'pickupDate' => test()->campaign->pickup_starts_on->toDateString(),
-            'studentCode' => strtolower(test()->student->code),
+            'participant' => (string) test()->participant->id,
             'turnstileToken' => 'token',
         ], $overrides));
 }
@@ -101,7 +101,7 @@ function paidSessionEvent(string $id = 'pi_123'): array
     return ['type' => 'payment_intent.succeeded', 'data' => ['object' => ['object' => 'payment_intent', 'id' => $id, 'status' => 'succeeded']]];
 }
 
-it('turns the cart into a pending order credited to the student and opens the payment on the page', function () {
+it('turns the cart into a pending order credited to the participant and opens the payment on the page', function () {
     Cart::for($this->campaign)->add($this->offer->id, $this->size->id, null, 3);
 
     fillCheckout()->call('placeOrder')
@@ -116,8 +116,7 @@ it('turns the cart into a pending order credited to the student and opens the pa
 
     expect($order)
         ->status->toBe(OrderStatus::PendingPayment)
-        ->student_id->toBe($this->student->id)
-        ->typed_student_code->toBeNull()
+        ->participant_id->toBe($this->participant->id)
         ->buyer_email->toBe('helene@example.com')
         ->buyer_phone->toBe('(514) 555-0123')
         ->subtotal_cents->toBe(3 * 3999)
@@ -134,14 +133,6 @@ it('turns the cart into a pending order credited to the student and opens the pa
         && $request['amount'] === 3 * 3999
         && $request['currency'] === 'cad'
         && $request['metadata']['order_id'] === $order->id);
-});
-
-it('keeps an unknown student code for a Manager to assign', function () {
-    Cart::for($this->campaign)->add($this->offer->id, $this->size->id);
-
-    fillCheckout(['studentCode' => 'ZZZZZZ'])->call('placeOrder');
-
-    expect(Order::sole())->student_id->toBeNull()->typed_student_code->toBe('ZZZZZZ');
 });
 
 it('validates the buyer, the pickup day and the robot check', function () {
@@ -242,7 +233,7 @@ it('renders the confirmation email in the buyer\'s language', function () {
     $mail->assertSeeInHtml($order->number)
         ->assertSeeInHtml('Rainbow')
         ->assertSeeInHtml('$79.98')
-        ->assertSeeInHtml($this->student->code)
+        ->assertSeeInHtml('Léo G.')
         ->assertSeeInHtml($this->store->name);
 
     expect((new OrderConfirmation($order))->locale('fr')->render())->toContain('Arc-en-ciel')->toContain('79,98');
@@ -290,7 +281,7 @@ it('walks through the pickup day, the details and the card on one page', functio
         ->call('choosePickupDate')
         ->assertSet('step', 2)
         ->assertSee('Le formulaire de carte s\'ouvre une fois vos coordonnées entrées.')
-        ->set(['firstName' => 'Hélène', 'lastName' => 'Gagné', 'email' => 'h@example.com', 'phone' => '(514) 555-0123', 'turnstileToken' => 'token'])
+        ->set(['firstName' => 'Hélène', 'lastName' => 'Gagné', 'email' => 'h@example.com', 'phone' => '(514) 555-0123', 'participant' => Cart::GENERAL, 'turnstileToken' => 'token'])
         ->call('placeOrder')
         ->assertSet('step', 3)
         ->assertSee('Payer 39,99');
@@ -304,18 +295,35 @@ it('walks through the pickup day, the details and the card on one page', functio
     expect(Order::sole()->status)->toBe(OrderStatus::PendingPayment);
 });
 
-it('hides the student code field when the buyer came through the student\'s QR link', function () {
+it('remembers the participant chosen on the campaign page and requires a choice when the campaign has participants', function () {
     Cart::for($this->campaign)->add($this->offer->id, $this->size->id);
+    Cart::for($this->campaign)->chooseParticipant((string) $this->participant->id);
 
-    $this->withCookie(config('platform.referral.cookie'), $this->student->code)
-        ->get('https://ecole-laurier.'.config('platform.root_domain').'/commande')
-        ->assertOk();
-
-    Livewire::withCookie(config('platform.referral.cookie'), $this->student->code)
-        ->test(CheckoutPage::class, ['campaign' => $this->campaign])
-        ->assertSet('studentFromReferral', true)
+    Livewire::test(CheckoutPage::class, ['campaign' => $this->campaign])
+        ->assertSet('participant', (string) $this->participant->id)
+        ->set('participant', '')
+        ->assertHasErrors(['participant' => 'required'])
+        ->set('participant', '999999')
+        ->assertHasErrors(['participant' => 'in'])
         ->set('pickupDate', $this->campaign->pickup_starts_on->toDateString())
         ->call('choosePickupDate')
-        ->assertSee("Cette vente est créditée à l'élève {$this->student->code}.")
-        ->assertDontSee("Code de l'élève (facultatif)");
+        ->assertSee(['Qui encouragez-vous ?', 'Pour l\'organisation (général)', 'Léo G.']);
+});
+
+it('credits the order to the organization in general when the buyer chooses it', function () {
+    Cart::for($this->campaign)->add($this->offer->id, $this->size->id);
+
+    fillCheckout(['participant' => Cart::GENERAL])->call('placeOrder')->assertHasNoErrors();
+
+    expect(Order::sole()->participant_id)->toBeNull();
+});
+
+it('asks no participant when the campaign has none', function () {
+    $this->participant->forceDelete();
+    Cart::for($this->campaign)->add($this->offer->id, $this->size->id);
+
+    fillCheckout(['participant' => ''])->call('placeOrder')->assertHasNoErrors()
+        ->assertDontSee('Qui encouragez-vous ?');
+
+    expect(Order::sole()->participant_id)->toBeNull();
 });

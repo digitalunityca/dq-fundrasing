@@ -14,16 +14,15 @@ use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
  * Turns the cart into an order waiting for payment, with prices frozen at
- * today's size prices. The student code typed (or remembered from the QR)
- * credits the order to that student when it is one of the campaign's;
- * otherwise the code is kept for a Manager to assign later.
+ * today's size prices, credited to the participant the buyer picked (one of
+ * the campaign's), or to the organization in general when none is given.
  */
 class PlaceOrder
 {
     use AsAction;
 
     /**
-     * @param  array{first_name: string, last_name: string, email: string, phone: string, pickup_date: string, student_code?: ?string}  $details
+     * @param  array{first_name: string, last_name: string, email: string, phone: string, pickup_date: string, participant_id?: ?int}  $details
      */
     public function handle(Campaign $campaign, Cart $cart, array $details, string $locale): Order
     {
@@ -33,17 +32,19 @@ class PlaceOrder
             throw ValidationException::withMessages(['cart' => __('Your cart is empty.')]);
         }
 
-        $typedCode = filled($details['student_code'] ?? null) ? mb_strtoupper(trim($details['student_code'])) : null;
-        $student = $typedCode === null ? null : $campaign->students()->where('code', $typedCode)->first();
+        $participantId = $details['participant_id'] ?? null;
 
-        return DB::transaction(function () use ($campaign, $lines, $details, $locale, $typedCode, $student): Order {
+        if ($participantId !== null && ! $campaign->participants()->whereKey($participantId)->exists()) {
+            throw ValidationException::withMessages(['participant' => __('Choose who you are supporting.')]);
+        }
+
+        return DB::transaction(function () use ($campaign, $lines, $details, $locale, $participantId): Order {
             $subtotal = $lines->sum(fn (CartLine $line): int => $line->totalCents());
 
             $order = Order::create([
                 'number' => self::newNumber(),
                 'campaign_id' => $campaign->id,
-                'student_id' => $student?->id,
-                'typed_student_code' => $student === null ? $typedCode : null,
+                'participant_id' => $participantId,
                 'buyer_first_name' => trim($details['first_name']),
                 'buyer_last_name' => trim($details['last_name']),
                 'buyer_email' => mb_strtolower(trim($details['email'])),
@@ -73,7 +74,7 @@ class PlaceOrder
     /** "DQ-7K3M9P": short enough to read out at the counter, without look-alike characters. */
     public static function newNumber(): string
     {
-        $alphabet = config('platform.referral.alphabet');
+        $alphabet = config('platform.order_number_alphabet');
 
         do {
             $number = 'DQ-';

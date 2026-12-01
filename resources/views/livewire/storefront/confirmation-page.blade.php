@@ -35,10 +35,10 @@
                     <dd class="mt-0.5 whitespace-pre-line">{{ $store->localized('opening_hours') }}</dd>
                 </div>
             @endif
-            @if ($order->student)
+            @if ($order->participant)
                 <div class="sm:col-span-2">
-                    <dt class="text-muted">{{ __('Student supported') }}</dt>
-                    <dd class="mt-0.5"><span class="font-mono font-semibold tracking-wider">{{ $order->student->code }}</span> · {{ $campaign->organization->name }}</dd>
+                    <dt class="text-muted">{{ __('Participant supported') }}</dt>
+                    <dd class="mt-0.5">{{ $order->participant->publicName() }} · {{ $campaign->organization->name }}</dd>
                 </div>
             @endif
         </dl>

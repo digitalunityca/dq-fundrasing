@@ -3,16 +3,17 @@
 namespace Database\Factories;
 
 use App\Models\Campaign;
-use App\Models\Student;
+use App\Models\Participant;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
-/** @extends Factory<Student> */
-class StudentFactory extends Factory
+/** @extends Factory<Participant> */
+class ParticipantFactory extends Factory
 {
     public function definition(): array
     {
         return [
             'campaign_id' => Campaign::factory(),
+            'name' => fake()->firstName().' '.fake()->lastName(),
         ];
     }
 }

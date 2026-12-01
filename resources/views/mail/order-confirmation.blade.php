@@ -13,8 +13,8 @@
 @if ($store->localized('opening_hours'))
 <br>**{{ __('Opening hours') }}:** {{ str_replace("\n", ' · ', $store->localized('opening_hours')) }}
 @endif
-@if ($order->student)
-<br>**{{ __('Student supported') }}:** {{ $order->student->code }}
+@if ($order->participant)
+<br>**{{ __('Participant supported') }}:** {{ $order->participant->publicName() }}
 @endif
 
 <x-mail::table>

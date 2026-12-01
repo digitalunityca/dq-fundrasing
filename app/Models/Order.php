@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\URL;
 
 #[Fillable([
-    'number', 'campaign_id', 'student_id', 'typed_student_code',
+    'number', 'campaign_id', 'participant_id',
     'buyer_first_name', 'buyer_last_name', 'buyer_email', 'buyer_phone',
     'pickup_date', 'subtotal_cents', 'tax_cents', 'total_cents', 'locale', 'status',
     'paid_at', 'picked_up_at', 'refunded_at', 'cancelled_at',
@@ -108,10 +108,10 @@ class Order extends Model
         return $this->belongsTo(Campaign::class);
     }
 
-    /** Null means "no reference": credited to the organization only. */
-    public function student(): BelongsTo
+    /** Null means the buyer gave to the organization in general. */
+    public function participant(): BelongsTo
     {
-        return $this->belongsTo(Student::class);
+        return $this->belongsTo(Participant::class)->withTrashed();
     }
 
     public function items(): HasMany

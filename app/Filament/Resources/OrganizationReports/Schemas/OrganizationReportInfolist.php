@@ -52,15 +52,15 @@ class OrganizationReportInfolist
                         TextEntry::make('store.name')
                             ->label(__('Store'))
                             ->color('gray'),
-                        TextEntry::make('no_reference')
-                            ->label(__('Without a student code'))
+                        TextEntry::make('general')
+                            ->label(__('General'))
                             ->state(function (Campaign $record): string {
-                                $orders = $record->orders()->counted()->whereNull('student_id');
+                                $orders = $record->orders()->counted()->whereNull('participant_id');
 
                                 return trans_choice(':count order|:count orders', $count = (clone $orders)->count(), ['count' => $count])
                                     .' · '.Money::format((int) $orders->sum('subtotal_cents'));
                             })
-                            ->helperText(__('Credited to the organization only.'))
+                            ->helperText(__('Given to the organization, not to a participant.'))
                             ->color('gray')
                             ->columnSpan(['default' => 2, 'lg' => 3]),
                     ]),

@@ -7,8 +7,8 @@ use App\Enums\OrderStatus;
 use App\Models\Campaign;
 use App\Models\CampaignDesign;
 use App\Models\Order;
+use App\Models\Participant;
 use App\Models\Size;
-use App\Models\Student;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 
@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
  * Sample orders (local only) for the campaigns whose sales have started, so
  * the reports, the production list and the dashboard show data until the
  * storefront checkout creates real ones. Mostly paid; a few picked up,
- * refunded, cancelled or left unpaid, and some without a student code.
+ * refunded, cancelled or left unpaid, and some for the organization in general.
  */
 class OrderSeeder extends Seeder
 {
@@ -25,19 +25,19 @@ class OrderSeeder extends Seeder
         $campaigns = Campaign::query()
             ->whereDate('sale_starts_on', '<=', today())
             ->whereDoesntHave('orders')
-            ->with(['students', 'designs.design', 'designs.sizes', 'designs.flavours'])
+            ->with(['participants', 'designs.design', 'designs.sizes', 'designs.flavours'])
             ->get();
 
         foreach ($campaigns as $campaign) {
             $count = $campaign->sale_ends_on->isPast() ? 45 : 25;
 
             for ($i = 0; $i < $count; $i++) {
-                $this->placeOrder($campaign, $campaign->students->isNotEmpty() && fake()->boolean(85) ? $campaign->students->random() : null);
+                $this->placeOrder($campaign, $campaign->participants->isNotEmpty() && fake()->boolean(85) ? $campaign->participants->random() : null);
             }
         }
     }
 
-    private function placeOrder(Campaign $campaign, ?Student $student): void
+    private function placeOrder(Campaign $campaign, ?Participant $participant): void
     {
         $status = fake()->randomElement([...array_fill(0, 14, OrderStatus::Paid), OrderStatus::PickedUp, OrderStatus::PickedUp, OrderStatus::Refunded, OrderStatus::Cancelled, OrderStatus::PendingPayment]);
         $saleEnd = $campaign->sale_ends_on->min(today());
@@ -54,7 +54,7 @@ class OrderSeeder extends Seeder
         $order = Order::create([
             'number' => PlaceOrder::newNumber(),
             'campaign_id' => $campaign->id,
-            'student_id' => $student?->id,
+            'participant_id' => $participant?->id,
             'buyer_first_name' => fake()->firstName(),
             'buyer_last_name' => fake()->lastName(),
             'buyer_email' => fake()->safeEmail(),

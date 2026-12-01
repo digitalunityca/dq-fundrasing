@@ -8,9 +8,8 @@ use App\Models\Category;
 use App\Models\Design;
 use App\Models\Flavour;
 use App\Models\Organization;
-use App\Models\QrScan;
+use App\Models\Participant;
 use App\Models\Store;
-use App\Models\Student;
 use App\Support\Cart;
 use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
@@ -79,24 +78,21 @@ it('is a 404 for drafts and unknown subdomains, and leaves the admin alone', fun
     $this->get('https://'.config('platform.admin_subdomain').'.'.config('platform.root_domain').'/login')->assertOk();
 });
 
-it('logs a QR scan and remembers the student until sales end', function () {
-    $student = Student::factory()->for($this->campaign)->create();
+it('asks who the buyer supports first and keeps the choice with the cart', function () {
+    Participant::factory()->for($this->campaign)->create(['name' => 'Marie-Ève Tremblay']);
 
-    $this->get(storefrontUrl("r/{$student->code}"))
-        ->assertRedirect(rtrim(storefrontUrl(), '/'))
-        ->assertCookie(config('platform.referral.cookie'), $student->code);
+    Livewire::test(CampaignPage::class, ['campaign' => $this->campaign])
+        ->assertSee('Qui encouragez-vous ?')
+        ->assertSee('Marie-Ève T.')
+        ->assertDontSee('Tremblay')
+        ->call('chooseParticipant', Cart::GENERAL);
 
-    expect(QrScan::sole())->student_id->toBe($student->id)->campaign_id->toBe($this->campaign->id);
+    expect(Cart::for($this->campaign)->participantLabel())->toBe('Pour l\'organisation (général)');
 });
 
-it('opens the shop without credit for an unknown code', function () {
-    $other = Student::factory()->create();
-
-    $this->get(storefrontUrl("r/{$other->code}"))
-        ->assertRedirect(rtrim(storefrontUrl(), '/'))
-        ->assertCookieMissing(config('platform.referral.cookie'));
-
-    expect(QrScan::count())->toBe(0);
+it('does not ask who the buyer supports when the campaign has no participants', function () {
+    Livewire::test(CampaignPage::class, ['campaign' => $this->campaign])
+        ->assertDontSee('Qui encouragez-vous ?');
 });
 
 it('adds only what the campaign offers to the cart', function () {

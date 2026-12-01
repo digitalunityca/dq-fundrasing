@@ -8,8 +8,8 @@ use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
 /**
- * "Manage campaigns" covers a campaign's settings, "Manage student codes"
- * its codes and QR cards; both only within the user's own stores.
+ * "Manage campaigns" covers a campaign's settings and participants, only
+ * within the user's own stores.
  */
 class CampaignPolicy
 {
@@ -74,12 +74,6 @@ class CampaignPolicy
     public function forceDeleteAny(User $user): bool
     {
         return false;
-    }
-
-    /** Generate codes, download the QR archive and send it to the organization. */
-    public function manageStudents(User $user, Campaign $campaign): bool
-    {
-        return $user->can(Permission::ManageStudents->value) && $user->canAccessStore($campaign->store_id);
     }
 
     private function managesCampaignsOf(User $user, Campaign $campaign): bool

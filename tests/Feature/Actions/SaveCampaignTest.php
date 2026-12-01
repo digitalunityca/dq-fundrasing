@@ -10,7 +10,6 @@ use App\Models\Design;
 use App\Models\Flavour;
 use App\Models\Organization;
 use App\Models\Store;
-use App\Models\Student;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Validation\ValidationException;
@@ -122,14 +121,13 @@ it('reorders, removes and restores designs on update', function () {
         ->and($removed->fresh()->trashed())->toBeFalse();
 });
 
-it('locks the subdomain and organization once a student code exists, not when published', function () {
+it('locks the address and organization once the campaign is published', function () {
     $campaign = SaveCampaign::run($this->manager, campaignData());
     $otherOrganization = Organization::factory()->for($this->store)->create();
 
-    $campaign->update(['status' => CampaignStatus::Scheduled]);
     expect(SaveCampaign::run($this->manager, campaignData(['slug' => 'nouveau']), $campaign)->slug)->toBe('nouveau');
 
-    Student::factory()->for($campaign)->create();
+    $campaign->update(['status' => CampaignStatus::Scheduled]);
 
     expect(fn () => SaveCampaign::run($this->manager, campaignData(['slug' => 'encore-nouveau', 'organization_id' => $otherOrganization->id]), $campaign))
         ->toThrow(fn (ValidationException $e) => expect($e->errors())->toHaveKeys(['slug', 'organization_id']));

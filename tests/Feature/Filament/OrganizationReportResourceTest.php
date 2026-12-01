@@ -7,14 +7,14 @@ use App\Enums\PayoutMethod;
 use App\Enums\Role;
 use App\Filament\Resources\OrganizationReports\Pages\ListOrganizationReports;
 use App\Filament\Resources\OrganizationReports\Pages\ViewOrganizationReport;
+use App\Filament\Resources\OrganizationReports\RelationManagers\ParticipantSalesRelationManager;
 use App\Filament\Resources\OrganizationReports\RelationManagers\PayoutsRelationManager;
-use App\Filament\Resources\OrganizationReports\RelationManagers\StudentSalesRelationManager;
 use App\Models\Campaign;
 use App\Models\Order;
-use App\Models\Payout;
 use App\Models\Organization;
+use App\Models\Participant;
+use App\Models\Payout;
 use App\Models\Store;
-use App\Models\Student;
 use App\Models\User;
 use App\Support\Money;
 use Filament\Actions\CreateAction;
@@ -51,14 +51,14 @@ it('lists the published campaigns of the manager\'s stores with what each organi
     $this->get(route('filament.admin.resources.organization-reports.view', $this->campaign))->assertOk();
 });
 
-it('shows the sales per student code', function () {
-    $student = Student::factory()->for($this->campaign)->create();
-    Order::factory()->paid()->forStudent($student)->create(['subtotal_cents' => 5000]);
+it('shows the sales per participant', function () {
+    $participant = Participant::factory()->for($this->campaign)->create();
+    Order::factory()->paid()->forParticipant($participant)->create(['subtotal_cents' => 5000]);
     $this->actingAs($this->manager);
 
-    Livewire::test(StudentSalesRelationManager::class, ['ownerRecord' => $this->campaign, 'pageClass' => ViewOrganizationReport::class])
-        ->assertCanSeeTableRecords([$student])
-        ->assertTableColumnStateSet('earned', Money::format(1000), $student);
+    Livewire::test(ParticipantSalesRelationManager::class, ['ownerRecord' => $this->campaign, 'pageClass' => ViewOrganizationReport::class])
+        ->assertCanSeeTableRecords([$participant])
+        ->assertTableColumnFormattedStateSet('sales_cents', Money::format(5000), $participant);
 });
 
 it('records a payout from the report, prefilled with the balance', function () {

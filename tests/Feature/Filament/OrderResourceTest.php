@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Orders\ChangeOrderParticipant;
 use App\Actions\Orders\MarkOrderRefunded;
 use App\Actions\Reports\BuildProductionList;
 use App\Actions\SyncRolesAndPermissions;
@@ -12,10 +13,12 @@ use App\Filament\Resources\Orders\RelationManagers\TransactionsRelationManager;
 use App\Models\Campaign;
 use App\Models\Order;
 use App\Models\Organization;
+use App\Models\Participant;
 use App\Models\Payment;
 use App\Models\PaymentEvent;
 use App\Models\Store;
 use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 
@@ -100,4 +103,22 @@ it('shows the order details and its transactions in tabs, with a link to Stripe'
         ->assertSee('https://dashboard.stripe.com/test/payments/pi_abc')
         ->mountTableAction('details', $this->order->paymentEvents()->first())
         ->assertMountedActionModalSee(['payment_intent.succeeded', __('Stripe\'s full response')]);
+});
+
+it('lets a manager credit an order to another participant, or to the organization in general', function () {
+    $participant = Participant::factory()->for($this->campaign)->create();
+    $this->actingAs($this->manager);
+
+    Livewire::test(ViewOrder::class, ['record' => $this->order->getRouteKey()])
+        ->callAction('changeParticipant', data: ['participant_id' => $participant->id])
+        ->assertHasNoActionErrors();
+
+    expect($this->order->fresh())->participant_id->toBe($participant->id)->subtotal_cents->toBe(10000);
+
+    Livewire::test(ViewOrder::class, ['record' => $this->order->getRouteKey()])
+        ->callAction('changeParticipant', data: ['participant_id' => null]);
+
+    expect($this->order->fresh()->participant_id)->toBeNull()
+        ->and(fn () => ChangeOrderParticipant::run($this->manager, $this->order, Participant::factory()->create()->id))->toThrow(ValidationException::class)
+        ->and(fn () => ChangeOrderParticipant::run($this->staff, $this->order, null))->toThrow(AuthorizationException::class);
 });

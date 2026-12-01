@@ -13,7 +13,8 @@ use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 /**
- * The campaign home: organization, message and, during the sale period, the
+ * The campaign home: organization, message and, during the sale period,
+ * 1. who the buyer supports (when the campaign has participants) and 2. the
  * campaign's designs grouped by category. Outside it, an info page.
  */
 #[Layout('storefront.layout')]
@@ -33,6 +34,15 @@ class CampaignPage extends Component
         }
 
         if (Cart::for($this->campaign)->add($campaignDesignId, $sizeId, $flavourId ?: null, max(1, $quantity))) {
+            $this->dispatch('cart-updated');
+        }
+    }
+
+    /** Step 1 when the campaign has participants: who the buyer supports, kept with the cart. */
+    public function chooseParticipant(string $choice): void
+    {
+        if ($this->isSelling()) {
+            Cart::for($this->campaign)->chooseParticipant($choice);
             $this->dispatch('cart-updated');
         }
     }
@@ -64,7 +74,9 @@ class CampaignPage extends Component
         return view('livewire.storefront.campaign-page', [
             'status' => $this->campaign->currentStatus(),
             'sections' => $this->isSelling() ? $this->sections() : collect(),
-            'cart' => Cart::for($this->campaign),
+            'cart' => $cart = Cart::for($this->campaign),
+            'participants' => $this->isSelling() ? $cart->participantChoices() : collect(),
+            'participantChoice' => $cart->participantChoice(),
         ])->title($this->campaign->organization->name.' · '.$this->campaign->name);
     }
 }

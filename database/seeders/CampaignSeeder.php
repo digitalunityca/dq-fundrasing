@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
-use App\Actions\Campaigns\GenerateStudentCodes;
 use App\Actions\Campaigns\SaveCampaign;
+use App\Actions\Participants\AddParticipants;
 use App\Enums\CampaignStatus;
 use App\Models\Campaign;
 use App\Models\Category;
@@ -12,7 +12,7 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 
 /**
- * Sample campaigns with student codes (local only): one closed (sales over),
+ * Sample campaigns with participants (local only): one closed (sales over),
  * one open, one scheduled and one draft. Needs the stores, organizations and
  * catalogue seeders.
  */
@@ -36,7 +36,7 @@ class CampaignSeeder extends Seeder
             ['École Saint-Martin', 'saint-martin', 'Fête des mères', today()->addMonths(2), CampaignStatus::Draft, 0],
         ];
 
-        foreach ($samples as [$organizationName, $slug, $name, $saleStart, $status, $codes]) {
+        foreach ($samples as [$organizationName, $slug, $name, $saleStart, $status, $participants]) {
             $organization = Organization::firstWhere('name', $organizationName);
 
             if ($organization === null || Campaign::withTrashed()->where('slug', $slug)->exists()) {
@@ -59,8 +59,14 @@ class CampaignSeeder extends Seeder
 
             $campaign->update(['status' => $status]);
 
-            if ($codes > 0) {
-                GenerateStudentCodes::run($admin, $campaign, $codes);
+            if ($participants > 0) {
+                $names = collect();
+
+                while ($names->count() < $participants) {
+                    $names = $names->push(fake('fr_CA')->firstName().' '.fake('fr_CA')->lastName())->unique(fn (string $name): string => AddParticipants::key($name));
+                }
+
+                AddParticipants::run($admin, $campaign, $names->implode("\n"));
             }
         }
     }

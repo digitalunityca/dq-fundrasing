@@ -11,7 +11,6 @@ use App\Rules\PersonName;
 use App\Rules\PhoneNumber;
 use App\Rules\Turnstile;
 use App\Support\Cart;
-use App\Support\Referral;
 use Carbon\CarbonPeriod;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Arr;
@@ -23,7 +22,8 @@ use Livewire\Component;
 
 /**
  * Guest checkout in three steps on one page: 1. pickup day, 2. buyer
- * details, optional student code and Turnstile, which create the pending
+ * details, the participant supported (when the campaign has any) and
+ * Turnstile, which create the pending
  * order, 3. card details in Stripe's Payment Element.
  */
 #[Layout('storefront.layout')]
@@ -41,13 +41,10 @@ class CheckoutPage extends Component
 
     public string $pickupDate = '';
 
-    public string $studentCode = '';
+    /** The participant's id, or Cart::GENERAL; prefilled from the campaign page, asked only when the campaign has participants. */
+    public string $participant = '';
 
     public string $turnstileToken = '';
-
-    /** The code came from the student's QR link, so the buyer isn't asked for it. */
-    #[Locked]
-    public bool $studentFromReferral = false;
 
     /** The open step: 1 pickup day, 2 details, 3 payment (only once the order exists). */
     #[Locked]
@@ -73,8 +70,7 @@ class CheckoutPage extends Component
             return;
         }
 
-        $this->studentCode = Referral::studentFrom(request(), $campaign)?->code ?? '';
-        $this->studentFromReferral = $this->studentCode !== '';
+        $this->participant = Cart::for($campaign)->participantChoice() ?? '';
 
         if ($this->pickupDates()->count() === 1) {
             $this->pickupDate = $this->pickupDates()->keys()->first();
@@ -128,11 +124,15 @@ class CheckoutPage extends Component
             return;
         }
 
-        if (in_array($property, ['firstName', 'lastName', 'email', 'phone', 'studentCode'], true)) {
+        if (in_array($property, ['firstName', 'lastName', 'email', 'phone'], true)) {
             $this->{$property} = trim($this->{$property});
         }
 
         $this->validateOnly($property);
+
+        if ($property === 'participant') {
+            Cart::for($this->campaign)->chooseParticipant($this->participant);
+        }
     }
 
     /** @return array<string, mixed> */
@@ -144,7 +144,7 @@ class CheckoutPage extends Component
             'email' => ['required', 'string', 'email:rfc,dns', 'max:190'],
             'phone' => ['required', 'string', 'max:30', new PhoneNumber],
             'pickupDate' => ['required', 'date_format:Y-m-d', 'in:'.$this->pickupDates()->keys()->implode(',')],
-            'studentCode' => ['nullable', 'string', 'alpha_num', 'max:20'],
+            'participant' => [Cart::for($this->campaign)->participantChoices()->isEmpty() ? 'nullable' : 'required', 'string', 'in:'.Cart::for($this->campaign)->participantChoices()->keys()->implode(',')],
             'turnstileToken' => ['required', new Turnstile(request()->ip())],
         ];
     }
@@ -157,6 +157,8 @@ class CheckoutPage extends Component
             'pickupDate.in' => __('Choose a day within the pickup period.'),
             'pickupDate.date_format' => __('Choose a day within the pickup period.'),
             'turnstileToken.required' => __('Please confirm you are not a robot.'),
+            'participant.required' => __('Choose who you are supporting.'),
+            'participant.in' => __('Choose who you are supporting.'),
         ];
     }
 
@@ -169,13 +171,13 @@ class CheckoutPage extends Component
             'email' => __('email'),
             'phone' => __('phone'),
             'pickupDate' => __('pickup date'),
-            'studentCode' => __('student code'),
+            'participant' => __('participant'),
         ];
     }
 
     public function placeOrder(): void
     {
-        foreach (['firstName', 'lastName', 'email', 'phone', 'studentCode'] as $field) {
+        foreach (['firstName', 'lastName', 'email', 'phone'] as $field) {
             $this->{$field} = trim($this->{$field});
         }
 
@@ -204,13 +206,16 @@ class CheckoutPage extends Component
             $this->dispatch('turnstile-reset');
         }
 
-        $order = PlaceOrder::run($this->campaign, Cart::for($this->campaign), [
+        $cart = Cart::for($this->campaign);
+        $cart->chooseParticipant($this->participant ?: null);
+
+        $order = PlaceOrder::run($this->campaign, $cart, [
             'first_name' => $this->firstName,
             'last_name' => $this->lastName,
             'email' => $this->email,
             'phone' => $this->phone,
             'pickup_date' => $this->pickupDate,
-            'student_code' => $this->studentCode,
+            'participant_id' => $cart->participantId(),
         ], app()->getLocale());
 
         // When the store has no payment keys or Stripe refuses, this fails
@@ -239,7 +244,6 @@ class CheckoutPage extends Component
     public function render(): View
     {
         $cart = Cart::for($this->campaign);
-        $code = mb_strtoupper(trim($this->studentCode));
 
         $order = $this->orderId === null ? null : Order::query()->where('campaign_id', $this->campaign->id)->find($this->orderId);
 
@@ -248,7 +252,7 @@ class CheckoutPage extends Component
             'cart' => $cart,
             'lines' => $cart->lines(),
             'dates' => $this->pickupDates(),
-            'supportedCode' => $code !== '' && $this->campaign->students()->where('code', $code)->exists() ? $code : null,
+            'participants' => $cart->participantChoices(),
         ])->title(__('Checkout').' · '.$this->campaign->organization->name);
     }
 }

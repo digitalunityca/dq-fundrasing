@@ -46,30 +46,30 @@
         </tr>
     </table>
 
-    <h2>{{ __('Sales per student code') }}</h2>
+    <h2>{{ __('Sales per participant') }}</h2>
     <table class="lines">
         <thead>
             <tr>
-                <th>{{ __('Student code') }}</th>
+                <th>{{ __('Participant') }}</th>
                 <th class="num">{{ __('Orders') }}</th>
                 <th class="num">{{ __('Sales before tax') }}</th>
                 <th class="num">{{ __('Earned') }}</th>
             </tr>
         </thead>
         <tbody>
-            @foreach ($report['students'] as $row)
+            @foreach ($report['participants'] as $row)
                 <tr>
-                    <td class="code">{{ $row['code'] }}</td>
+                    <td>{{ $row['name'] }}</td>
                     <td class="num">{{ $row['orders_count'] }}</td>
                     <td class="num">{{ $money($row['sales_cents']) }}</td>
-                    <td class="num">{{ $money($row['earned_cents']) }}</td>
+                    <td class="num"></td>
                 </tr>
             @endforeach
             <tr>
-                <td>{{ __('No student code') }}</td>
-                <td class="num">{{ $report['no_reference']['orders_count'] }}</td>
-                <td class="num">{{ $money($report['no_reference']['sales_cents']) }}</td>
-                <td class="num">{{ $money($report['no_reference']['earned_cents']) }}</td>
+                <td>{{ __('General') }}</td>
+                <td class="num">{{ $report['general']['orders_count'] }}</td>
+                <td class="num">{{ $money($report['general']['sales_cents']) }}</td>
+                <td class="num"></td>
             </tr>
             <tr class="total">
                 <td>{{ __('Total') }}</td>

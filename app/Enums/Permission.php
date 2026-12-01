@@ -17,7 +17,6 @@ enum Permission: string implements HasLabel
     case ManageStores = 'manage stores';
     case ManageOrganizations = 'manage organizations';
     case ManageCampaigns = 'manage campaigns';
-    case ManageStudents = 'manage students';
     case ViewOrders = 'view orders';
     case ManageOrders = 'manage orders';
     case RefundOrders = 'refund orders';
@@ -38,7 +37,6 @@ enum Permission: string implements HasLabel
             self::ManageStores => __('Manage stores'),
             self::ManageOrganizations => __('Manage organizations'),
             self::ManageCampaigns => __('Manage campaigns'),
-            self::ManageStudents => __('Manage student codes'),
             self::ViewOrders => __('View orders'),
             self::ManageOrders => __('Manage orders'),
             self::RefundOrders => __('Refund orders'),
@@ -59,7 +57,6 @@ enum Permission: string implements HasLabel
                 self::ViewStores,
                 self::ManageOrganizations,
                 self::ManageCampaigns,
-                self::ManageStudents,
                 self::ViewOrders,
                 self::ManageOrders,
                 self::RefundOrders,

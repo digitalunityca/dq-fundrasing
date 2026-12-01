@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Orders\Tables;
 
+use App\Actions\Orders\ChangeOrderParticipant;
 use App\Actions\Orders\MarkOrderRefunded;
 use App\Enums\OrderStatus;
 use App\Models\Campaign;
@@ -57,10 +58,9 @@ class OrdersTable
                     ->label(__('Pickup'))
                     ->date()
                     ->sortable(),
-                TextColumn::make('student.code')
-                    ->label(__('Student code'))
-                    ->fontFamily('mono')
-                    ->placeholder(fn (Order $record): string => $record->typed_student_code ? $record->typed_student_code.' ?' : '—'),
+                TextColumn::make('participant.name')
+                    ->label(__('Participant'))
+                    ->placeholder(__('General')),
                 TextColumn::make('total_cents')
                     ->label(__('Total'))
                     ->formatStateUsing(fn (int $state): string => Money::format($state))
@@ -102,6 +102,28 @@ class OrdersTable
             ->action(function (Order $record): void {
                 MarkOrderRefunded::run(self::user(), $record);
                 Notification::make()->success()->title(__('Order marked refunded'))->send();
+            });
+    }
+
+    public static function changeParticipantAction(): Action
+    {
+        return Action::make('changeParticipant')
+            ->label(__('Change participant'))
+            ->icon(Heroicon::OutlinedUser)
+            ->color('gray')
+            ->visible(fn (Order $record): bool => self::user()->can('changeParticipant', $record) && $record->campaign->participants()->exists())
+            ->fillForm(fn (Order $record): array => ['participant_id' => $record->participant_id])
+            ->schema(fn (Order $record): array => [
+                Select::make('participant_id')
+                    ->label(__('Participant'))
+                    ->options(fn (): array => $record->campaign->participants()->pluck('name', 'id')->all())
+                    ->placeholder(__('General'))
+                    ->searchable()
+                    ->helperText(__('Leave empty for the organization in general. Items and amounts don\'t change.')),
+            ])
+            ->action(function (Order $record, array $data): void {
+                ChangeOrderParticipant::run(self::user(), $record, filled($data['participant_id'] ?? null) ? (int) $data['participant_id'] : null);
+                Notification::make()->success()->title(__('Participant changed'))->send();
             });
     }
 

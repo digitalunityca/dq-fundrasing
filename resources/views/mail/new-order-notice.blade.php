@@ -7,7 +7,7 @@
 **{{ __('Campaign') }}:** {{ $campaign->organization->name }} · {{ $campaign->name }}<br>
 **{{ __('Pickup') }}:** {{ ucfirst($order->pickup_date->translatedFormat('l j F Y')) }}<br>
 **{{ __('Buyer') }}:** {{ $order->buyerName() }} · {{ $order->buyer_phone }}<br>
-**{{ __('Student code') }}:** {{ $order->student?->code ?? ($order->typed_student_code ? $order->typed_student_code.' ('.__('not recognized').')' : __('none')) }}
+**{{ __('Participant') }}:** {{ $order->participant?->name ?? __('General') }}
 
 <x-mail::table>
 | {{ __('Item') }} | {{ __('Qty') }} | {{ __('Total') }} |

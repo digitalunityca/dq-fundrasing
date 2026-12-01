@@ -98,19 +98,18 @@
                                 @endforeach
                             </div>
 
-                            @if ($studentFromReferral && $supportedCode)
-                                <p class="mt-6 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">✓ {{ __('This sale is credited to student :code.', ['code' => $supportedCode]) }}</p>
-                            @else
+                            @if ($participants->count() > 1)
                             <div class="mt-6 border-t border-line pt-5">
-                                <label for="studentCode" class="{{ $label }}">{{ __('Student code (optional)') }}</label>
-                                <p class="text-xs text-muted">{{ __('The 6-character code on the student\'s card, so the sale is credited to them.') }}</p>
-                                <div class="mt-2 flex flex-wrap items-center gap-3">
-                                    <input id="studentCode" type="text" wire:model.live.debounce.400ms="studentCode" @error('studentCode') aria-invalid="true" @enderror maxlength="20" autocomplete="off" placeholder="K7M2QP" class="{{ $input }} mt-0 w-40 font-mono uppercase tracking-widest">
-                                    @if ($supportedCode)
-                                        <span class="rounded-full bg-emerald-50 px-3 py-1 text-sm text-emerald-700">✓ {{ __('You are supporting student :code', ['code' => $supportedCode]) }}</span>
-                                    @endif
-                                </div>
-                                @error('studentCode') <p class="{{ $error }}">{{ $message }}</p> @enderror
+                                <label for="participant" class="{{ $label }}">{{ __('Who are you supporting?') }} {!! $required !!}</label>
+                                <p class="text-xs text-muted">{{ __('The sale is credited to this person in the campaign.') }}</p>
+                                <select id="participant" wire:model.live="participant" required aria-required="true"
+                                        @error('participant') aria-invalid="true" aria-describedby="participant-error" @enderror class="{{ $input }} sm:max-w-sm">
+                                    <option value="" disabled>{{ __('Choose…') }}</option>
+                                    @foreach ($participants as $value => $participantName)
+                                        <option value="{{ $value }}" wire:key="participant-{{ $value }}">{{ $participantName }}</option>
+                                    @endforeach
+                                </select>
+                                @error('participant') <span id="participant-error" class="{{ $error }}">{{ $message }}</span> @enderror
                             </div>
                             @endif
 
@@ -130,8 +129,8 @@
                         </form>
                     @elseif ($step > 2 && $order)
                         <p class="mt-1 text-sm">{{ $order->buyerName() }} · {{ $order->buyer_email }} · {{ $order->buyer_phone }}</p>
-                        @if ($order->student_id)
-                            <p class="mt-1 text-sm text-emerald-700">✓ {{ __('You are supporting student :code', ['code' => $order->student->code]) }}</p>
+                        @if ($order->participant)
+                            <p class="mt-1 text-sm text-emerald-700">✓ {{ __('You are supporting :name', ['name' => $order->participant->publicName()]) }}</p>
                         @endif
                     @endif
                 </section>

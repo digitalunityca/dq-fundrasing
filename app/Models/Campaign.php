@@ -52,14 +52,10 @@ class Campaign extends Model
         return $this->hasMany(CampaignDesign::class)->orderBy('position');
     }
 
-    public function students(): HasMany
+    /** In alphabetical order, as buyers see them. */
+    public function participants(): HasMany
     {
-        return $this->hasMany(Student::class);
-    }
-
-    public function qrScans(): HasMany
-    {
-        return $this->hasMany(QrScan::class);
+        return $this->hasMany(Participant::class)->orderBy('name');
     }
 
     public function orders(): HasMany
@@ -172,12 +168,17 @@ class Campaign extends Model
     }
 
     /**
-     * The subdomain (and organization) can't change once a student code exists:
-     * the QR cards print a link on this subdomain.
+     * The address (and organization) can't change once the campaign has been
+     * published: its link is shared from then on. Going back to draft keeps
+     * the lock once orders exist, since they follow the organization.
      */
     public function isSlugLocked(): bool
     {
-        return $this->exists && $this->students()->withTrashed()->exists();
+        if (! $this->exists) {
+            return false;
+        }
+
+        return $this->getOriginal('status') !== CampaignStatus::Draft || $this->orders()->exists();
     }
 
     /** "laurier.dq-fundraising.localhost:8443" */

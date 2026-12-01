@@ -6,7 +6,7 @@ use App\Enums\OrderStatus;
 use App\Models\Campaign;
 use App\Models\Order;
 use App\Models\OrderItem;
-use App\Models\Student;
+use App\Models\Participant;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /** @extends Factory<Order> */
@@ -51,10 +51,10 @@ class OrderFactory extends Factory
         return $this->state(fn (): array => ['status' => OrderStatus::Cancelled, 'cancelled_at' => now()]);
     }
 
-    /** Credited to this student, in the student's campaign. */
-    public function forStudent(Student $student): static
+    /** Credited to this participant, in the participant's campaign. */
+    public function forParticipant(Participant $participant): static
     {
-        return $this->state(fn (): array => ['campaign_id' => $student->campaign_id, 'student_id' => $student->id]);
+        return $this->state(fn (): array => ['campaign_id' => $participant->campaign_id, 'participant_id' => $participant->id]);
     }
 
     /** Recomputes the subtotal and total from the items created with the order. */

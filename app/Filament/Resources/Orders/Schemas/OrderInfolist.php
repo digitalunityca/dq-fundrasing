@@ -44,10 +44,8 @@ class OrderInfolist
                                 ->weight('bold')
                                 ->columnSpanFull(),
                             TextEntry::make('status')->label(__('Status'))->badge(),
-                            TextEntry::make('student.code')->label(__('Student code'))->fontFamily('mono')
-                                ->placeholder(fn (Order $record): string => $record->typed_student_code
-                                    ? __(':code (not recognized)', ['code' => $record->typed_student_code])
-                                    : __('No reference')),
+                            TextEntry::make('participant.name')->label(__('Participant'))
+                                ->placeholder(__('General')),
                             TextEntry::make('campaign.organization.name')->label(__('Organization'))
                                 ->helperText(fn (Order $record): ?string => $record->campaign?->name),
                             TextEntry::make('campaign.store.name')->label(__('Store')),

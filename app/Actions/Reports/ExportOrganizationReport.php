@@ -10,7 +10,7 @@ use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
  * The organization report as a file to send to the organization: a PDF to read, or a
- * CSV of the sales per student code to open in a spreadsheet. Written in
+ * CSV of the sales per participant to open in a spreadsheet. Written in
  * French, the organizations' language.
  */
 class ExportOrganizationReport
@@ -44,14 +44,14 @@ class ExportOrganizationReport
         $handle = fopen('php://temp', 'r+');
         // UTF-8 BOM so Excel shows accents correctly; semicolons since amounts use a decimal comma.
         fwrite($handle, "\u{FEFF}");
-        fputcsv($handle, [__('Student code'), __('Orders'), __('Sales before tax ($)'), __('Earned ($)')], ';', escape: '');
+        fputcsv($handle, [__('Participant'), __('Orders'), __('Sales before tax ($)'), __('Earned ($)')], ';', escape: '');
 
-        foreach ($report['students'] as $row) {
-            fputcsv($handle, [$row['code'], $row['orders_count'], $amount($row['sales_cents']), $amount($row['earned_cents'])], ';', escape: '');
+        foreach ($report['participants'] as $row) {
+            fputcsv($handle, [$row['name'], $row['orders_count'], $amount($row['sales_cents']), ''], ';', escape: '');
         }
 
-        $noReference = $report['no_reference'];
-        fputcsv($handle, [__('No student code'), $noReference['orders_count'], $amount($noReference['sales_cents']), $amount($noReference['earned_cents'])], ';', escape: '');
+        $general = $report['general'];
+        fputcsv($handle, [__('General'), $general['orders_count'], $amount($general['sales_cents']), ''], ';', escape: '');
         fputcsv($handle, [__('Total'), $report['orders_count'], $amount($report['sales_cents']), $amount($report['earned_cents'])], ';', escape: '');
 
         rewind($handle);
