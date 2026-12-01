@@ -1,82 +1,159 @@
 @php
     use App\Support\Money;
-    $input = 'mt-1 min-h-11 w-full rounded-xl border-0 bg-white px-3.5 py-2.5 text-base sm:text-sm ring-1 ring-line placeholder:text-muted/60 focus:ring-2 focus:ring-orange aria-invalid:ring-2 aria-invalid:ring-red-500';
-    $label = 'block text-sm font-medium';
-    $error = 'mt-1 block text-xs text-red-600';
-    $required = '<span class="text-orange-deep" aria-hidden="true">*</span>';
-    $primary = 'rounded-xl bg-orange px-5 py-3 text-sm font-semibold text-navy transition hover:bg-orange-light disabled:cursor-not-allowed disabled:opacity-40';
+    $input = 'field-input';
+    $label = 'field-label';
+    $error = 'field-error';
+    $required = '<span class="text-brick" aria-hidden="true">*</span>';
+    $primary = 'btn-primary';
     $policy = \App\Models\Page::policy();
     $steps = [1 => __('Pickup day'), 2 => __('Your details'), 3 => __('Payment')];
+    $check = '<svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+    $lock = '<svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+    $chevron = '<svg class="size-[18px] shrink-0 transition-transform" x-bind:class="open && \'rotate-180\'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+    $section = 'rounded-card bg-white p-5 sm:p-6';
+    $stepBadge = fn (int $number) => match (true) {
+        $number < $step => 'bg-success text-white',
+        $number === $step => 'bg-ink text-white',
+        default => 'border-[1.5px] border-line text-muted',
+    };
 @endphp
 <div>
-    <a href="{{ \App\Support\Storefront::route('campaign') }}" class="text-sm text-muted hover:text-ink">← {{ __('Keep shopping') }}</a>
-    <h1 class="mt-2 text-2xl font-bold">{{ __('Checkout') }}</h1>
+    <a href="{{ \App\Support\Storefront::route('campaign') }}" class="-ml-1 inline-flex min-h-11 items-center gap-1.5 px-1 text-[15px] font-semibold hover:text-brick">
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>{{ __('Keep shopping') }}
+    </a>
+    <h1 class="mt-1 font-display text-display-sm font-semibold sm:text-[2.75rem] sm:leading-[1.05]">{{ __('Checkout') }}</h1>
 
     @if ($lines->isEmpty() && ! $order)
-        <div class="mt-6 rounded-3xl bg-white p-8 text-center">
-            <p class="text-muted">{{ __('Your cart is empty. Pick a cake to get started.') }}</p>
-            <a href="{{ \App\Support\Storefront::route('campaign') }}" class="mt-4 inline-block rounded-xl bg-orange px-5 py-2.5 text-sm font-semibold text-navy hover:bg-orange-light">{{ __('See the cakes') }}</a>
+        <div class="mt-6 rounded-panel bg-white px-6 py-12 text-center">
+            <p class="text-ink-soft">{{ __('Your cart is empty. Pick a cake to get started.') }}</p>
+            <a href="{{ \App\Support\Storefront::route('campaign') }}" class="btn-primary mt-5">{{ __('See the cakes') }}</a>
         </div>
     @else
         {{-- Stepper --}}
-        {{-- On phones the steps and the folded summary stay under the header while scrolling --}}
-        <ol class="sticky top-16 z-20 -mx-4 mt-3 flex items-center gap-2 bg-surface/95 px-4 py-2 text-sm backdrop-blur sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:mt-5 lg:bg-transparent lg:p-0 lg:backdrop-blur-none" aria-label="{{ __('Checkout steps') }}">
+        <ol class="mt-5 flex items-center gap-2 rounded-card bg-white px-4 py-3 text-sm sm:gap-3 sm:px-5" aria-label="{{ __('Checkout steps') }}">
             @foreach ($steps as $number => $stepLabel)
-                <li class="flex items-center gap-2" @if ($number === $step) aria-current="step" @endif>
-                    <span @class([
-                        'flex size-7 items-center justify-center rounded-full text-xs font-bold',
-                        'bg-navy text-white' => $number === $step,
-                        'bg-orange text-navy' => $number < $step,
-                        'bg-white text-muted ring-1 ring-line' => $number > $step,
-                    ])>{{ $number < $step ? '✓' : $number }}</span>
-                    <span @class(['font-semibold text-ink' => $number === $step, 'hidden text-muted sm:inline' => $number !== $step])>{{ $stepLabel }}</span>
+                <li class="flex min-w-0 items-center gap-2 sm:flex-1" @if ($number === $step) aria-current="step" @endif>
+                    <span class="flex size-[30px] shrink-0 items-center justify-center rounded-full text-sm font-bold {{ $stepBadge($number) }}">{!! $number < $step ? $check : $number !!}</span>
+                    <span @class(['truncate', 'font-bold' => $number === $step, 'font-semibold max-sm:sr-only' => $number < $step, 'text-muted max-sm:sr-only' => $number > $step])>{{ $stepLabel }}</span>
                     @if (! $loop->last)
-                        <span class="mx-1 h-px w-6 bg-line sm:w-10" aria-hidden="true"></span>
+                        <span class="h-px w-5 shrink-0 bg-line sm:ml-auto sm:w-auto sm:flex-1" aria-hidden="true"></span>
                     @endif
                 </li>
             @endforeach
         </ol>
 
-        <div class="mt-6 grid gap-8 lg:grid-cols-3">
-            <div class="space-y-4 lg:col-span-2">
+        <div class="mt-4 grid gap-6 lg:mt-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8">
+            {{-- Summary: folded to one sticky line on phones, a sticky column on desktop --}}
+            <aside class="sticky top-[68px] z-20 lg:order-last lg:top-24 lg:self-start" x-data="{ open: false, wide: window.matchMedia('(min-width: 1024px)').matches }" x-on:resize.window="wide = window.matchMedia('(min-width: 1024px)').matches">
+                <div class="rounded-card bg-white max-lg:shadow-[0_12px_32px_rgb(30_30_44/0.10)] lg:p-[22px]">
+                    <button type="button" x-on:click="open = ! open" x-bind:aria-expanded="open" aria-controls="order-summary" class="flex min-h-15 w-full items-center gap-2.5 px-4 text-left text-[15px] lg:hidden">
+                        <b class="flex-1">{{ __('Your order') }} · {{ trans_choice(':count item|:count items', $cart->itemCount(), ['count' => $cart->itemCount()]) }}</b>
+                        <b class="[font-variant-numeric:tabular-nums]">{{ Money::format($cart->totalCents()) }}</b>
+                        {!! $chevron !!}
+                    </button>
+                    <div class="hidden lg:block">
+                        <h2 class="flex items-center gap-2 font-display text-[26px] font-semibold leading-tight">@if ($step === 3) {!! $lock !!} @endif {{ __('Your order') }}</h2>
+                    </div>
+                    <div id="order-summary" x-show="open || wide" x-cloak class="max-lg:max-h-[55vh] max-lg:overflow-y-auto max-lg:border-t max-lg:border-line max-lg:px-4 max-lg:pb-4">
+                    <p class="mt-1 text-[13px] text-muted max-lg:pt-3">{{ __('For :organization', ['organization' => $campaign->organization->name]) }}</p>
+
+                    <ul class="mt-3 border-t border-line">
+                        @foreach ($lines as $line)
+                            <li wire:key="line-{{ $line->key }}" class="border-b border-line py-3">
+                                <div class="flex justify-between gap-3">
+                                    <span>
+                                        <b class="text-[15px]">@if ($step === 3){{ $line->quantity }} × @endif{{ $line->campaignDesign->design->localized('name') }}</b>
+                                        <span class="block text-[13px] text-muted">{{ collect([$line->size->localized('name'), $line->flavour?->localized('name')])->filter()->implode(' · ') }}</span>
+                                    </span>
+                                    <b class="text-[15px] [font-variant-numeric:tabular-nums]">{{ Money::format($line->totalCents()) }}</b>
+                                </div>
+                                @if ($step < 3)
+                                    <div class="mt-2 flex items-center gap-2.5">
+                                        <div class="flex h-10 items-center rounded-[10px] bg-surface">
+                                            <button type="button" wire:click="updateQuantity('{{ $line->key }}', {{ $line->quantity - 1 }})" class="flex size-10 items-center justify-center text-lg" aria-label="{{ __('Fewer') }}">−</button>
+                                            <span class="min-w-[18px] text-center text-sm font-bold [font-variant-numeric:tabular-nums]">{{ $line->quantity }}</span>
+                                            <button type="button" wire:click="updateQuantity('{{ $line->key }}', {{ $line->quantity + 1 }})" class="flex size-10 items-center justify-center text-lg" aria-label="{{ __('More') }}">+</button>
+                                        </div>
+                                        <button type="button" wire:click="remove('{{ $line->key }}')" class="min-h-10 px-1 text-[13px] text-muted underline underline-offset-3 hover:text-ink">{{ __('Remove') }}</button>
+                                    </div>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+
+                    <dl class="mt-3 grid grid-cols-[1fr_auto] gap-1.5 text-sm [font-variant-numeric:tabular-nums]">
+                        <dt class="text-muted">{{ __('Subtotal') }}</dt><dd class="text-right">{{ Money::format($cart->subtotalCents()) }}</dd>
+                        <dt class="text-muted">{{ __('Taxes') }}</dt><dd class="text-right">{{ Money::format($cart->taxCents()) }}</dd>
+                        <dt class="mt-1 border-t border-line pt-2.5 text-[17px] font-bold">{{ __('Total') }}</dt><dd class="mt-1 border-t border-line pt-2.5 text-right text-[17px] font-bold">{{ Money::format($cart->totalCents()) }}</dd>
+                    </dl>
+
+                    </div>
+
+                    @if ($step < 3)
+                    <div class="mt-4 hidden lg:block" wire:key="turnstile-desktop" wire:ignore
+                         x-data="{ id: null, render() { if (this.id !== null || ! this.$el.offsetParent || ! window.turnstile) { return; } this.id = turnstile.render(this.$refs.widget, { sitekey: @js(config('services.turnstile.site_key')), language: @js(app()->getLocale()), callback: (token) => this.$wire.turnstileToken = token, 'expired-callback': () => this.$wire.turnstileToken = '' }); } }"
+                         x-init="render(); window.addEventListener('turnstile-ready', () => render(), { once: true })"
+                         x-on:resize.window.debounce.200ms="render()"
+                         x-on:turnstile-reset.window="id !== null && turnstile.reset(id)">
+                        <div x-ref="widget"></div>
+                    </div>
+                    @error('turnstileToken') <p class="{{ $error }} hidden lg:block">{{ $message }}</p> @enderror
+                    @endif
+                    <div class="mt-4 hidden flex-col gap-2 border-t border-line pt-3 text-[13px] leading-relaxed text-ink-soft lg:flex">
+                        <p class="flex items-center gap-2">{!! $lock !!} {{ __('Secure payment by Stripe') }}</p>
+                        <p>
+                            <strong class="text-ink">{{ __('All sales are final.') }}</strong> {{ __('No refunds or changes after payment.') }}
+                            @if ($policy)<a href="{{ $policy->url() }}" class="font-semibold text-brick underline underline-offset-3" target="_blank">{{ $policy->localized('title') }}</a>@endif
+                        </p>
+                    </div>
+                </div>
+            </aside>
+
+            <div class="space-y-3">
                 {{-- 1. Pickup day --}}
-                <section class="rounded-3xl bg-white p-5 sm:p-6">
-                    <div class="flex items-start justify-between gap-4">
-                        <h2 class="text-lg font-bold"><span class="text-orange-deep">1.</span> {{ __('Pickup day') }} @if ($step === 1) {!! $required !!} @endif</h2>
+                <section class="{{ $section }}" aria-labelledby="step-1-heading">
+                    <div class="flex items-center gap-3">
                         @if ($step > 1)
-                            <button type="button" wire:click="goToStep(1)" class="-my-2 min-h-10 shrink-0 text-sm font-medium text-orange-deep underline-offset-2 hover:underline">{{ __('Edit') }}</button>
+                            <span class="flex size-[26px] shrink-0 items-center justify-center rounded-full bg-success text-white">{!! $check !!}</span>
+                        @endif
+                        <h2 id="step-1-heading" class="flex-1 text-lg font-bold">{{ __('Pickup day') }} @if ($step === 1) {!! $required !!} @endif</h2>
+                        @if ($step > 1)
+                            <button type="button" wire:click="goToStep(1)" class="link-brick -my-2 shrink-0 px-1 text-sm">{{ __('Edit') }}</button>
                         @endif
                     </div>
                     @if ($step === 1)
-                        <p class="mt-1 text-sm text-muted">{{ __('At :store, :address, during opening hours.', ['store' => $campaign->store->name, 'address' => $campaign->store->full_address]) }}</p>
-                        <div class="mt-4 grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="{{ __('Pickup day') }}" aria-required="true">
+                        <p class="mt-1 text-sm text-ink-soft">{{ __('At :store, :address, during opening hours.', ['store' => $campaign->store->name, 'address' => $campaign->store->full_address]) }}</p>
+                        <div class="mt-4 grid gap-2 sm:grid-cols-3" role="radiogroup" aria-labelledby="step-1-heading" aria-required="true">
                             @foreach ($dates as $value => $dateLabel)
-                                <label wire:key="date-{{ $value }}" class="cursor-pointer">
+                                <label wire:key="date-{{ $value }}">
                                     <input type="radio" wire:model.live="pickupDate" value="{{ $value }}" class="peer sr-only">
-                                    <span class="flex min-h-11 items-center justify-center rounded-xl px-3 text-center text-sm ring-1 ring-line transition peer-checked:bg-navy peer-checked:text-white peer-checked:ring-navy peer-focus-visible:ring-2 peer-focus-visible:ring-orange">{{ $dateLabel }}</span>
+                                    <span class="chip min-h-12 rounded-btn px-3 text-center text-sm">{{ $dateLabel }}</span>
                                 </label>
                             @endforeach
                         </div>
-                        @error('pickupDate') <p class="{{ $error }} mt-2">{{ $message }}</p> @enderror
-                        <button type="button" wire:click="choosePickupDate" class="{{ $primary }} mt-5 w-full sm:w-auto">{{ __('Continue') }}</button>
+                        @error('pickupDate') <p class="{{ $error }} mt-2" role="alert">{{ $message }}</p> @enderror
+                        <button type="button" wire:click="choosePickupDate" class="{{ $primary }} mt-5 w-full sm:w-auto sm:px-8">{{ __('Continue') }}</button>
                     @else
-                        <p class="mt-1 text-sm">{{ $dates[$pickupDate] ?? $pickupDate }} · {{ $campaign->store->name }}</p>
+                        <p class="mt-1 text-sm sm:pl-[38px]">{{ $dates[$pickupDate] ?? $pickupDate }} · {{ $campaign->store->name }}</p>
                     @endif
                 </section>
 
                 {{-- 2. Details --}}
-                <section @class(['rounded-3xl bg-white p-5 sm:p-6', 'opacity-60' => $step < 2])>
-                    <div class="flex items-start justify-between gap-4">
-                        <h2 class="text-lg font-bold"><span class="text-orange-deep">2.</span> {{ __('Your details') }}</h2>
+                <section @class([$section, 'text-muted' => $step < 2]) aria-labelledby="step-2-heading">
+                    <div class="flex items-center gap-3">
                         @if ($step > 2)
-                            <button type="button" wire:click="goToStep(2)" class="shrink-0 text-sm font-medium text-orange-deep underline-offset-2 hover:underline">{{ __('Edit') }}</button>
+                            <span class="flex size-[26px] shrink-0 items-center justify-center rounded-full bg-success text-white">{!! $check !!}</span>
+                        @endif
+                        <h2 id="step-2-heading" class="flex-1 text-lg font-bold">{{ __('Your details') }}</h2>
+                        @if ($step > 2)
+                            <button type="button" wire:click="goToStep(2)" class="link-brick -my-2 shrink-0 px-1 text-sm">{{ __('Edit') }}</button>
                         @endif
                     </div>
                     @if ($step === 2)
                         <form wire:submit="placeOrder" novalidate>
-                            <p class="mt-1 text-sm text-muted">{{ __('We send the confirmation by email. Your details are only used for this order.') }}</p>
-                            <p class="mt-1 text-xs text-muted">{!! $required !!} {{ __('Required') }}</p>
-                            <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                            <p class="mt-1 text-sm text-ink-soft">{{ __('We send the confirmation by email. Your details are only used for this order.') }}</p>
+                            <p class="mt-1 text-[13px] text-muted">{!! $required !!} {{ __('Required') }}</p>
+                            <div class="mt-5 grid gap-x-4 gap-y-5 sm:grid-cols-2">
                                 @foreach ([
                                     ['firstName', __('First name'), 'text', 'given-name', '', ''],
                                     ['lastName', __('Last name'), 'text', 'family-name', '', ''],
@@ -91,7 +168,7 @@
                                                required aria-required="true"
                                                @error($field) aria-invalid="true" aria-describedby="{{ $field }}-error" @enderror class="{{ $input }}">
                                         @if ($field === 'phone' && ! $errors->has('phone'))
-                                            <span class="mt-1 block text-xs text-muted">{{ __('10 digits, e.g. (514) 555-0123') }}</span>
+                                            <span class="mt-1.5 block text-[13px] text-muted">{{ __('10 digits, e.g. (514) 555-0123') }}</span>
                                         @endif
                                         @error($field) <span id="{{ $field }}-error" class="{{ $error }}">{{ $message }}</span> @enderror
                                     </div>
@@ -101,7 +178,7 @@
                             @if ($participants->count() > 1)
                             <div class="mt-6 border-t border-line pt-5">
                                 <label for="participant" class="{{ $label }}">{{ __('Who are you supporting?') }} {!! $required !!}</label>
-                                <p class="text-xs text-muted">{{ __('The sale is credited to this person in the campaign.') }}</p>
+                                <p class="mt-0.5 text-[13px] text-muted">{{ __('The sale is credited to this person in the campaign.') }}</p>
                                 <select id="participant" wire:model.live="participant" required aria-required="true"
                                         @error('participant') aria-invalid="true" aria-describedby="participant-error" @enderror class="{{ $input }} sm:max-w-sm">
                                     <option value="" disabled>{{ __('Choose…') }}</option>
@@ -120,25 +197,25 @@
                                  x-on:turnstile-reset.window="id !== null && turnstile.reset(id)">
                                 <div x-ref="widget"></div>
                             </div>
-                            @error('turnstileToken') <p class="{{ $error }} mt-4">{{ $message }}<span class="hidden lg:inline"> {{ __('The check is under your order summary.') }}</span></p> @enderror
+                            @error('turnstileToken') <p class="{{ $error }} mt-4" role="alert">{{ $message }}<span class="hidden lg:inline"> {{ __('The check is under your order summary.') }}</span></p> @enderror
 
-                            @error('cart') <p class="{{ $error }} mt-4">{{ $message }}</p> @enderror
-                            <button type="submit" class="{{ $primary }} mt-5 w-full sm:w-auto">
+                            @error('cart') <p class="{{ $error }} mt-4" role="alert">{{ $message }}</p> @enderror
+                            <button type="submit" class="{{ $primary }} mt-6 w-full sm:w-auto sm:px-8" wire:loading.attr="aria-busy" wire:target="placeOrder">
                                 <span wire:loading.remove wire:target="placeOrder">{{ __('Continue to payment') }}</span>
-                                <span wire:loading wire:target="placeOrder">{{ __('One moment…') }}</span>
+                                <span wire:loading wire:target="placeOrder" class="inline-flex items-center gap-2.5"><span class="size-[18px] animate-dqspin rounded-full border-[2.5px] border-ink/25 border-t-ink"></span>{{ __('One moment…') }}</span>
                             </button>
                         </form>
                     @elseif ($step > 2 && $order)
-                        <p class="mt-1 text-sm">{{ $order->buyerName() }} · {{ $order->buyer_email }} · {{ $order->buyer_phone }}</p>
+                        <p class="mt-1 text-sm sm:pl-[38px]">{{ $order->buyerName() }} · {{ $order->buyer_email }} · {{ $order->buyer_phone }}</p>
                         @if ($order->participant)
-                            <p class="mt-1 text-sm text-emerald-700">✓ {{ __('You are supporting :name', ['name' => $order->participant->publicName()]) }}</p>
+                            <p class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-success-bg px-3 py-1 text-sm font-bold text-success sm:ml-[38px]">{!! $check !!} {{ __('You are supporting :name', ['name' => $order->participant->publicName()]) }}</p>
                         @endif
                     @endif
                 </section>
 
                 {{-- 3. Card --}}
-                <section @class(['rounded-3xl bg-white p-5 sm:p-6', 'opacity-60' => $step < 3])>
-                    <h2 class="text-lg font-bold"><span class="text-orange-deep">3.</span> {{ __('Payment') }}</h2>
+                <section @class([$section, 'text-muted' => $step < 3]) aria-labelledby="step-3-heading">
+                    <h2 id="step-3-heading" class="text-lg font-bold">{{ __('Payment') }}</h2>
                     @if ($step === 3 && $order)
                         <div wire:key="payment-{{ $order->id }}" wire:ignore
                              x-data="stripePayment(@js([
@@ -154,104 +231,30 @@
                                  ],
                                  'failed' => __('The payment did not go through. Check your details or try another card.'),
                              ]))">
-                            <p class="mt-1 flex items-center gap-1.5 text-sm text-muted"><svg class="size-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 1a4.5 4.5 0 0 0-4.5 4.5V9H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-.5V5.5A4.5 4.5 0 0 0 10 1Zm3 8V5.5a3 3 0 1 0-6 0V9h6Z" clip-rule="evenodd"/></svg> {{ __('Secure payment by Stripe: card, Apple Pay or Google Pay.') }}</p>
+                            <p class="mt-1 flex items-center gap-2 text-sm text-ink-soft">{!! $lock !!} {{ __('Secure payment by Stripe: card, Apple Pay or Google Pay.') }}</p>
                             <div x-show="! ready" class="mt-5 flex items-center gap-3 text-sm text-muted">
-                                <span class="size-4 animate-spin rounded-full border-2 border-orange border-t-transparent"></span> {{ __('Loading the payment form…') }}
+                                <span class="size-[18px] animate-dqspin rounded-full border-[2.5px] border-orange/30 border-t-orange-press"></span> {{ __('Loading the payment form…') }}
                             </div>
                             <div x-ref="element" class="mt-5"></div>
-                            <p x-show="error" x-text="error" x-cloak class="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700"></p>
-                            <button type="button" x-on:click="pay()" x-bind:disabled="busy || ! ready" class="{{ $primary }} mt-5 w-full">
+                            <p x-show="error" x-text="error" x-cloak role="alert" class="mt-4 rounded-card border border-error-line bg-error-bg px-4 py-3 text-sm font-semibold text-error"></p>
+                            <button type="button" x-on:click="pay()" x-bind:disabled="busy || ! ready" x-bind:aria-busy="busy" class="{{ $primary }} mt-5 min-h-13 w-full text-base">
                                 <span x-show="! busy">{{ __('Pay :amount', ['amount' => Money::format($order->total_cents)]) }}</span>
-                                <span x-show="busy" x-cloak>{{ __('One moment…') }}</span>
+                                <span x-show="busy" x-cloak class="inline-flex items-center gap-2.5"><span class="size-[18px] animate-dqspin rounded-full border-[2.5px] border-ink/25 border-t-ink"></span>{{ __('One moment…') }}</span>
                             </button>
                         </div>
                     @else
-                        <p class="mt-1 text-sm text-muted">{{ __('The card form opens once your details are entered.') }}</p>
+                        <p class="mt-1 text-sm">{{ __('The card form opens once your details are entered.') }}</p>
                     @endif
                 </section>
 
-                <div class="lg:hidden">
-                    <p class="flex items-center justify-center gap-1.5 text-sm font-medium text-ink"><svg class="size-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 1a4.5 4.5 0 0 0-4.5 4.5V9H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-.5V5.5A4.5 4.5 0 0 0 10 1Zm3 8V5.5a3 3 0 1 0-6 0V9h6Z" clip-rule="evenodd"/></svg> {{ __('Secure payment by Stripe') }}</p>
-                    <p class="mt-3 rounded-xl bg-white px-3 py-2 text-center text-xs text-ink">
-                        <strong>{{ __('All sales are final.') }}</strong> {{ __('No refunds or changes after payment.') }}
-                        @if ($policy)<a href="{{ $policy->url() }}" class="underline underline-offset-2 hover:text-orange-deep" target="_blank">{{ $policy->localized('title') }}</a>@endif
+                <div class="space-y-2 px-1 pt-2 text-[13px] leading-relaxed text-ink-soft lg:hidden">
+                    <p class="flex items-center gap-2 font-semibold text-ink">{!! $lock !!} {{ __('Secure payment by Stripe') }}</p>
+                    <p>
+                        <strong class="text-ink">{{ __('All sales are final.') }}</strong> {{ __('No refunds or changes after payment.') }}
+                        @if ($policy)<a href="{{ $policy->url() }}" class="font-semibold text-brick underline underline-offset-3" target="_blank">{{ $policy->localized('title') }}</a>@endif
                     </p>
                 </div>
             </div>
-
-            {{-- Summary --}}
-            <aside class="sticky top-[108px] z-10 order-first lg:top-24 lg:order-none lg:self-start" x-data="{ open: false, wide: window.matchMedia('(min-width: 1024px)').matches }" x-on:resize.window="wide = window.matchMedia('(min-width: 1024px)').matches">
-                <div class="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-line lg:p-6 lg:shadow-none lg:ring-0">
-                    {{-- On phones the summary starts folded to one line with the total --}}
-                    <button type="button" x-on:click="open = ! open" x-bind:aria-expanded="open" class="flex w-full items-center justify-between gap-3 text-left lg:hidden">
-                        <span>
-                            <span class="block text-base font-bold">{{ __('Your order') }}</span>
-                            <span class="block text-sm text-muted">{{ trans_choice(':count item|:count items', $cart->itemCount(), ['count' => $cart->itemCount()]) }}</span>
-                        </span>
-                        <span class="flex items-center gap-2 text-base font-bold">
-                            {{ Money::format($cart->totalCents()) }}
-                            <svg class="size-5 text-muted transition" x-bind:class="open && 'rotate-180'" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.17l3.71-3.94a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg>
-                        </span>
-                    </button>
-                    <div class="hidden lg:block">
-                        <h2 class="text-lg font-bold">{{ __('Your order') }}</h2>
-                    </div>
-                    <div x-show="open || wide" class="max-lg:max-h-[50vh] max-lg:overflow-y-auto">
-                    <p class="mt-1 text-sm text-muted">{{ __('For :organization', ['organization' => $campaign->organization->name]) }}</p>
-
-                    <ul class="mt-4 divide-y divide-line">
-                        @foreach ($lines as $line)
-                            <li wire:key="line-{{ $line->key }}" class="py-3">
-                                <div class="flex justify-between gap-3 text-sm">
-                                    <span>
-                                        <span class="font-medium">{{ $line->campaignDesign->design->localized('name') }}</span>
-                                        <span class="block text-xs text-muted">{{ collect([$line->size->localized('name'), $line->flavour?->localized('name')])->filter()->implode(' · ') }}</span>
-                                    </span>
-                                    <span class="font-medium">{{ Money::format($line->totalCents()) }}</span>
-                                </div>
-                                @if ($step < 3)
-                                    <div class="mt-2 flex items-center gap-3 text-sm">
-                                        <div class="flex items-center rounded-lg ring-1 ring-line">
-                                            <button type="button" wire:click="updateQuantity('{{ $line->key }}', {{ $line->quantity - 1 }})" class="flex size-10 items-center justify-center text-muted hover:text-ink sm:size-8" aria-label="{{ __('Fewer') }}">−</button>
-                                            <span class="w-6 text-center">{{ $line->quantity }}</span>
-                                            <button type="button" wire:click="updateQuantity('{{ $line->key }}', {{ $line->quantity + 1 }})" class="flex size-10 items-center justify-center text-muted hover:text-ink sm:size-8" aria-label="{{ __('More') }}">+</button>
-                                        </div>
-                                        <button type="button" wire:click="remove('{{ $line->key }}')" class="min-h-10 text-xs text-muted underline-offset-2 hover:text-ink hover:underline">{{ __('Remove') }}</button>
-                                    </div>
-                                @else
-                                    <p class="mt-1 text-xs text-muted">{{ __('Qty') }} {{ $line->quantity }}</p>
-                                @endif
-                            </li>
-                        @endforeach
-                    </ul>
-
-                    <dl class="mt-2 space-y-1 border-t border-line pt-4 text-sm">
-                        <div class="flex justify-between text-muted"><dt>{{ __('Subtotal') }}</dt><dd>{{ Money::format($cart->subtotalCents()) }}</dd></div>
-                        <div class="flex justify-between text-muted"><dt>{{ __('Taxes') }}</dt><dd>{{ Money::format($cart->taxCents()) }}</dd></div>
-                        <div class="flex justify-between pt-1 text-base font-bold"><dt>{{ __('Total') }}</dt><dd>{{ Money::format($cart->totalCents()) }}</dd></div>
-                    </dl>
-
-                    </div>
-
-                    @if ($step < 3)
-                    <div class="mt-4 hidden lg:block" wire:key="turnstile-desktop" wire:ignore
-                         x-data="{ id: null, render() { if (this.id !== null || ! this.$el.offsetParent || ! window.turnstile) { return; } this.id = turnstile.render(this.$refs.widget, { sitekey: @js(config('services.turnstile.site_key')), language: @js(app()->getLocale()), callback: (token) => this.$wire.turnstileToken = token, 'expired-callback': () => this.$wire.turnstileToken = '' }); } }"
-                         x-init="render(); window.addEventListener('turnstile-ready', () => render(), { once: true })"
-                         x-on:resize.window.debounce.200ms="render()"
-                         x-on:turnstile-reset.window="id !== null && turnstile.reset(id)">
-                        <div x-ref="widget"></div>
-                    </div>
-                    @error('turnstileToken') <p class="{{ $error }}">{{ $message }}</p> @enderror
-                    @endif
-                    <div class="hidden lg:block">
-                    <p class="mt-4 flex items-center justify-center gap-1.5 text-sm font-medium text-ink"><svg class="size-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 1a4.5 4.5 0 0 0-4.5 4.5V9H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-.5V5.5A4.5 4.5 0 0 0 10 1Zm3 8V5.5a3 3 0 1 0-6 0V9h6Z" clip-rule="evenodd"/></svg> {{ __('Secure payment by Stripe') }}</p>
-                    <p class="mt-3 rounded-xl bg-surface px-3 py-2 text-center text-xs text-ink">
-                        <strong>{{ __('All sales are final.') }}</strong> {{ __('No refunds or changes after payment.') }}
-                        @if ($policy)<a href="{{ $policy->url() }}" class="underline underline-offset-2 hover:text-orange-deep" target="_blank">{{ $policy->localized('title') }}</a>@endif
-                    </p>
-                    </div>
-                </div>
-            </aside>
         </div>
     @endif
 </div>
@@ -271,18 +274,18 @@
                 this.elements = this.stripe.elements({
                     clientSecret: config.clientSecret,
                     locale: config.locale,
-                    fonts: [{ cssSrc: 'https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600' }],
+                    fonts: [{ cssSrc: 'https://fonts.bunny.net/css?family=plus-jakarta-sans:400,600,700' }],
                     appearance: {
                         theme: 'stripe',
                         variables: {
                             colorPrimary: '#1E1E2C',
                             colorText: '#1E1E2C',
-                            colorDanger: '#dc2626',
+                            colorDanger: '#B42318',
                             fontFamily: '"Plus Jakarta Sans", system-ui, sans-serif',
                             borderRadius: '12px',
                             spacingUnit: '4px',
                         },
-                        rules: { '.Input:focus': { borderColor: '#F29F67', boxShadow: '0 0 0 2px #F29F67' } },
+                        rules: { '.Input': { borderColor: '#E6E6EC', borderWidth: '1.5px' }, '.Input:focus': { borderColor: '#1E1E2C', boxShadow: '0 0 0 4px #FDEBDD' } },
                     },
                 });
                 // The buyer already gave these in step 2: Stripe (and Link) shouldn't ask again.
