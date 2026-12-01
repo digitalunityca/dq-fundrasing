@@ -64,7 +64,8 @@ it('serves the campaign in English under /en/campaign, with a switch to the same
         ->assertSee('Thanks for your support!')->assertSee('Rainbow')->assertSee('$39.99')
         ->assertSee(rtrim(storefrontUrl(), '/'));
 
-    $this->get(storefrontUrl())->assertSee(siteUrl('en/campaign/ecole-laurier'));
+    $this->get(storefrontUrl())->assertSee(siteUrl('en/campaign/ecole-laurier'))
+        ->assertSee('href="'.rtrim(siteUrl(), '/').'" title="Toutes les campagnes"', false);
     $this->get(storefrontUrl('commande'))->assertOk()->assertSee(siteUrl('en/campaign/ecole-laurier/checkout'));
 });
 

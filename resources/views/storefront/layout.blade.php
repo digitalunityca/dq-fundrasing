@@ -22,7 +22,7 @@
         <header class="sticky top-0 z-30 bg-navy text-white">
             <div class="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:gap-4 sm:px-6">
                 @if ($campaign)
-                <a href="{{ \App\Support\Storefront::route('campaign') }}" class="flex min-w-0 items-center gap-3">
+                <a href="{{ \App\Support\Storefront::route('home') }}" title="{{ __('All campaigns') }}" class="flex min-w-0 items-center gap-3">
                     @if ($logo)
                         <span class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1 sm:size-11">
                             <img src="{{ $logo }}" alt="" class="max-h-full max-w-full object-contain">
