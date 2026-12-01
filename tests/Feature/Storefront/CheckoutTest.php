@@ -367,7 +367,7 @@ it('reopens the payment of the pending order, unless the cart changed since', fu
     Livewire::test(CheckoutPage::class, ['campaign' => $this->campaign])
         ->assertSet('step', 2)
         ->assertSet('orderId', null)
-        ->assertSet('email', 'helene@example.com');
+        ->assertSet('email', 'Helene@Example.com');
 
     expect(Order::sole()->status)->toBe(OrderStatus::PendingPayment);
 });

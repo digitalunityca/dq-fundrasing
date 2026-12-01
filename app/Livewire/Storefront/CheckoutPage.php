@@ -116,30 +116,31 @@ class CheckoutPage extends Component
             $this->step = min($progress['step'], 2);
         }
 
-        if ($progress['step'] === 3 && $progress['order_id'] !== null && $this->step === 2) {
-            $this->resumePayment($progress['order_id']);
+        if ($progress['step'] === 3 && $progress['order_id'] !== null && $this->step === 2 && $this->resumePayment($progress['order_id'])) {
+            return;
         }
 
         $this->saveProgress();
     }
 
-    private function resumePayment(int $orderId): void
+    /** Returns true when the order turned out paid and the checkout ended. */
+    private function resumePayment(int $orderId): bool
     {
         $order = Order::query()->where('campaign_id', $this->campaign->id)->find($orderId);
         $payment = $order?->payments()->latest('id')->first();
 
         if ($order === null || $payment === null) {
-            return;
+            return false;
         }
 
         if (in_array($order->status, OrderStatus::counted(), true)) {
             $this->finish($order);
 
-            return;
+            return true;
         }
 
         if ($order->status !== OrderStatus::PendingPayment || $payment->status !== PaymentStatus::Pending || $order->total_cents !== Cart::for($this->campaign)->totalCents()) {
-            return;
+            return false;
         }
 
         try {
@@ -148,24 +149,26 @@ class CheckoutPage extends Component
         } catch (Throwable $exception) {
             report($exception);
 
-            return;
+            return false;
         }
 
         if ($providerPayment->isPaid) {
             ConfirmPayment::run($payment, $providerPayment, 'return');
             $this->finish($order);
 
-            return;
+            return true;
         }
 
         if ($providerPayment->clientSecret === null || ($providerPayment->raw['status'] ?? null) === 'canceled') {
-            return;
+            return false;
         }
 
         $this->orderId = $order->id;
         $this->clientSecret = $providerPayment->clientSecret;
         $this->publishableKey = $connector->publishableKey();
         $this->step = 3;
+
+        return false;
     }
 
     /** The order went through (perhaps in another tab): empty the cart and show the order. */
