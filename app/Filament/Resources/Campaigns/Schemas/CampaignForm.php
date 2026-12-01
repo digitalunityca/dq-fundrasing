@@ -13,6 +13,8 @@ use App\Models\Store;
 use App\Models\User;
 use App\Rules\CampaignSlug;
 use App\Support\Money;
+use App\Support\Storefront;
+use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Hidden;
@@ -30,6 +32,7 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Js;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -89,7 +92,7 @@ class CampaignForm
                     ->maxLength(255)
                     ->regex('/\pL/u')
                     ->validationMessages(['regex' => __('The name must contain letters.')]),
-                self::slugInput()->columnSpanFull(),
+                self::slugInput(),
                 self::slugFollowsNamesInput(),
                 TextInput::make('earned_percentage')
                     ->label(__('Earned percentage'))
@@ -158,12 +161,31 @@ class CampaignForm
             });
     }
 
+    /**
+     * Opens or copies the campaign's public link, built from the address as
+     * typed (a draft's link answers once the campaign is published).
+     */
+    private static function linkAction(string $name): Action
+    {
+        $urlJs = Js::from(Storefront::route('campaign', ['campaignSlug' => '__slug__'], Storefront::DEFAULT_LOCALE)).".replace('__slug__', \$el.closest('.fi-input-wrp').querySelector('input').value.trim())";
+
+        return Action::make($name)
+            ->label($name === 'openLink' ? __('Open link') : __('Copy link'))
+            ->icon($name === 'openLink' ? Heroicon::OutlinedArrowTopRightOnSquare : Heroicon::OutlinedClipboardDocument)
+            ->color('gray')
+            ->tooltip($name === 'openLink' ? __('Open link') : __('Copy link'))
+            ->alpineClickHandler($name === 'openLink'
+                ? "window.open({$urlJs}, '_blank', 'noopener')"
+                : "window.navigator.clipboard.writeText({$urlJs}); \$tooltip(".Js::from(__('Link copied')).', { theme: $store.theme, timeout: 2000 })');
+    }
+
     private static function slugInput(): TextInput
     {
         return TextInput::make('slug')
             ->label(__('Address'))
             ->prefix(config('platform.root_domain').'/campagne/')
             ->placeholder('ecole-laurier-printemps-2027')
+            ->suffixActions([self::linkAction('openLink'), self::linkAction('copyLink')])
             ->required()
             ->maxLength(Campaign::SLUG_MAX_LENGTH)
             ->live(onBlur: true)

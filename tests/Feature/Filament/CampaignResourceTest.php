@@ -232,3 +232,17 @@ it('adds participants from a pasted list and renames one in the participants tab
 
     expect($leo->fresh()->name)->toBe('Léo Gagnon-Roy');
 });
+
+it('offers to open and copy the campaign link next to its address', function () {
+    $campaign = Campaign::factory()->for($this->store)->for($this->organization)->create(['slug' => 'laurier']);
+    $campaign->designs()->create(['design_id' => $this->design->id])->sizes()->attach($this->design->category->sizes);
+    $this->actingAs($this->manager);
+    $undoRepeaterFake = Repeater::fake();
+
+    Livewire::test(EditCampaign::class, ['record' => $campaign->getRouteKey()])
+        ->assertSee(['Ouvrir le lien', 'Copier le lien'])
+        ->assertSeeHtml('campagne\\/__slug__');
+
+    $undoRepeaterFake();
+});
+
