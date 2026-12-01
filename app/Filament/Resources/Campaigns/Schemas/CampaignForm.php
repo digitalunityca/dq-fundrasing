@@ -8,7 +8,7 @@ use App\Models\Campaign;
 use App\Models\CampaignDesign;
 use App\Models\Category;
 use App\Models\Design;
-use App\Models\School;
+use App\Models\Organization;
 use App\Models\User;
 use App\Rules\CampaignSlug;
 use App\Support\Money;
@@ -57,7 +57,7 @@ class CampaignForm
             ->icon(Heroicon::OutlinedMegaphone)
             ->columns(2)
             ->schema([
-                self::schoolSelect(),
+                self::organizationSelect(),
                 TextInput::make('name')
                     ->label(__('Name'))
                     ->placeholder(__('Spring :year', ['year' => now()->year + 1]))
@@ -71,14 +71,14 @@ class CampaignForm
                 self::slugFollowsNamesInput(),
                 TextInput::make('earned_percentage')
                     ->label(__('Earned percentage'))
-                    ->helperText(__('Of paid sales before tax. Copied from the school, can be changed.'))
+                    ->helperText(__('Of paid sales before tax. Copied from the organization, can be changed.'))
                     ->numeric()
                     ->minValue(0)
                     ->maxValue(100)
                     ->step(0.01)
                     ->rule('decimal:0,2')
                     ->suffix('%')
-                    ->default(config('platform.default_school_earned_percentage'))
+                    ->default(config('platform.default_organization_earned_percentage'))
                     ->required(),
             ]);
     }
@@ -113,25 +113,25 @@ class CampaignForm
             ]);
     }
 
-    private static function schoolSelect(): Select
+    private static function organizationSelect(): Select
     {
-        return Select::make('school_id')
-            ->label(__('School'))
-            ->options(fn (): array => self::schoolOptions())
+        return Select::make('organization_id')
+            ->label(__('Organization'))
+            ->options(fn (): array => self::organizationOptions())
             ->searchable()
             ->required()
             ->live()
             ->disabled(fn (?Campaign $record): bool => (bool) $record?->isSlugLocked())
             ->dehydrated()
-            ->helperText(fn (?Campaign $record): ?string => $record?->isSlugLocked() ? __('Locked: student codes have been generated for this school.') : null)
+            ->helperText(fn (?Campaign $record): ?string => $record?->isSlugLocked() ? __('Locked: student codes have been generated for this organization.') : null)
             ->afterStateUpdated(function (?string $state, Get $get, Set $set, ?Campaign $record): void {
-                $school = School::find($state);
+                $organization = Organization::find($state);
 
-                if ($school === null) {
+                if ($organization === null) {
                     return;
                 }
 
-                $set('earned_percentage', $school->default_earned_percentage);
+                $set('earned_percentage', $organization->default_earned_percentage);
                 self::refreshSlug($get, $set, $record);
             });
     }
@@ -160,7 +160,7 @@ class CampaignForm
             ->dehydrated()
             ->helperText(fn (?Campaign $record): string => $record?->isSlugLocked()
                 ? __('Locked: student codes have been generated, and their QR cards print this address.')
-                : __('Made from the school and campaign names; you can type your own. It can be changed until the first student code is generated, then it locks because the QR cards print this link.'));
+                : __('Made from the organization and campaign names; you can type your own. It can be changed until the first student code is generated, then it locks because the QR cards print this link.'));
     }
 
     /** Whether the subdomain still follows the names: always on a new campaign, on an existing one only if it was never typed by hand. */
@@ -170,20 +170,20 @@ class CampaignForm
             ->default(true)
             ->afterStateHydrated(function (Hidden $component, ?Campaign $record): void {
                 if ($record?->exists) {
-                    $component->state($record->slug === Campaign::suggestSlug($record->school?->name, $record->name, $record));
+                    $component->state($record->slug === Campaign::suggestSlug($record->organization?->name, $record->name, $record));
                 }
             })
             ->dehydrated(false);
     }
 
-    /** Re-derives the subdomain from the school and campaign names, unless it is locked or was typed by hand. */
+    /** Re-derives the subdomain from the organization and campaign names, unless it is locked or was typed by hand. */
     public static function refreshSlug(Get $get, Set $set, ?Campaign $record): void
     {
         if ($record?->isSlugLocked() || ! $get('slug_follows_names')) {
             return;
         }
 
-        $set('slug', Campaign::suggestSlug(School::find($get('school_id'))?->name, $get('name'), $record));
+        $set('slug', Campaign::suggestSlug(Organization::find($get('organization_id'))?->name, $get('name'), $record));
     }
 
     private static function datePicker(string $name, string $label, ?string $after = null, ?string $message = null): DatePicker
@@ -351,17 +351,17 @@ class CampaignForm
     }
 
     /** @return array<int, string> */
-    private static function schoolOptions(): array
+    private static function organizationOptions(): array
     {
         /** @var User $user */
         $user = auth()->user();
 
-        return School::query()
+        return Organization::query()
             ->visibleTo($user)
             ->with('store')
             ->orderBy('name')
             ->get()
-            ->mapWithKeys(fn (School $school): array => [$school->id => "{$school->name} · {$school->store->name}"])
+            ->mapWithKeys(fn (Organization $organization): array => [$organization->id => "{$organization->name} · {$organization->store->name}"])
             ->all();
     }
 

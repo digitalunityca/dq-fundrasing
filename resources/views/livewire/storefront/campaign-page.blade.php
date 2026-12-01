@@ -1,9 +1,9 @@
 @php
     use App\Enums\CampaignStatus;
     use App\Support\Money;
-    $school = $campaign->school;
+    $organization = $campaign->organization;
     $store = $campaign->store;
-    $logo = $school->getFirstMediaUrl('logo', 'thumb');
+    $logo = $organization->getFirstMediaUrl('logo', 'thumb');
     $lines = $cart->lines();
     $dayMonth = fn ($date) => $date->translatedFormat(app()->getLocale() === 'fr' ? 'j F' : 'F j');
 @endphp
@@ -11,11 +11,11 @@
     {{-- Campaign intro --}}
     <section class="flex flex-col gap-4 rounded-3xl bg-white p-5 sm:flex-row sm:items-center sm:gap-6 sm:p-8">
         @if ($logo)
-            <img src="{{ $logo }}" alt="{{ $school->name }}" class="size-16 shrink-0 rounded-2xl object-contain sm:size-28">
+            <img src="{{ $logo }}" alt="{{ $organization->name }}" class="size-16 shrink-0 rounded-2xl object-contain sm:size-28">
         @endif
         <div class="min-w-0 flex-1">
             <p class="text-xs font-semibold uppercase tracking-wider text-orange-deep">{{ $campaign->name }}</p>
-            <h1 class="mt-1 text-2xl font-bold text-ink sm:text-3xl">{{ $school->name }}</h1>
+            <h1 class="mt-1 text-2xl font-bold text-ink sm:text-3xl">{{ $organization->name }}</h1>
             @if ($campaign->localized('message'))
                 <p class="mt-3 max-w-2xl whitespace-pre-line text-muted">{{ $campaign->localized('message') }}</p>
             @endif
@@ -37,11 +37,11 @@
         <section class="mt-6 rounded-3xl bg-white p-8 text-center">
             @if ($status === CampaignStatus::Scheduled)
                 <h2 class="text-xl font-bold">{{ __('Sales open on :date', ['date' => $dayMonth($campaign->sale_starts_on)]) }}</h2>
-                <p class="mt-2 text-muted">{{ __('Come back then to order your cakes. Thank you for supporting the school!') }}</p>
+                <p class="mt-2 text-muted">{{ __('Come back then to order your cakes. Thank you for supporting the organization!') }}</p>
             @else
                 <h2 class="text-xl font-bold">{{ __('Sales are closed') }}</h2>
                 <p class="mt-2 text-muted">{{ __('Pickup from :start to :end at :store.', ['start' => $dayMonth($campaign->pickup_starts_on), 'end' => $dayMonth($campaign->pickup_ends_on), 'store' => $store->name]) }}</p>
-                <p class="mt-1 text-muted">{{ __('Thank you for supporting the school!') }}</p>
+                <p class="mt-1 text-muted">{{ __('Thank you for supporting the organization!') }}</p>
             @endif
         </section>
     @else

@@ -1,9 +1,9 @@
 @php
     /** @var \App\Models\Campaign $campaign */
     $campaign = app(\App\Models\Campaign::class);
-    $school = $campaign->school;
+    $organization = $campaign->organization;
     $store = $campaign->store;
-    $logo = $school->getFirstMediaUrl('logo', 'thumb');
+    $logo = $organization->getFirstMediaUrl('logo', 'thumb');
     $otherLocale = app()->getLocale() === 'fr' ? 'en' : 'fr';
     $footerPages = \App\Models\Page::footerLinks();
 @endphp
@@ -13,7 +13,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="robots" content="noindex">
-        <title>{{ $title ?? $school->name }}</title>
+        <title>{{ $title ?? $organization->name }}</title>
         @fonts
         @vite(['resources/css/app.css'])
         @stack('head')
@@ -28,7 +28,7 @@
                         </span>
                     @endif
                     <span class="min-w-0">
-                        <span class="line-clamp-2 text-sm font-semibold leading-tight sm:line-clamp-1">{{ $school->name }}</span>
+                        <span class="line-clamp-2 text-sm font-semibold leading-tight sm:line-clamp-1">{{ $organization->name }}</span>
                         <span class="hidden truncate text-xs text-white/60 sm:block">{{ $campaign->name }}</span>
                     </span>
                 </a>

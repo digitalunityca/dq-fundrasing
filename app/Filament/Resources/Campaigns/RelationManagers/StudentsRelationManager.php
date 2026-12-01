@@ -101,7 +101,7 @@ class StudentsRelationManager extends RelationManager
                 ]),
             ])
             ->emptyStateHeading(__('No codes yet'))
-            ->emptyStateDescription(__('Ask the school how many students take part, then generate that many codes.'))
+            ->emptyStateDescription(__('Ask the organization how many students take part, then generate that many codes.'))
             ->paginated([25, 50, 100]);
     }
 }

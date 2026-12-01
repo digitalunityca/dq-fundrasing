@@ -7,7 +7,7 @@ use App\Enums\Permission;
 use App\Models\Campaign;
 use App\Models\CampaignDesign;
 use App\Models\Design;
-use App\Models\School;
+use App\Models\Organization;
 use App\Models\User;
 use App\Rules\CampaignSlug;
 use App\Support\Text;
@@ -21,10 +21,10 @@ use Illuminate\Validation\Validator as ValidatorInstance;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * Creates or updates a campaign of one of the actor's schools, with the
+ * Creates or updates a campaign of one of the actor's organizations, with the
  * designs it sells (in display order) and, for each, the sizes and
- * flavours offered. The campaign belongs to the school's store. Once a
- * student code exists, its school and subdomain are locked: the QR cards
+ * flavours offered. The campaign belongs to the organization's store. Once a
+ * student code exists, its organization and subdomain are locked: the QR cards
  * print a link on that subdomain.
  */
 class SaveCampaign
@@ -33,7 +33,7 @@ class SaveCampaign
 
     /**
      * @param  array{
-     *     school_id: int|string, name: string, slug: string, message_fr?: ?string, message_en?: ?string,
+     *     organization_id: int|string, name: string, slug: string, message_fr?: ?string, message_en?: ?string,
      *     sale_starts_on: string, sale_ends_on: string, pickup_starts_on: string, pickup_ends_on: string,
      *     earned_percentage: float|int|string,
      *     designs: list<array{design_id: int|string, size_ids?: list<int|string>, flavour_ids?: list<int|string>}>,
@@ -51,21 +51,21 @@ class SaveCampaign
             throw new AuthorizationException(__('This campaign belongs to a store you do not manage.'));
         }
 
-        $school = School::find($data['school_id'] ?? null);
+        $organization = Organization::find($data['organization_id'] ?? null);
 
-        if ($school !== null && ! $actor->canAccessStore($school->store_id)) {
-            throw new AuthorizationException(__('You can only run campaigns for the schools of your own stores.'));
+        if ($organization !== null && ! $actor->canAccessStore($organization->store_id)) {
+            throw new AuthorizationException(__('You can only run campaigns for the organizations of your own stores.'));
         }
 
         $data = $this->clean($data);
 
         $this->validate($data, $campaign);
 
-        return DB::transaction(function () use ($campaign, $data, $school): Campaign {
+        return DB::transaction(function () use ($campaign, $data, $organization): Campaign {
             $campaign->fill(Arr::only($data, [
-                'school_id', 'name', 'slug', 'message_fr', 'message_en',
+                'organization_id', 'name', 'slug', 'message_fr', 'message_en',
                 'sale_starts_on', 'sale_ends_on', 'pickup_starts_on', 'pickup_ends_on', 'earned_percentage',
-            ]) + ['store_id' => $school->store_id])->save();
+            ]) + ['store_id' => $organization->store_id])->save();
 
             $this->syncDesigns($campaign, $data['designs']);
 
@@ -99,7 +99,7 @@ class SaveCampaign
     private function validate(array $data, Campaign $campaign): void
     {
         $validator = Validator::make($data, [
-            'school_id' => ['required', 'integer', Rule::exists('schools', 'id')->withoutTrashed()],
+            'organization_id' => ['required', 'integer', Rule::exists('organizations', 'id')->withoutTrashed()],
             'name' => ['required', 'string', 'max:255', 'regex:/\pL/u'],
             'slug' => ['required', 'string', new CampaignSlug($campaign)],
             'message_fr' => ['nullable', 'string', 'max:2000'],
@@ -131,8 +131,8 @@ class SaveCampaign
                     $validator->errors()->add('slug', __('The subdomain can\'t change once student codes have been generated.'));
                 }
 
-                if ((int) $data['school_id'] !== $campaign->school_id) {
-                    $validator->errors()->add('school_id', __('The school can\'t change once student codes have been generated.'));
+                if ((int) $data['organization_id'] !== $campaign->organization_id) {
+                    $validator->errors()->add('organization_id', __('The organization can\'t change once student codes have been generated.'));
                 }
             }
 

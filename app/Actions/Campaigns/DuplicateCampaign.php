@@ -9,7 +9,7 @@ use Illuminate\Support\Arr;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * Starts a new draft from a past campaign: same school, percentage,
+ * Starts a new draft from a past campaign: same organization, percentage,
  * message, designs with their sizes, flavours and display order, but new
  * name, subdomain and dates, and no student codes. Designs archived or
  * made inactive since are left out.
@@ -38,7 +38,7 @@ class DuplicateCampaign
         return SaveCampaign::run($actor, Arr::only($data, [
             'name', 'slug', 'sale_starts_on', 'sale_ends_on', 'pickup_starts_on', 'pickup_ends_on',
         ]) + [
-            'school_id' => $source->school_id,
+            'organization_id' => $source->organization_id,
             'message_fr' => $source->message_fr,
             'message_en' => $source->message_en,
             'earned_percentage' => $source->earned_percentage,

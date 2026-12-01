@@ -4,12 +4,12 @@ use App\Actions\SyncRolesAndPermissions;
 use App\Enums\CampaignStatus;
 use App\Enums\Role;
 use App\Filament\Widgets\NextPickup;
-use App\Filament\Widgets\OwedToSchools;
+use App\Filament\Widgets\OwedToOrganizations;
 use App\Filament\Widgets\SalesOverview;
 use App\Models\Campaign;
 use App\Models\Order;
+use App\Models\Organization;
 use App\Models\Payout;
-use App\Models\School;
 use App\Models\Store;
 use App\Models\User;
 use App\Support\Money;
@@ -22,8 +22,8 @@ beforeEach(function () {
     $this->manager->stores()->attach($this->store);
 
     $open = ['status' => CampaignStatus::Scheduled, 'sale_starts_on' => today()->subDay(), 'sale_ends_on' => today()->addWeek(), 'earned_percentage' => 20];
-    $this->campaign = Campaign::factory()->for(School::factory()->for($this->store))->create($open);
-    $this->paidOut = Campaign::factory()->for($this->campaign->school)->create($open);
+    $this->campaign = Campaign::factory()->for(Organization::factory()->for($this->store))->create($open);
+    $this->paidOut = Campaign::factory()->for($this->campaign->organization)->create($open);
     $this->foreign = Campaign::factory()->create($open);
 
     foreach ([$this->campaign, $this->paidOut, $this->foreign] as $campaign) {
@@ -37,9 +37,9 @@ it('shows the key numbers of the manager\'s stores only', function () {
     $this->actingAs($this->manager);
 
     Livewire::test(SalesOverview::class)
-        ->assertSeeInOrder([__('Open campaigns'), '2', __('Sales before tax'), Money::format(20000), __('Paid orders'), '2', __('Owed to schools'), Money::format(2000)]);
+        ->assertSeeInOrder([__('Open campaigns'), '2', __('Sales before tax'), Money::format(20000), __('Paid orders'), '2', __('Owed to organizations'), Money::format(2000)]);
 
-    Livewire::test(OwedToSchools::class)
+    Livewire::test(OwedToOrganizations::class)
         ->assertCanSeeTableRecords([$this->campaign])
         ->assertCanNotSeeTableRecords([$this->paidOut, $this->foreign]);
 });
@@ -50,7 +50,7 @@ it('shows store staff their next pickups, not the sales figures', function () {
     $this->actingAs($staff);
 
     expect(SalesOverview::canView())->toBeFalse()
-        ->and(OwedToSchools::canView())->toBeFalse()
+        ->and(OwedToOrganizations::canView())->toBeFalse()
         ->and(NextPickup::canView())->toBeTrue();
 
     $this->get(route('filament.admin.pages.dashboard'))->assertOk()->assertSeeLivewire(NextPickup::class)->assertDontSeeLivewire(SalesOverview::class);

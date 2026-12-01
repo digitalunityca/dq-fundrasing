@@ -14,7 +14,7 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * Sends the school its QR archive. Queued: the archive is built in the
+ * Sends the organization its QR archive. Queued: the archive is built in the
  * worker when the mail goes out, so the Manager never waits on it.
  */
 class QrArchiveMail extends Mailable implements ShouldQueue
@@ -39,7 +39,7 @@ class QrArchiveMail extends Mailable implements ShouldQueue
         return new Content(
             markdown: 'mail.qr-archive',
             with: [
-                'school' => $this->campaign->school,
+                'organization' => $this->campaign->organization,
                 'store' => $this->campaign->store,
                 'codeCount' => $this->campaign->students()->when($this->studentIds !== null, fn ($query) => $query->whereKey($this->studentIds))->count(),
             ],

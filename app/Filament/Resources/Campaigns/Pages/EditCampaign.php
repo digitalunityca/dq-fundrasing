@@ -25,7 +25,7 @@ class EditCampaign extends EditRecord
         /** @var Campaign $record */
         $record = $this->getRecord();
 
-        return "{$record->school?->name} · {$record->currentStatus()->getLabel()}";
+        return "{$record->organization?->name} · {$record->currentStatus()->getLabel()}";
     }
 
     protected function getHeaderActions(): array

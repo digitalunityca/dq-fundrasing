@@ -2,12 +2,12 @@
 
 use App\Actions\Campaigns\BuildQrArchive;
 use App\Actions\Campaigns\BuildQrCardsPdf;
-use App\Actions\Campaigns\SendQrArchiveToSchool;
+use App\Actions\Campaigns\SendQrArchiveToOrganization;
 use App\Actions\SyncRolesAndPermissions;
 use App\Enums\Role;
 use App\Mail\QrArchiveMail;
 use App\Models\Campaign;
-use App\Models\School;
+use App\Models\Organization;
 use App\Models\Store;
 use App\Models\Student;
 use App\Models\User;
@@ -20,8 +20,8 @@ beforeEach(function () {
     $this->store = Store::factory()->create(['contact_email' => 'laval@dq.example']);
     $this->manager = User::factory()->create()->assignRole(Role::Manager);
     $this->manager->stores()->attach($this->store);
-    $this->school = School::factory()->for($this->store)->create(['contact_email' => 'direction@laurier.example']);
-    $this->campaign = Campaign::factory()->for($this->school)->create(['slug' => 'laurier']);
+    $this->organization = Organization::factory()->for($this->store)->create(['contact_email' => 'direction@laurier.example']);
+    $this->campaign = Campaign::factory()->for($this->organization)->create(['slug' => 'laurier']);
 });
 
 it('packs the printable cards, the code list and one QR image per code, named by the code', function () {
@@ -42,11 +42,11 @@ it('packs the printable cards, the code list and one QR image per code, named by
     unlink($path);
 });
 
-it('queues the archive to the school contact, in French, with the store as reply address', function () {
+it('queues the archive to the organization contact, in French, with the store as reply address', function () {
     Mail::fake();
     Student::factory()->for($this->campaign)->count(3)->create();
 
-    expect(SendQrArchiveToSchool::run($this->manager, $this->campaign))->toBe('direction@laurier.example');
+    expect(SendQrArchiveToOrganization::run($this->manager, $this->campaign))->toBe('direction@laurier.example');
 
     Mail::assertQueued(QrArchiveMail::class, fn (QrArchiveMail $mail): bool => $mail->hasTo('direction@laurier.example')
         && $mail->hasReplyTo('laval@dq.example')
@@ -62,12 +62,12 @@ it('attaches the archive and says how many codes it holds when the mail goes out
         ->and($mail->rawAttachments[0])->toMatchArray(['name' => 'codes-qr-laurier.zip', 'options' => ['mime' => 'application/zip']]);
 });
 
-it('refuses to send without a school email or without codes', function (bool $hasEmail, bool $hasCodes) {
+it('refuses to send without an organization email or without codes', function (bool $hasEmail, bool $hasCodes) {
     Mail::fake();
-    $this->school->update(['contact_email' => $hasEmail ? 'direction@laurier.example' : null]);
+    $this->organization->update(['contact_email' => $hasEmail ? 'direction@laurier.example' : null]);
     $hasCodes && Student::factory()->for($this->campaign)->create();
 
-    expect(fn () => SendQrArchiveToSchool::run($this->manager, $this->campaign))->toThrow(ValidationException::class);
+    expect(fn () => SendQrArchiveToOrganization::run($this->manager, $this->campaign))->toThrow(ValidationException::class);
     Mail::assertNothingQueued();
 })->with([
     'no email' => [false, true],
@@ -75,7 +75,7 @@ it('refuses to send without a school email or without codes', function (bool $ha
 ]);
 
 it('refuses to send the archive of another store\'s campaign', function () {
-    SendQrArchiveToSchool::run($this->manager, Campaign::factory()->create());
+    SendQrArchiveToOrganization::run($this->manager, Campaign::factory()->create());
 })->throws(AuthorizationException::class);
 
 it('prints one card per code, eight to a page', function () {

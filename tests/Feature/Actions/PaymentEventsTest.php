@@ -7,9 +7,9 @@ use App\Enums\PaymentStatus;
 use App\Enums\Role;
 use App\Models\Campaign;
 use App\Models\Order;
+use App\Models\Organization;
 use App\Models\Payment;
 use App\Models\PaymentEvent;
-use App\Models\School;
 use App\Models\Store;
 use App\Models\User;
 use App\Payments\ProviderPayment;
@@ -59,7 +59,7 @@ it('marks the paid payment refunded, with who did it, when the order is marked r
     $store = Store::factory()->create();
     $manager = User::factory()->create()->assignRole(Role::Manager);
     $manager->stores()->attach($store);
-    $order = Order::factory()->paid()->create(['campaign_id' => Campaign::factory()->for(School::factory()->for($store))->create()->id]);
+    $order = Order::factory()->paid()->create(['campaign_id' => Campaign::factory()->for(Organization::factory()->for($store))->create()->id]);
     $payment = Payment::factory()->for($order)->succeeded()->create();
 
     MarkOrderRefunded::run($manager, $order);

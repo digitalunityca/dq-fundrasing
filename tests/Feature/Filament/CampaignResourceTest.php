@@ -11,7 +11,7 @@ use App\Mail\QrArchiveMail;
 use App\Models\Campaign;
 use App\Models\Category;
 use App\Models\Design;
-use App\Models\School;
+use App\Models\Organization;
 use App\Models\Store;
 use App\Models\Student;
 use App\Models\User;
@@ -25,7 +25,7 @@ beforeEach(function () {
     $this->store = Store::factory()->create();
     $this->manager = User::factory()->create()->assignRole(Role::Manager);
     $this->manager->stores()->attach($this->store);
-    $this->school = School::factory()->for($this->store)->create(['name' => 'École Laurier', 'default_earned_percentage' => 18]);
+    $this->organization = Organization::factory()->for($this->store)->create(['name' => 'École Laurier', 'default_earned_percentage' => 18]);
     $this->design = Design::factory()->for(Category::factory()->withSizes())->create();
 });
 
@@ -37,7 +37,7 @@ it('is closed to store staff', function () {
 });
 
 it('lists only the campaigns of the manager\'s stores', function () {
-    $own = Campaign::factory()->for($this->school)->create();
+    $own = Campaign::factory()->for($this->organization)->create();
     $foreign = Campaign::factory()->create();
     $this->actingAs($this->manager);
 
@@ -48,12 +48,12 @@ it('lists only the campaigns of the manager\'s stores', function () {
     $this->get(route('filament.admin.resources.campaigns.edit', $foreign))->assertNotFound();
 });
 
-it('creates a campaign, prefilling the percentage from the school and the subdomain from the school and name', function () {
+it('creates a campaign, prefilling the percentage from the organization and the subdomain from the organization and name', function () {
     $this->actingAs($this->manager);
     $undoRepeaterFake = Repeater::fake();
 
     Livewire::test(CreateCampaign::class)
-        ->fillForm(['school_id' => $this->school->id])
+        ->fillForm(['organization_id' => $this->organization->id])
         ->assertSchemaStateSet(['earned_percentage' => '18.00', 'slug' => 'ecole-laurier'])
         ->fillForm(['name' => 'Printemps 2027'])
         ->assertSchemaStateSet(['slug' => 'ecole-laurier-printemps-2027'])
@@ -84,7 +84,7 @@ it('flags pickup dates before the end of sales in the form', function () {
 });
 
 it('fills the edit form with the designs and shows the subdomain locked once codes exist', function () {
-    $campaign = Campaign::factory()->for($this->school)->create();
+    $campaign = Campaign::factory()->for($this->organization)->create();
     $campaign->designs()->create(['design_id' => $this->design->id])->sizes()->attach($this->design->category->sizes);
     Student::factory()->for($campaign)->create();
     $this->actingAs($this->manager);
@@ -93,7 +93,7 @@ it('fills the edit form with the designs and shows the subdomain locked once cod
     Livewire::test(EditCampaign::class, ['record' => $campaign->getRouteKey()])
         ->assertSchemaStateSet(["designs_{$this->design->category_id}" => [['design_id' => $this->design->id, 'size_ids' => $this->design->category->sizes->modelKeys(), 'flavour_ids' => []]]])
         ->assertFormFieldDisabled('campaign_tabs.general.slug')
-        ->assertFormFieldDisabled('campaign_tabs.general.school_id')
+        ->assertFormFieldDisabled('campaign_tabs.general.organization_id')
         ->fillForm(['name' => 'Renommée'])
         ->call('save')
         ->assertHasNoFormErrors();
@@ -104,7 +104,7 @@ it('fills the edit form with the designs and shows the subdomain locked once cod
 });
 
 it('publishes and duplicates from the edit page', function () {
-    $campaign = Campaign::factory()->for($this->school)->create(['slug' => 'laurier', 'name' => 'Printemps 2026']);
+    $campaign = Campaign::factory()->for($this->organization)->create(['slug' => 'laurier', 'name' => 'Printemps 2026']);
     $campaign->designs()->create(['design_id' => $this->design->id])->sizes()->attach($this->design->category->sizes);
     $this->actingAs($this->manager);
 
@@ -124,7 +124,7 @@ it('publishes and duplicates from the edit page', function () {
 });
 
 it('generates codes from the codes tab', function () {
-    $campaign = Campaign::factory()->for($this->school)->create();
+    $campaign = Campaign::factory()->for($this->organization)->create();
     $this->actingAs($this->manager);
 
     Livewire::test(StudentsRelationManager::class, ['ownerRecord' => $campaign, 'pageClass' => EditCampaign::class])
@@ -134,7 +134,7 @@ it('generates codes from the codes tab', function () {
 });
 
 it('refuses more than the batch limit in the codes form', function () {
-    $campaign = Campaign::factory()->for($this->school)->create();
+    $campaign = Campaign::factory()->for($this->organization)->create();
     $this->actingAs($this->manager);
 
     Livewire::test(StudentsRelationManager::class, ['ownerRecord' => $campaign, 'pageClass' => EditCampaign::class])
@@ -144,10 +144,10 @@ it('refuses more than the batch limit in the codes form', function () {
     expect($campaign->students()->count())->toBe(0);
 });
 
-it('downloads the QR archive and sends it to the school from the codes tab', function () {
+it('downloads the QR archive and sends it to the organization from the codes tab', function () {
     Mail::fake();
-    $this->school->update(['contact_email' => 'direction@laurier.example']);
-    $campaign = Campaign::factory()->for($this->school)->create(['slug' => 'laurier']);
+    $this->organization->update(['contact_email' => 'direction@laurier.example']);
+    $campaign = Campaign::factory()->for($this->organization)->create(['slug' => 'laurier']);
     Student::factory()->for($campaign)->count(2)->create();
     $this->actingAs($this->manager);
 
@@ -165,7 +165,7 @@ it('stops following the names once the subdomain is typed by hand, and follows t
     $this->actingAs($this->manager);
 
     Livewire::test(CreateCampaign::class)
-        ->fillForm(['school_id' => $this->school->id, 'slug' => 'laurier'])
+        ->fillForm(['organization_id' => $this->organization->id, 'slug' => 'laurier'])
         ->fillForm(['name' => 'Printemps 2027'])
         ->assertSchemaStateSet(['slug' => 'laurier'])
         ->fillForm(['slug' => ''])
@@ -173,8 +173,8 @@ it('stops following the names once the subdomain is typed by hand, and follows t
 });
 
 it('keeps following the names on a draft whose subdomain was never typed by hand', function () {
-    $campaign = Campaign::factory()->for($this->school)->create(['name' => 'Printemps 2027', 'slug' => 'ecole-laurier-printemps-2027']);
-    $custom = Campaign::factory()->for($this->school)->create(['name' => 'Automne 2027', 'slug' => 'laurier-automne']);
+    $campaign = Campaign::factory()->for($this->organization)->create(['name' => 'Printemps 2027', 'slug' => 'ecole-laurier-printemps-2027']);
+    $custom = Campaign::factory()->for($this->organization)->create(['name' => 'Automne 2027', 'slug' => 'laurier-automne']);
     $this->actingAs($this->manager);
 
     Livewire::test(EditCampaign::class, ['record' => $campaign->getRouteKey()])
@@ -195,7 +195,7 @@ it('groups the designs by category and saves them in catalogue order', function 
 
     Livewire::test(CreateCampaign::class)
         ->fillForm([
-            'school_id' => $this->school->id,
+            'organization_id' => $this->organization->id,
             'name' => 'Printemps 2027',
             'sale_starts_on' => '2027-03-01',
             'sale_ends_on' => '2027-03-14',
@@ -217,7 +217,7 @@ it('asks for at least one design', function () {
 
     Livewire::test(CreateCampaign::class)
         ->fillForm([
-            'school_id' => $this->school->id,
+            'organization_id' => $this->organization->id,
             'name' => 'Printemps 2027',
             'sale_starts_on' => '2027-03-01',
             'sale_ends_on' => '2027-03-14',
@@ -258,8 +258,8 @@ it('prefills a new campaign in catalogue order', function () {
 
 it('downloads or sends only the selected codes', function () {
     Mail::fake();
-    $this->school->update(['contact_email' => 'direction@laurier.example']);
-    $campaign = Campaign::factory()->for($this->school)->create(['slug' => 'laurier']);
+    $this->organization->update(['contact_email' => 'direction@laurier.example']);
+    $campaign = Campaign::factory()->for($this->organization)->create(['slug' => 'laurier']);
     $students = Student::factory()->for($campaign)->count(3)->create();
     $this->actingAs($this->manager);
 
@@ -273,7 +273,7 @@ it('downloads or sends only the selected codes', function () {
 });
 
 it('shows a code\'s QR and downloads its PNG and printable card', function () {
-    $campaign = Campaign::factory()->for($this->school)->create();
+    $campaign = Campaign::factory()->for($this->organization)->create();
     $student = Student::factory()->for($campaign)->create(['code' => 'K7M2QP']);
     $this->actingAs($this->manager);
 

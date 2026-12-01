@@ -77,7 +77,7 @@
                         <th>{{ __('Order') }}</th>
                         <th>{{ __('Buyer') }}</th>
                         <th>{{ __('Items') }}</th>
-                        <th>{{ __('School') }}</th>
+                        <th>{{ __('Organization') }}</th>
                         <th class="num">{{ __('Picked up') }}</th>
                     </tr>
                 </thead>
@@ -91,7 +91,7 @@
                                     {{ $item->quantity }} × {{ $item->design->localized('name') }} · {{ $item->size->localized('name') }}@if ($item->flavour) · {{ $item->flavour->localized('name') }}@endif<br>
                                 @endforeach
                             </td>
-                            <td class="muted">{{ $order->campaign->school?->name }}</td>
+                            <td class="muted">{{ $order->campaign->organization?->name }}</td>
                             <td class="num">@if ($order->status === \App\Enums\OrderStatus::PickedUp) ✓ @else <span class="box"></span> @endif</td>
                         </tr>
                     @endforeach

@@ -7,8 +7,8 @@ use App\Enums\PayoutMethod;
 use App\Enums\Role;
 use App\Models\Campaign;
 use App\Models\Order;
+use App\Models\Organization;
 use App\Models\Payout;
-use App\Models\School;
 use App\Models\Store;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -21,7 +21,7 @@ beforeEach(function () {
     $this->manager->stores()->attach($this->store);
 
     // Sales ended yesterday; 2 × 100 $ paid at 20 % = 40 $ earned.
-    $this->campaign = Campaign::factory()->for(School::factory()->for($this->store))->create([
+    $this->campaign = Campaign::factory()->for(Organization::factory()->for($this->store))->create([
         'status' => CampaignStatus::Scheduled,
         'sale_starts_on' => today()->subWeeks(2),
         'sale_ends_on' => today()->subDay(),
@@ -41,18 +41,18 @@ function payoutData(array $overrides = []): array
     ];
 }
 
-it('records a payout in cents, copying the school and store from the campaign', function () {
+it('records a payout in cents, copying the organization and store from the campaign', function () {
     $payout = SavePayout::run($this->manager, payoutData());
 
     expect($payout->amount_cents)->toBe(1550)
-        ->and($payout->school_id)->toBe($this->campaign->school_id)
+        ->and($payout->organization_id)->toBe($this->campaign->organization_id)
         ->and($payout->store_id)->toBe($this->store->id)
         ->and($payout->reference)->toBe('1042')
         ->and($payout->recorded_by)->toBe($this->manager->id)
         ->and($this->campaign->fresh()->balanceCents())->toBe(4000 - 1550);
 });
 
-it('completes the campaign once sales are over and the school is fully paid, and reopens it when a payout is archived', function () {
+it('completes the campaign once sales are over and the organization is fully paid, and reopens it when a payout is archived', function () {
     SavePayout::run($this->manager, payoutData(['amount' => '15']));
     expect($this->campaign->fresh()->status)->toBe(CampaignStatus::Scheduled);
 

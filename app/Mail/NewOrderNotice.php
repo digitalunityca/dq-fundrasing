@@ -20,13 +20,13 @@ class NewOrderNotice extends Mailable implements ShouldQueue
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: __('New order :number · :school', ['number' => $this->order->number, 'school' => $this->order->campaign->school->name]),
+            subject: __('New order :number · :organization', ['number' => $this->order->number, 'organization' => $this->order->campaign->organization->name]),
         );
     }
 
     public function content(): Content
     {
-        $this->order->loadMissing(['items.design', 'items.size', 'items.flavour', 'student', 'campaign.school']);
+        $this->order->loadMissing(['items.design', 'items.size', 'items.flavour', 'student', 'campaign.organization']);
 
         return new Content(
             markdown: 'mail.new-order-notice',

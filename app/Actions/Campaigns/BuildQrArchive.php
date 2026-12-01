@@ -11,7 +11,7 @@ use RuntimeException;
 use ZipArchive;
 
 /**
- * Packs what the school needs to hand out the codes into a ZIP: the
+ * Packs what the organization needs to hand out the codes into a ZIP: the
  * printable QR cards (PDF), the code list (CSV: code, short link, full
  * link) and one QR image per code named by the code (K7M2QP.png). Returns the path of a temporary file the
  * caller deletes once it is downloaded or sent. It can hold only some

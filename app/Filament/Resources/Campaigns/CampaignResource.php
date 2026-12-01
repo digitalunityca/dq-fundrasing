@@ -54,7 +54,7 @@ class CampaignResource extends Resource
         /** @var User $user */
         $user = auth()->user();
 
-        return parent::getEloquentQuery()->visibleTo($user)->with(['school', 'store'])->withCount('students');
+        return parent::getEloquentQuery()->visibleTo($user)->with(['organization', 'store'])->withCount('students');
     }
 
     public static function getRelations(): array

@@ -11,7 +11,7 @@
         table.sheet:last-child { page-break-after: auto; }
         td.card { width: 50%; height: 2.18in; border: 1px dashed #b8bac6; padding: 0.14in 0.16in; vertical-align: top; }
         td.empty { border: none; }
-        .school { font-size: 8.5pt; font-weight: bold; white-space: nowrap; overflow: hidden; }
+        .organization { font-size: 8.5pt; font-weight: bold; white-space: nowrap; overflow: hidden; }
         .campaign { font-size: 7.5pt; color: #6b6e80; margin-top: 1pt; }
         .body { margin-top: 0.08in; }
         .body td { vertical-align: middle; }
@@ -31,7 +31,7 @@
             <tr>
                 @foreach ($row as $student)
                     <td class="card">
-                        <div class="school">{{ $campaign->school->name }}</div>
+                        <div class="organization">{{ $campaign->organization->name }}</div>
                         <div class="campaign">{{ $campaign->name }} · {{ $campaign->sale_starts_on->format('d/m/Y') }} – {{ $campaign->sale_ends_on->format('d/m/Y') }}</div>
                         <table class="body"><tr>
                             <td><img class="qr" src="data:image/png;base64,{{ $qrCodes[$student->code] }}" alt=""></td>

@@ -38,7 +38,7 @@ class StripeConnector implements PaymentConnector
 
     public function createPayment(Order $order): ProviderPayment
     {
-        $order->loadMissing('campaign.school');
+        $order->loadMissing('campaign.organization');
 
         $response = $this->client()
             ->withHeaders(['Idempotency-Key' => "order-{$order->id}-payment"])
@@ -46,7 +46,7 @@ class StripeConnector implements PaymentConnector
                 'amount' => $order->total_cents,
                 'currency' => strtolower((string) config('platform.currency')),
                 'automatic_payment_methods' => ['enabled' => 'true'],
-                'description' => "{$order->number} · {$order->campaign->school->name}",
+                'description' => "{$order->number} · {$order->campaign->organization->name}",
                 'metadata' => ['order_id' => $order->id, 'order_number' => $order->number],
             ]);
 

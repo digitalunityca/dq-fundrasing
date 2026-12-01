@@ -32,11 +32,11 @@ class DuplicateCampaignAction
             ->color('gray')
             ->authorize('replicate')
             ->modalHeading(fn (Campaign $record): string => __('Duplicate “:name”', ['name' => $record->name]))
-            ->modalDescription(__('The new draft keeps the school, percentage, message and designs. It has no student codes.'))
+            ->modalDescription(__('The new draft keeps the organization, percentage, message and designs. It has no student codes.'))
             ->modalSubmitActionLabel(__('Duplicate'))
             ->fillForm(fn (Campaign $record): array => [
                 'name' => $name = self::nextYearName($record->name),
-                'slug' => Campaign::suggestSlug($record->school?->name, $name),
+                'slug' => Campaign::suggestSlug($record->organization?->name, $name),
                 'slug_follows_names' => true,
                 'sale_starts_on' => $record->sale_starts_on->addYear()->toDateString(),
                 'sale_ends_on' => $record->sale_ends_on->addYear()->toDateString(),
@@ -49,7 +49,7 @@ class DuplicateCampaignAction
                     ->live(onBlur: true)
                     ->afterStateUpdated(function (?string $state, Get $get, Set $set, Campaign $record): void {
                         if ($get('slug_follows_names')) {
-                            $set('slug', Campaign::suggestSlug($record->school?->name, $state));
+                            $set('slug', Campaign::suggestSlug($record->organization?->name, $state));
                         }
                     })
                     ->required()

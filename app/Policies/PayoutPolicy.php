@@ -6,7 +6,7 @@ use App\Enums\Permission;
 use App\Models\Payout;
 use App\Models\User;
 
-/** "Manage school payouts", only within the user's own stores. */
+/** "Manage organization payouts", only within the user's own stores. */
 class PayoutPolicy
 {
     public function viewAny(User $user): bool

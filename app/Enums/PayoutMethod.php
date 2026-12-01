@@ -4,7 +4,7 @@ namespace App\Enums;
 
 use Filament\Support\Contracts\HasLabel;
 
-/** How the store paid the school, outside the system. */
+/** How the store paid the organization, outside the system. */
 enum PayoutMethod: string implements HasLabel
 {
     case Cheque = 'cheque';

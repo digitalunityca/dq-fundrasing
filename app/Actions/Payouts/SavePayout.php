@@ -14,7 +14,7 @@ use Illuminate\Validation\Rule;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * Records or changes a payout to a school. A Manager can only record
+ * Records or changes a payout to an organization. A Manager can only record
  * payouts for the campaigns of their own stores, and never for a draft.
  */
 class SavePayout

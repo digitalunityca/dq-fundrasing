@@ -9,8 +9,8 @@ use App\Filament\Resources\Payouts\Pages\EditPayout;
 use App\Filament\Resources\Payouts\Pages\ListPayouts;
 use App\Models\Campaign;
 use App\Models\Order;
+use App\Models\Organization;
 use App\Models\Payout;
-use App\Models\School;
 use App\Models\Store;
 use App\Models\User;
 use Livewire\Livewire;
@@ -20,7 +20,7 @@ beforeEach(function () {
     $this->store = Store::factory()->create();
     $this->manager = User::factory()->create()->assignRole(Role::Manager);
     $this->manager->stores()->attach($this->store);
-    $this->campaign = Campaign::factory()->for(School::factory()->for($this->store))->create(['status' => CampaignStatus::Scheduled, 'earned_percentage' => 20]);
+    $this->campaign = Campaign::factory()->for(Organization::factory()->for($this->store))->create(['status' => CampaignStatus::Scheduled, 'earned_percentage' => 20]);
 });
 
 it('is closed to store staff', function () {
@@ -42,7 +42,7 @@ it('lists only the payouts of the manager\'s stores', function () {
     $this->get(route('filament.admin.resources.payouts.edit', $foreign))->assertNotFound();
 });
 
-it('prefills the amount with what the school is still owed and records the payout', function () {
+it('prefills the amount with what the organization is still owed and records the payout', function () {
     Order::factory()->paid()->create(['campaign_id' => $this->campaign->id, 'subtotal_cents' => 12345]);
     $this->actingAs($this->manager);
 

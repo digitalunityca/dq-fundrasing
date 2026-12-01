@@ -485,7 +485,7 @@
 }
 
 /*
- * Relation-manager tabs on record pages (e.g. a school report's sales and payouts):
+ * Relation-manager tabs on record pages (e.g. an organization report's sales and payouts):
  * the same folder tabs as tabbed forms, the current tab running into the white table below.
  */
 .fi-page:is(.fi-resource-view-record-page, .fi-resource-edit-record-page) .fi-sc-tabs:not(.fi-contained):has([aria-controls*="relationManagerTabs"]) {

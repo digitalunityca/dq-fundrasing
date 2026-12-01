@@ -21,7 +21,7 @@ class BuildQrCardsPdf
     /** @param  list<int>|null  $studentIds  only these codes of the campaign; all of them when null */
     public function handle(Campaign $campaign, ?array $studentIds = null): string
     {
-        $campaign->loadMissing('school');
+        $campaign->loadMissing('organization');
         $students = self::students($campaign, $studentIds);
 
         $qrCodes = $students->mapWithKeys(fn ($student): array => [

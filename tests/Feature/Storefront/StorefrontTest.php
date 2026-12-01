@@ -7,8 +7,8 @@ use App\Models\CampaignDesign;
 use App\Models\Category;
 use App\Models\Design;
 use App\Models\Flavour;
+use App\Models\Organization;
 use App\Models\QrScan;
-use App\Models\School;
 use App\Models\Store;
 use App\Models\Student;
 use App\Support\Cart;
@@ -17,7 +17,7 @@ use Livewire\Livewire;
 
 beforeEach(function () {
     $this->campaign = Campaign::factory()
-        ->for(School::factory()->for(Store::factory()->withStripe()), 'school')
+        ->for(Organization::factory()->for(Store::factory()->withStripe()), 'organization')
         ->create([
             'slug' => 'ecole-laurier',
             'status' => CampaignStatus::Scheduled,
@@ -48,7 +48,7 @@ function storefrontUrl(string $path = ''): string
 it('shows the campaign designs grouped by category in French by default', function () {
     $this->get(storefrontUrl())
         ->assertOk()
-        ->assertSee($this->campaign->school->name)
+        ->assertSee($this->campaign->organization->name)
         ->assertSee('Merci de nous encourager !')
         ->assertSeeInOrder(['Gâteaux DQ', 'Arc-en-ciel', 'Gâteaux Blizzard', 'Classique', 'Oreo'])
         ->assertSee('39,99');

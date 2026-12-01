@@ -8,7 +8,7 @@ use App\Models\Campaign;
 use App\Models\Category;
 use App\Models\Design;
 use App\Models\Flavour;
-use App\Models\School;
+use App\Models\Organization;
 use App\Models\Store;
 use App\Models\Student;
 use App\Models\User;
@@ -20,7 +20,7 @@ beforeEach(function () {
     $this->store = Store::factory()->create();
     $this->manager = User::factory()->create()->assignRole(Role::Manager);
     $this->manager->stores()->attach($this->store);
-    $this->school = School::factory()->for($this->store)->create(['name' => 'École Laurier', 'default_earned_percentage' => 18]);
+    $this->organization = Organization::factory()->for($this->store)->create(['name' => 'École Laurier', 'default_earned_percentage' => 18]);
 
     $this->blizzard = Category::factory()->withSizes()->create();
     $this->blizzard->flavours()->attach($this->flavours = Flavour::factory()->count(2)->create());
@@ -33,7 +33,7 @@ function campaignData(array $overrides = []): array
     $test = test();
 
     return array_replace([
-        'school_id' => $test->school->id,
+        'organization_id' => $test->organization->id,
         'name' => 'Printemps 2027',
         'slug' => 'ecole-laurier',
         'sale_starts_on' => '2027-03-01',
@@ -48,7 +48,7 @@ function campaignData(array $overrides = []): array
     ], $overrides);
 }
 
-it('creates a draft campaign in the school\'s store with its designs in order', function () {
+it('creates a draft campaign in the organization\'s store with its designs in order', function () {
     $campaign = SaveCampaign::run($this->manager, campaignData(['slug' => '  Ecole-Laurier ']));
 
     expect($campaign)
@@ -60,10 +60,10 @@ it('creates a draft campaign in the school\'s store with its designs in order', 
         ->and($campaign->designs->last()->flavours)->toHaveCount(2);
 });
 
-it('refuses a school of another store', function () {
-    $foreignSchool = School::factory()->create();
+it('refuses an organization of another store', function () {
+    $foreignOrganization = Organization::factory()->create();
 
-    SaveCampaign::run($this->manager, campaignData(['school_id' => $foreignSchool->id]));
+    SaveCampaign::run($this->manager, campaignData(['organization_id' => $foreignOrganization->id]));
 })->throws(AuthorizationException::class);
 
 it('refuses users without the campaigns permission', function () {
@@ -122,22 +122,22 @@ it('reorders, removes and restores designs on update', function () {
         ->and($removed->fresh()->trashed())->toBeFalse();
 });
 
-it('locks the subdomain and school once a student code exists, not when published', function () {
+it('locks the subdomain and organization once a student code exists, not when published', function () {
     $campaign = SaveCampaign::run($this->manager, campaignData());
-    $otherSchool = School::factory()->for($this->store)->create();
+    $otherOrganization = Organization::factory()->for($this->store)->create();
 
     $campaign->update(['status' => CampaignStatus::Scheduled]);
     expect(SaveCampaign::run($this->manager, campaignData(['slug' => 'nouveau']), $campaign)->slug)->toBe('nouveau');
 
     Student::factory()->for($campaign)->create();
 
-    expect(fn () => SaveCampaign::run($this->manager, campaignData(['slug' => 'encore-nouveau', 'school_id' => $otherSchool->id]), $campaign))
-        ->toThrow(fn (ValidationException $e) => expect($e->errors())->toHaveKeys(['slug', 'school_id']));
+    expect(fn () => SaveCampaign::run($this->manager, campaignData(['slug' => 'encore-nouveau', 'organization_id' => $otherOrganization->id]), $campaign))
+        ->toThrow(fn (ValidationException $e) => expect($e->errors())->toHaveKeys(['slug', 'organization_id']));
 
     expect(SaveCampaign::run($this->manager, campaignData(['slug' => 'nouveau', 'name' => 'Renommée']), $campaign)->name)->toBe('Renommée');
 });
 
-it('suggests a unique subdomain from the school and campaign names', function () {
+it('suggests a unique subdomain from the organization and campaign names', function () {
     Campaign::factory()->create(['slug' => 'ecole-laurier-printemps-2027', 'deleted_at' => now()]);
 
     expect(Campaign::suggestSlug('École Laurier', 'Printemps 2027'))->toBe('ecole-laurier-printemps-2027-2')

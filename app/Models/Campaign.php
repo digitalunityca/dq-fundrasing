@@ -15,13 +15,13 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
 #[Fillable([
-    'store_id', 'school_id', 'name', 'slug', 'message_fr', 'message_en',
+    'store_id', 'organization_id', 'name', 'slug', 'message_fr', 'message_en',
     'sale_starts_on', 'sale_ends_on', 'pickup_starts_on', 'pickup_ends_on',
     'earned_percentage', 'status',
 ])]
 /**
- * A school's fundraising campaign, sold on its own subdomain
- * ({slug}.{root_domain}). It belongs to the school's store.
+ * An organization's fundraising campaign, sold on its own subdomain
+ * ({slug}.{root_domain}). It belongs to the organization's store.
  */
 class Campaign extends Model
 {
@@ -42,9 +42,9 @@ class Campaign extends Model
         ];
     }
 
-    public function school(): BelongsTo
+    public function organization(): BelongsTo
     {
-        return $this->belongsTo(School::class);
+        return $this->belongsTo(Organization::class);
     }
 
     public function designs(): HasMany
@@ -91,7 +91,7 @@ class Campaign extends Model
         return (int) ($this->sales_subtotal_cents ?? $this->orders()->counted()->sum('subtotal_cents'));
     }
 
-    /** The school's share: sales before tax × the campaign's percentage, rounded to the cent. */
+    /** The organization's share: sales before tax × the campaign's percentage, rounded to the cent. */
     public function earnedCents(): int
     {
         return self::shareOf($this->salesSubtotalCents(), $this->earned_percentage);
@@ -102,7 +102,7 @@ class Campaign extends Model
         return (int) ($this->paid_out_cents ?? $this->payouts()->sum('amount_cents'));
     }
 
-    /** What the store still owes the school (negative when it paid too much). */
+    /** What the store still owes the organization (negative when it paid too much). */
     public function balanceCents(): int
     {
         return $this->earnedCents() - $this->paidOutCents();
@@ -114,7 +114,7 @@ class Campaign extends Model
     }
 
     /**
-     * Once sales are over and the payouts cover what the school earned, the
+     * Once sales are over and the payouts cover what the organization earned, the
      * campaign is completed; when a payout is changed or archived and they
      * no longer do, it goes back to its dated status.
      */
@@ -134,7 +134,7 @@ class Campaign extends Model
 
     /**
      * The status shown to people: a published campaign is Scheduled before
-     * its sale period, Open during it and Closed after it, until the school
+     * its sale period, Open during it and Closed after it, until the organization
      * is paid out (Completed).
      */
     public function currentStatus(): CampaignStatus
@@ -172,7 +172,7 @@ class Campaign extends Model
     }
 
     /**
-     * The subdomain (and school) can't change once a student code exists:
+     * The subdomain (and organization) can't change once a student code exists:
      * the QR cards print a link on this subdomain.
      */
     public function isSlugLocked(): bool
@@ -197,13 +197,13 @@ class Campaign extends Model
     }
 
     /**
-     * The subdomain suggested from the school and campaign names, e.g.
+     * The subdomain suggested from the organization and campaign names, e.g.
      * "ecole-laurier-printemps-2027", made unique among all campaigns
      * (archived ones included) with a -2, -3… suffix when needed.
      */
-    public static function suggestSlug(?string $schoolName, ?string $campaignName, ?self $ignore = null): string
+    public static function suggestSlug(?string $organizationName, ?string $campaignName, ?self $ignore = null): string
     {
-        $base = Str::of(Str::slug(trim("{$schoolName} {$campaignName}")))
+        $base = Str::of(Str::slug(trim("{$organizationName} {$campaignName}")))
             ->limit(self::SLUG_MAX_LENGTH - 3, '')
             ->trim('-')
             ->toString();

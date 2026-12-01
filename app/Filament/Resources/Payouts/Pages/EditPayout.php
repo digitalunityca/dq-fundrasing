@@ -22,7 +22,7 @@ class EditPayout extends EditRecord
         /** @var Payout $record */
         $record = $this->getRecord();
 
-        return "{$record->school?->name} · {$record->campaign?->name}";
+        return "{$record->organization?->name} · {$record->campaign?->name}";
     }
 
     protected function getHeaderActions(): array

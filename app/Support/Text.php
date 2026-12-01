@@ -7,7 +7,7 @@ use Illuminate\Support\Str;
 /**
  * Normalizes what people type so the same name or email is always stored
  * the same way: no stray or doubled spaces, one kind of apostrophe
- * ("D’Iberville" and "D'Iberville" are the same school), lowercase emails.
+ * ("D’Iberville" and "D'Iberville" are the same organization), lowercase emails.
  * Accents are kept as typed; the utf8mb4_unicode_ci collation already
  * compares "École" and "ecole" as equal.
  */

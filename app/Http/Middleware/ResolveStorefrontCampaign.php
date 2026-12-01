@@ -24,7 +24,7 @@ class ResolveStorefrontCampaign
         $campaign = Campaign::query()
             ->where('slug', $slug)
             ->whereNot('status', CampaignStatus::Draft)
-            ->with(['school', 'store'])
+            ->with(['organization', 'store'])
             ->first();
 
         abort_if($campaign === null, 404);

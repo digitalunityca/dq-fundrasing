@@ -16,7 +16,7 @@ enum CampaignStatus: string implements HasColor, HasLabel
     case Scheduled = 'scheduled';
     case Open = 'open';           // sales period
     case Closed = 'closed';       // sales ended, pickup period
-    case Completed = 'completed'; // school paid out
+    case Completed = 'completed'; // organization paid out
 
     public function getLabel(): string
     {

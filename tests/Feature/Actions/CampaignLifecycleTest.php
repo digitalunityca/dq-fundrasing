@@ -10,7 +10,7 @@ use App\Enums\Role;
 use App\Models\Campaign;
 use App\Models\Category;
 use App\Models\Design;
-use App\Models\School;
+use App\Models\Organization;
 use App\Models\Store;
 use App\Models\Student;
 use App\Models\User;
@@ -22,7 +22,7 @@ beforeEach(function () {
     $this->store = Store::factory()->create();
     $this->manager = User::factory()->create()->assignRole(Role::Manager);
     $this->manager->stores()->attach($this->store);
-    $this->campaign = Campaign::factory()->for(School::factory()->for($this->store))->create(['slug' => 'laurier', 'earned_percentage' => 17.5]);
+    $this->campaign = Campaign::factory()->for(Organization::factory()->for($this->store))->create(['slug' => 'laurier', 'earned_percentage' => 17.5]);
 
     $design = Design::factory()->for(Category::factory()->withSizes())->create();
     $item = $this->campaign->designs()->create(['design_id' => $design->id, 'position' => 0]);
@@ -42,7 +42,7 @@ it('duplicates the settings and designs into a new draft without codes', functio
     expect($copy)
         ->status->toBe(CampaignStatus::Draft)
         ->slug->toBe('laurier-2028')
-        ->school_id->toBe($this->campaign->school_id)
+        ->organization_id->toBe($this->campaign->organization_id)
         ->earned_percentage->toBe('17.50')
         ->message_fr->toBe('Merci !')
         ->and($copy->students()->count())->toBe(0)

@@ -16,7 +16,7 @@ use Lorisleiva\Actions\Concerns\AsAction;
 /**
  * Records that a paid order was refunded. Nothing is sent to Stripe: the
  * store refunds the buyer itself, and this only takes the order out of
- * the school's sales, the payouts and the production list, and marks its
+ * the organization's sales, the payouts and the production list, and marks its
  * paid payment refunded in the order's transactions.
  */
 class MarkOrderRefunded

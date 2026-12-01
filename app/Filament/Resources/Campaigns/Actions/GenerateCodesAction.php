@@ -28,7 +28,7 @@ class GenerateCodesAction
             ->modalHeading(__('Generate student codes'))
             ->modalDescription(fn (?Campaign $record): string => ($count = $resolve($record)->students()->count()) > 0
                 ? trans_choice('The campaign already has :count code. The new ones are added to it.|The campaign already has :count codes. The new ones are added to them.', $count, ['count' => $count])
-                : __('One code per student taking part, as the school told you. You can add more later.'))
+                : __('One code per student taking part, as the organization told you. You can add more later.'))
             ->modalSubmitActionLabel(__('Generate'))
             ->modalWidth('md')
             ->schema([

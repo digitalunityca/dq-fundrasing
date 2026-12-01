@@ -28,11 +28,11 @@ it('changes the permissions of a role', function () {
     $this->actingAs($this->admin);
 
     Livewire::test(EditRole::class, ['record' => $managerRole->getRouteKey()])
-        ->fillForm(['permissions' => [Permission::ManageSchools->value, Permission::ViewOrders->value]])
+        ->fillForm(['permissions' => [Permission::ManageOrganizations->value, Permission::ViewOrders->value]])
         ->call('save')
         ->assertHasNoFormErrors();
 
-    expect($manager->fresh()->can(Permission::ManageSchools->value))->toBeTrue()
+    expect($manager->fresh()->can(Permission::ManageOrganizations->value))->toBeTrue()
         ->and($manager->fresh()->can(Permission::RefundOrders->value))->toBeFalse();
 });
 

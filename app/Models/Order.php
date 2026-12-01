@@ -40,7 +40,7 @@ class Order extends Model
         return hash_hmac('sha256', mb_strtolower(trim($email)), config('app.key'));
     }
 
-    /** Paid or picked-up orders: the ones that count towards sales, the school's share and production. */
+    /** Paid or picked-up orders: the ones that count towards sales, the organization's share and production. */
     public function scopeCounted(Builder $query): void
     {
         $query->whereIn($this->qualifyColumn('status'), OrderStatus::counted());
@@ -108,7 +108,7 @@ class Order extends Model
         return $this->belongsTo(Campaign::class);
     }
 
-    /** Null means "no reference": credited to the school only. */
+    /** Null means "no reference": credited to the organization only. */
     public function student(): BelongsTo
     {
         return $this->belongsTo(Student::class);

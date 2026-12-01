@@ -131,10 +131,10 @@ class PayoutForm
         return Campaign::query()
             ->visibleTo($user)
             ->where(fn ($query) => $query->where('status', '!=', CampaignStatus::Draft)->when($record, fn ($query) => $query->orWhere('id', $record->campaign_id)))
-            ->with('school')
+            ->with('organization')
             ->orderByDesc('sale_starts_on')
             ->get()
-            ->mapWithKeys(fn (Campaign $campaign): array => [$campaign->id => "{$campaign->school?->name} · {$campaign->name}"])
+            ->mapWithKeys(fn (Campaign $campaign): array => [$campaign->id => "{$campaign->organization?->name} · {$campaign->name}"])
             ->all();
     }
 

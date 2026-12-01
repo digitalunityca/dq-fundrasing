@@ -1,7 +1,7 @@
 <x-mail::message>
-{{ __('Hello :name,', ['name' => $school->contact_name ?: $school->name]) }}
+{{ __('Hello :name,', ['name' => $organization->contact_name ?: $organization->name]) }}
 
-{{ trans_choice('Here are the :count student code for the :campaign campaign (:school).|Here are the :count student codes for the :campaign campaign (:school).', $codeCount, ['count' => $codeCount, 'campaign' => $campaign->name, 'school' => $school->name]) }}
+{{ trans_choice('Here are the :count student code for the :campaign campaign (:organization).|Here are the :count student codes for the :campaign campaign (:organization).', $codeCount, ['count' => $codeCount, 'campaign' => $campaign->name, 'organization' => $organization->name]) }}
 
 {{ __('Sales run from :start to :end at :url.', ['start' => $campaign->sale_starts_on->translatedFormat('j F Y'), 'end' => $campaign->sale_ends_on->translatedFormat('j F Y'), 'url' => $campaign->host()]) }}
 

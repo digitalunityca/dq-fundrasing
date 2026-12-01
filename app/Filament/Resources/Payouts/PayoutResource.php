@@ -23,7 +23,7 @@ class PayoutResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBanknotes;
 
-    /** The plural label is already written as a title ("Rapports aux écoles"). */
+    /** The plural label is already written as a title ("Rapports aux organismes"). */
     protected static bool $hasTitleCaseModelLabel = false;
 
     protected static ?int $navigationSort = 2;
@@ -40,7 +40,7 @@ class PayoutResource extends Resource
 
     public static function getPluralModelLabel(): string
     {
-        return __('School payouts');
+        return __('Organization payouts');
     }
 
     public static function form(Schema $schema): Schema
@@ -59,7 +59,7 @@ class PayoutResource extends Resource
         /** @var User $user */
         $user = auth()->user();
 
-        return parent::getEloquentQuery()->visibleTo($user)->with(['campaign', 'school', 'store']);
+        return parent::getEloquentQuery()->visibleTo($user)->with(['campaign', 'organization', 'store']);
     }
 
     public static function getPages(): array

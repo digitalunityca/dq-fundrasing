@@ -5,7 +5,7 @@ namespace App\Filament\Widgets;
 use App\Enums\CampaignStatus;
 use App\Enums\OrderStatus;
 use App\Enums\Permission;
-use App\Filament\Resources\SchoolReports\SchoolReportResource;
+use App\Filament\Resources\OrganizationReports\OrganizationReportResource;
 use App\Models\Campaign;
 use App\Models\Order;
 use App\Models\User;
@@ -14,7 +14,7 @@ use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Database\Eloquent\Builder;
 
-/** Key numbers for the stores the user runs: campaigns, sales, orders and what schools are owed. */
+/** Key numbers for the stores the user runs: campaigns, sales, orders and what organizations are owed. */
 class SalesOverview extends StatsOverviewWidget
 {
     protected static ?int $sort = 1;
@@ -46,11 +46,11 @@ class SalesOverview extends StatsOverviewWidget
             Stat::make(__('Paid orders'), (clone $orders)->count())
                 ->description(trans_choice(':count to pick up|:count to pick up', $toPickUp = (clone $orders)->where('status', OrderStatus::Paid)->count(), ['count' => $toPickUp]))
                 ->icon('heroicon-o-shopping-bag'),
-            Stat::make(__('Owed to schools'), Money::format($owed->sum()))
+            Stat::make(__('Owed to organizations'), Money::format($owed->sum()))
                 ->description(trans_choice(':count campaign to pay out|:count campaigns to pay out', $count = $owed->filter()->count(), ['count' => $count]))
                 ->descriptionColor($count > 0 ? 'warning' : 'gray')
                 ->icon('heroicon-o-academic-cap')
-                ->url(SchoolReportResource::getUrl()),
+                ->url(OrganizationReportResource::getUrl()),
         ];
     }
 }

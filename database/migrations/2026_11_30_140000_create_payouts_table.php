@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\Campaign;
-use App\Models\School;
 use App\Models\Store;
 use App\Models\User;
 use Illuminate\Database\Migrations\Migration;
@@ -20,7 +19,7 @@ return new class extends Migration
         Schema::create('payouts', function (Blueprint $table) {
             $table->id();
             $table->foreignIdFor(Campaign::class)->constrained();
-            $table->foreignIdFor(School::class)->constrained(); // copied from the campaign
+            $table->foreignId('school_id')->constrained(); // copied from the campaign
             $table->foreignIdFor(Store::class)->constrained(); // copied from the campaign, for store scoping
             $table->unsignedInteger('amount_cents');
             $table->date('paid_on')->index();

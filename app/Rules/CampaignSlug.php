@@ -10,7 +10,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
  * A campaign subdomain: 3 to 63 lowercase letters, digits and inner
  * hyphens ("ecole-laurier-2027"), not one the platform keeps for itself,
  * and not used by any other campaign, archived ones included, so an old
- * QR card never lands on another school's shop.
+ * QR card never lands on another organization's shop.
  */
 class CampaignSlug implements ValidationRule
 {

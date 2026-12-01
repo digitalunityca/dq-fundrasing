@@ -11,11 +11,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * Money the store paid a school for one campaign, outside the system.
+ * Money the store paid an organization for one campaign, outside the system.
  * Recording, changing or archiving one updates whether the campaign is
  * completed (see Campaign::syncCompletion()).
  */
-#[Fillable(['campaign_id', 'school_id', 'store_id', 'amount_cents', 'paid_on', 'method', 'reference', 'note', 'recorded_by'])]
+#[Fillable(['campaign_id', 'organization_id', 'store_id', 'amount_cents', 'paid_on', 'method', 'reference', 'note', 'recorded_by'])]
 class Payout extends Model
 {
     use BelongsToStore, HasFactory, SoftDeletes;
@@ -25,7 +25,7 @@ class Payout extends Model
         static::saving(function (Payout $payout): void {
             if ($payout->isDirty('campaign_id') || ! $payout->exists) {
                 $campaign = Campaign::withTrashed()->findOrFail($payout->campaign_id);
-                $payout->school_id = $campaign->school_id;
+                $payout->organization_id = $campaign->organization_id;
                 $payout->store_id = $campaign->store_id;
             }
         });
@@ -57,9 +57,9 @@ class Payout extends Model
         return $this->belongsTo(Campaign::class)->withTrashed();
     }
 
-    public function school(): BelongsTo
+    public function organization(): BelongsTo
     {
-        return $this->belongsTo(School::class)->withTrashed();
+        return $this->belongsTo(Organization::class)->withTrashed();
     }
 
     public function recordedBy(): BelongsTo

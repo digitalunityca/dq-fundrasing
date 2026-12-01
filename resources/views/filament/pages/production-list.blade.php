@@ -64,7 +64,7 @@
                                 <th class="py-2 pe-4 font-medium">{{ __('Order') }}</th>
                                 <th class="py-2 pe-4 font-medium">{{ __('Buyer') }}</th>
                                 <th class="py-2 pe-4 font-medium">{{ __('Items') }}</th>
-                                <th class="py-2 pe-4 font-medium">{{ __('School') }}</th>
+                                <th class="py-2 pe-4 font-medium">{{ __('Organization') }}</th>
                                 <th class="py-2 pe-4 text-right font-medium">{{ __('Total') }}</th>
                                 <th class="py-2 text-right font-medium">{{ __('Status') }}</th>
                             </tr>
@@ -82,7 +82,7 @@
                                             <div>{{ $item->quantity }} × {{ $item->design->localized('name') }} · {{ $item->size->localized('name') }}@if ($item->flavour) · {{ $item->flavour->localized('name') }}@endif</div>
                                         @endforeach
                                     </td>
-                                    <td class="py-2 pe-4 text-gray-500 dark:text-gray-400">{{ $order->campaign->school?->name }}</td>
+                                    <td class="py-2 pe-4 text-gray-500 dark:text-gray-400">{{ $order->campaign->organization?->name }}</td>
                                     <td class="py-2 pe-4 text-right whitespace-nowrap">{{ Money::format($order->total_cents) }}</td>
                                     <td class="py-2 text-right">
                                         <x-filament::badge :color="$order->status === \App\Enums\OrderStatus::PickedUp ? 'success' : 'warning'" class="inline-flex">

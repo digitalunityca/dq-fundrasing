@@ -4,8 +4,8 @@ namespace App\Filament\Resources\Payouts\Tables;
 
 use App\Enums\PayoutMethod;
 use App\Models\Campaign;
+use App\Models\Organization;
 use App\Models\Payout;
-use App\Models\School;
 use App\Models\Store;
 use App\Models\User;
 use App\Support\Money;
@@ -31,8 +31,8 @@ class PayoutsTable
                     ->label(__('Date'))
                     ->date()
                     ->sortable(),
-                TextColumn::make('school.name')
-                    ->label(__('School'))
+                TextColumn::make('organization.name')
+                    ->label(__('Organization'))
                     ->description(fn (Payout $record): ?string => $record->campaign?->name)
                     ->searchable()
                     ->sortable(),
@@ -61,14 +61,14 @@ class PayoutsTable
             ])
             ->defaultSort('paid_on', 'desc')
             ->filters([
-                SelectFilter::make('school_id')
-                    ->label(__('School'))
-                    ->options(fn (): array => School::query()->visibleTo(self::user())->orderBy('name')->pluck('name', 'id')->all())
+                SelectFilter::make('organization_id')
+                    ->label(__('Organization'))
+                    ->options(fn (): array => Organization::query()->visibleTo(self::user())->orderBy('name')->pluck('name', 'id')->all())
                     ->searchable(),
                 SelectFilter::make('campaign_id')
                     ->label(__('Campaign'))
-                    ->options(fn (): array => Campaign::query()->visibleTo(self::user())->with('school')->orderByDesc('sale_starts_on')->get()
-                        ->mapWithKeys(fn (Campaign $campaign): array => [$campaign->id => "{$campaign->school?->name} · {$campaign->name}"])->all())
+                    ->options(fn (): array => Campaign::query()->visibleTo(self::user())->with('organization')->orderByDesc('sale_starts_on')->get()
+                        ->mapWithKeys(fn (Campaign $campaign): array => [$campaign->id => "{$campaign->organization?->name} · {$campaign->name}"])->all())
                     ->searchable(),
                 SelectFilter::make('store_id')
                     ->label(__('Store'))

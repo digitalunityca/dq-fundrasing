@@ -9,14 +9,14 @@ use App\Models\Category;
 use App\Models\Design;
 use App\Models\Flavour;
 use App\Models\Order;
-use App\Models\School;
+use App\Models\Organization;
 use App\Models\Store;
 use App\Models\User;
 use Livewire\Livewire;
 
 beforeEach(function () {
     $this->store = Store::factory()->create(['name' => 'DQ Laval']);
-    $this->campaign = Campaign::factory()->for(School::factory()->for($this->store))->create();
+    $this->campaign = Campaign::factory()->for(Organization::factory()->for($this->store))->create();
     $this->day = today()->addDays(10);
 
     $category = Category::factory()->withSizes()->create();

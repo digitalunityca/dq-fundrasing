@@ -38,7 +38,7 @@ class CampaignPolicy
         return $this->managesCampaignsOf($user, $campaign);
     }
 
-    /** A campaign with orders stays, so the school's totals never change. */
+    /** A campaign with orders stays, so the organization's totals never change. */
     public function delete(User $user, Campaign $campaign): bool|Response
     {
         if (! $this->managesCampaignsOf($user, $campaign)) {
@@ -76,7 +76,7 @@ class CampaignPolicy
         return false;
     }
 
-    /** Generate codes, download the QR archive and send it to the school. */
+    /** Generate codes, download the QR archive and send it to the organization. */
     public function manageStudents(User $user, Campaign $campaign): bool
     {
         return $user->can(Permission::ManageStudents->value) && $user->canAccessStore($campaign->store_id);

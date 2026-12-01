@@ -75,6 +75,6 @@ class ConfirmationPage extends Component
         return view('livewire.storefront.confirmation-page', [
             'store' => $this->campaign->store,
             'isPaid' => in_array($this->order->status, OrderStatus::counted(), true),
-        ])->title(__('Order :number', ['number' => $this->order->number]).' · '.$this->campaign->school->name);
+        ])->title(__('Order :number', ['number' => $this->order->number]).' · '.$this->campaign->organization->name);
     }
 }

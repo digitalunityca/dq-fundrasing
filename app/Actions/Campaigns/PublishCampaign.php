@@ -11,7 +11,7 @@ use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
  * Publishes a draft: the shop goes live on its subdomain (an info page
- * until sales open) and its school and subdomain are locked.
+ * until sales open) and its organization and subdomain are locked.
  */
 class PublishCampaign
 {

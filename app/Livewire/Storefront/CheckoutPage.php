@@ -249,6 +249,6 @@ class CheckoutPage extends Component
             'lines' => $cart->lines(),
             'dates' => $this->pickupDates(),
             'supportedCode' => $code !== '' && $this->campaign->students()->where('code', $code)->exists() ? $code : null,
-        ])->title(__('Checkout').' · '.$this->campaign->school->name);
+        ])->title(__('Checkout').' · '.$this->campaign->organization->name);
     }
 }

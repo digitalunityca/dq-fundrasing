@@ -5,7 +5,7 @@
 <x-mail::message>
 # {{ __('Thank you, :name!', ['name' => $order->buyer_first_name]) }}
 
-{{ __('Your order for the :school campaign is paid and confirmed.', ['school' => $campaign->school->name]) }}
+{{ __('Your order for the :organization campaign is paid and confirmed.', ['organization' => $campaign->organization->name]) }}
 
 **{{ __('Order number') }}:** {{ $order->number }}<br>
 **{{ __('Pickup') }}:** {{ ucfirst($order->pickup_date->translatedFormat($pickupFormat)) }}<br>

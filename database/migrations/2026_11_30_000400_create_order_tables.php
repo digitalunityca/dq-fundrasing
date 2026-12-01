@@ -5,7 +5,6 @@ use App\Models\Design;
 use App\Models\Flavour;
 use App\Models\Order;
 use App\Models\Size;
-use App\Models\Student;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -18,7 +17,7 @@ return new class extends Migration
             $table->id();
             $table->string('number')->nullable()->unique(); // format still to decide
             $table->foreignIdFor(Campaign::class)->constrained();
-            $table->foreignIdFor(Student::class)->nullable()->constrained(); // null = no reference
+            $table->foreignId('student_id')->nullable()->constrained(); // null = no reference
             $table->string('typed_student_code')->nullable();
             // Personal data, encrypted at rest.
             $table->text('buyer_first_name');

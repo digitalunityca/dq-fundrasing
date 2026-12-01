@@ -30,7 +30,7 @@ class OrderConfirmation extends Mailable implements ShouldQueue
 
     public function content(): Content
     {
-        $this->order->loadMissing(['items.design', 'items.size', 'items.flavour', 'student', 'campaign.school', 'campaign.store']);
+        $this->order->loadMissing(['items.design', 'items.size', 'items.flavour', 'student', 'campaign.organization', 'campaign.store']);
 
         return new Content(
             markdown: 'mail.order-confirmation',

@@ -6,8 +6,8 @@ use App\Filament\Resources\Stores\Pages\CreateStore;
 use App\Filament\Resources\Stores\Pages\EditStore;
 use App\Filament\Resources\Stores\Pages\ListStores;
 use App\Filament\Resources\Stores\Pages\ViewStore;
+use App\Models\Organization;
 use App\Models\PaymentMethod;
-use App\Models\School;
 use App\Models\Store;
 use App\Models\User;
 use Filament\Actions\DeleteAction;
@@ -228,9 +228,9 @@ it('soft deletes a store', function () {
     expect($this->otherStore->fresh()->trashed())->toBeTrue();
 });
 
-it('keeps a store with schools from being deleted', function () {
-    School::factory()->for($this->store)->create();
-    School::factory()->for($this->otherStore)->create()->delete();
+it('keeps a store with organizations from being deleted', function () {
+    Organization::factory()->for($this->store)->create();
+    Organization::factory()->for($this->otherStore)->create()->delete();
     $this->actingAs($this->admin);
 
     Livewire::test(EditStore::class, ['record' => $this->store->getRouteKey()])

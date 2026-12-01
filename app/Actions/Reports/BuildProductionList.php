@@ -35,7 +35,7 @@ class BuildProductionList
             ->counted()
             ->whereDate('pickup_date', $date)
             ->whereHas('campaign', fn ($query) => $query->withTrashed()->where('store_id', $store->id))
-            ->with(['campaign' => fn ($query) => $query->withTrashed(), 'campaign.school', 'student', 'items.design.category', 'items.size', 'items.flavour'])
+            ->with(['campaign' => fn ($query) => $query->withTrashed(), 'campaign.organization', 'student', 'items.design.category', 'items.size', 'items.flavour'])
             ->orderBy('id')
             ->get();
 

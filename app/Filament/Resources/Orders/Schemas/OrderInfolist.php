@@ -48,7 +48,7 @@ class OrderInfolist
                                 ->placeholder(fn (Order $record): string => $record->typed_student_code
                                     ? __(':code (not recognized)', ['code' => $record->typed_student_code])
                                     : __('No reference')),
-                            TextEntry::make('campaign.school.name')->label(__('School'))
+                            TextEntry::make('campaign.organization.name')->label(__('Organization'))
                                 ->helperText(fn (Order $record): ?string => $record->campaign?->name),
                             TextEntry::make('campaign.store.name')->label(__('Store')),
                         ]),

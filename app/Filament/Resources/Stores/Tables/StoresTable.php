@@ -36,9 +36,9 @@ class StoresTable
                 TextColumn::make('contact_email')
                     ->label(__('Email'))
                     ->copyable(),
-                TextColumn::make('schools_count')
-                    ->label(__('Schools'))
-                    ->counts('schools')
+                TextColumn::make('organizations_count')
+                    ->label(__('Organizations'))
+                    ->counts('organizations')
                     ->alignEnd()
                     ->sortable(),
                 IconColumn::make('online_payment')

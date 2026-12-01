@@ -30,7 +30,7 @@ class CampaignsTable
             ->columns([
                 TextColumn::make('name')
                     ->label(__('Campaign'))
-                    ->description(fn (Campaign $record): ?string => $record->school?->name)
+                    ->description(fn (Campaign $record): ?string => $record->organization?->name)
                     ->searchable(['name', 'slug'])
                     ->sortable(),
                 TextColumn::make('store.name')

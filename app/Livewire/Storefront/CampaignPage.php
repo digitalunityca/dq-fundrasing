@@ -13,7 +13,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 /**
- * The campaign home: school, message and, during the sale period, the
+ * The campaign home: organization, message and, during the sale period, the
  * campaign's designs grouped by category. Outside it, an info page.
  */
 #[Layout('storefront.layout')]
@@ -65,6 +65,6 @@ class CampaignPage extends Component
             'status' => $this->campaign->currentStatus(),
             'sections' => $this->isSelling() ? $this->sections() : collect(),
             'cart' => Cart::for($this->campaign),
-        ])->title($this->campaign->school->name.' · '.$this->campaign->name);
+        ])->title($this->campaign->organization->name.' · '.$this->campaign->name);
     }
 }

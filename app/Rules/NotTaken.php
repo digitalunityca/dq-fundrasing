@@ -5,7 +5,7 @@ namespace App\Rules;
 use App\Models\Category;
 use App\Models\Design;
 use App\Models\Flavour;
-use App\Models\School;
+use App\Models\Organization;
 use App\Models\Store;
 use App\Models\User;
 use App\Support\Text;
@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Model;
  * utf8mb4_unicode_ci collation), extra spaces and apostrophe style; emails
  * ignore case and surrounding spaces. An archived record with the value
  * blocks too, with a message pointing to restoring it rather than creating
- * a duplicate. Schools are unique per store and designs per category.
+ * a duplicate. Organizations are unique per store and designs per category.
  */
 class NotTaken implements ValidationRule
 {
@@ -49,15 +49,15 @@ class NotTaken implements ValidationRule
         );
     }
 
-    public static function schoolName(int|string|null $storeId, ?School $ignore = null): self
+    public static function organizationName(int|string|null $storeId, ?Organization $ignore = null): self
     {
         return new self(
-            fn (): Builder => School::withTrashed()->where('store_id', $storeId),
+            fn (): Builder => Organization::withTrashed()->where('store_id', $storeId),
             'name',
             Text::name(...),
             $ignore,
-            __('This store already has a school with this name.'),
-            __('An archived school in this store already has this name. Restore it instead.'),
+            __('This store already has an organization with this name.'),
+            __('An archived organization in this store already has this name. Restore it instead.'),
         );
     }
 

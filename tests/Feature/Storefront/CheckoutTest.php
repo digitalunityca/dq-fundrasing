@@ -11,8 +11,8 @@ use App\Models\CampaignDesign;
 use App\Models\Category;
 use App\Models\Design;
 use App\Models\Order;
+use App\Models\Organization;
 use App\Models\PaymentMethod;
-use App\Models\School;
 use App\Models\Store;
 use App\Models\Student;
 use App\Payments\PaymentUnavailable;
@@ -28,7 +28,7 @@ use Livewire\Livewire;
 
 beforeEach(function () {
     $this->store = Store::factory()->withStripe()->create(['name' => 'DQ Laval']);
-    $this->campaign = Campaign::factory()->for(School::factory()->for($this->store), 'school')->create([
+    $this->campaign = Campaign::factory()->for(Organization::factory()->for($this->store), 'organization')->create([
         'slug' => 'ecole-laurier',
         'status' => CampaignStatus::Scheduled,
         'sale_starts_on' => today()->subDay(),

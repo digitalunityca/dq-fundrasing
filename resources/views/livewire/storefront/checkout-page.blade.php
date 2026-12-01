@@ -197,7 +197,7 @@
                         <h2 class="text-lg font-bold">{{ __('Your order') }}</h2>
                     </div>
                     <div x-show="open || wide" class="max-lg:max-h-[50vh] max-lg:overflow-y-auto">
-                    <p class="mt-1 text-sm text-muted">{{ __('For :school', ['school' => $campaign->school->name]) }}</p>
+                    <p class="mt-1 text-sm text-muted">{{ __('For :organization', ['organization' => $campaign->organization->name]) }}</p>
 
                     <ul class="mt-4 divide-y divide-line">
                         @foreach ($lines as $line)

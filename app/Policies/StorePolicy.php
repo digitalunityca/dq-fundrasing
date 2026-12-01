@@ -33,15 +33,15 @@ class StorePolicy
         return $this->managesStore($user, $store);
     }
 
-    /** A store keeps its schools: they have to be moved or deleted first. */
+    /** A store keeps its organizations: they have to be moved or deleted first. */
     public function delete(User $user, Store $store): Response
     {
         if (! $this->managesStore($user, $store)) {
             return Response::deny();
         }
 
-        return $store->schools()->exists()
-            ? Response::deny(__('This store has schools and cannot be deleted.'))
+        return $store->organizations()->exists()
+            ? Response::deny(__('This store has organizations and cannot be deleted.'))
             : Response::allow();
     }
 

@@ -7,13 +7,13 @@ use App\Actions\Campaigns\SaveCampaign;
 use App\Enums\CampaignStatus;
 use App\Models\Campaign;
 use App\Models\Category;
-use App\Models\School;
+use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
 /**
  * Sample campaigns with student codes (local only): one closed (sales over),
- * one open, one scheduled and one draft. Needs the stores, schools and
+ * one open, one scheduled and one draft. Needs the stores, organizations and
  * catalogue seeders.
  */
 class CampaignSeeder extends Seeder
@@ -36,15 +36,15 @@ class CampaignSeeder extends Seeder
             ['École Saint-Martin', 'saint-martin', 'Fête des mères', today()->addMonths(2), CampaignStatus::Draft, 0],
         ];
 
-        foreach ($samples as [$schoolName, $slug, $name, $saleStart, $status, $codes]) {
-            $school = School::firstWhere('name', $schoolName);
+        foreach ($samples as [$organizationName, $slug, $name, $saleStart, $status, $codes]) {
+            $organization = Organization::firstWhere('name', $organizationName);
 
-            if ($school === null || Campaign::withTrashed()->where('slug', $slug)->exists()) {
+            if ($organization === null || Campaign::withTrashed()->where('slug', $slug)->exists()) {
                 continue;
             }
 
             $campaign = SaveCampaign::run($admin, [
-                'school_id' => $school->id,
+                'organization_id' => $organization->id,
                 'name' => "{$name} {$saleStart->year}",
                 'slug' => $slug,
                 'message_fr' => 'Merci d\'encourager nos élèves ! Les profits financent la sortie de fin d\'année.',
@@ -53,7 +53,7 @@ class CampaignSeeder extends Seeder
                 'sale_ends_on' => $saleStart->copy()->addWeeks(2)->toDateString(),
                 'pickup_starts_on' => $saleStart->copy()->addWeeks(2)->addDays(4)->toDateString(),
                 'pickup_ends_on' => $saleStart->copy()->addWeeks(2)->addDays(6)->toDateString(),
-                'earned_percentage' => $school->default_earned_percentage,
+                'earned_percentage' => $organization->default_earned_percentage,
                 'designs' => $designs,
             ]);
 

@@ -4,7 +4,7 @@ namespace App\Filament\Resources\Campaigns\Actions;
 
 use App\Actions\Campaigns\BuildQrArchive;
 use App\Actions\Campaigns\BuildQrCardsPdf;
-use App\Actions\Campaigns\SendQrArchiveToSchool;
+use App\Actions\Campaigns\SendQrArchiveToOrganization;
 use App\Filament\Resources\Campaigns\Actions\Concerns\ReportsValidationErrors;
 use App\Models\Campaign;
 use App\Models\Student;
@@ -21,7 +21,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * The QR archive (printable cards, code list, one PNG per code) of a
  * campaign: for all its codes or the selected ones, downloaded or emailed
- * to the school; and one code's QR on its own.
+ * to the organization; and one code's QR on its own.
  */
 class QrArchiveActions
 {
@@ -124,13 +124,13 @@ class QrArchiveActions
             ->color('gray')
             ->requiresConfirmation()
             ->modalIcon(Heroicon::OutlinedPaperAirplane)
-            ->modalHeading(__('Send the QR archive to the school?'))
+            ->modalHeading(__('Send the QR archive to the organization?'))
             ->modalDescription(function () use ($campaign): string {
-                $school = $campaign()->school;
+                $organization = $campaign()->organization;
 
-                return filled($school?->contact_email)
-                    ? __('The printable QR cards, the code list and the QR images go to :email (:school), with the store\'s email as reply address.', ['email' => $school->contact_email, 'school' => $school->name])
-                    : __('The school has no contact email. Add one on the school first.');
+                return filled($organization?->contact_email)
+                    ? __('The printable QR cards, the code list and the QR images go to :email (:organization), with the store\'s email as reply address.', ['email' => $organization->contact_email, 'organization' => $organization->name])
+                    : __('The organization has no contact email. Add one on the organization first.');
             })
             ->modalSubmitActionLabel(__('Send'))
             ->action(function (Action $action) use ($campaign): void {
@@ -138,7 +138,7 @@ class QrArchiveActions
                 $user = auth()->user();
                 $studentIds = $action instanceof BulkAction ? $action->getSelectedRecords()->modelKeys() : null;
 
-                $email = self::attempt($action, fn (): string => SendQrArchiveToSchool::run($user, $campaign(), $studentIds));
+                $email = self::attempt($action, fn (): string => SendQrArchiveToOrganization::run($user, $campaign(), $studentIds));
 
                 Notification::make()
                     ->success()

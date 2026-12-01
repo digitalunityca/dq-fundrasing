@@ -6,7 +6,7 @@ use App\Actions\Orders\MarkOrderRefunded;
 use App\Enums\OrderStatus;
 use App\Models\Campaign;
 use App\Models\Order;
-use App\Models\School;
+use App\Models\Organization;
 use App\Models\Store;
 use App\Models\User;
 use App\Support\AdminDates;
@@ -44,8 +44,8 @@ class OrdersTable
                     ->label(__('Date'))
                     ->dateTime()
                     ->sortable(),
-                TextColumn::make('campaign.school.name')
-                    ->label(__('School'))
+                TextColumn::make('campaign.organization.name')
+                    ->label(__('Organization'))
                     ->description(fn (Order $record): ?string => $record->campaign?->name),
                 TextColumn::make('campaign.store.name')
                     ->label(__('Store'))
@@ -97,7 +97,7 @@ class OrdersTable
             ->color('danger')
             ->requiresConfirmation()
             ->modalHeading(fn (Order $record): string => __('Mark order :number refunded?', ['number' => $record->reference()]))
-            ->modalDescription(__('Nothing is refunded through the app: refund the buyer in the store\'s Stripe dashboard first. The order then leaves the school\'s sales, payouts and the production list. This can\'t be undone.'))
+            ->modalDescription(__('Nothing is refunded through the app: refund the buyer in the store\'s Stripe dashboard first. The order then leaves the organization\'s sales, payouts and the production list. This can\'t be undone.'))
             ->visible(fn (Order $record): bool => $record->isRefundable() && self::user()->can('refund', $record))
             ->action(function (Order $record): void {
                 MarkOrderRefunded::run(self::user(), $record);
@@ -106,7 +106,7 @@ class OrdersTable
     }
 
     /**
-     * Store, then school, then campaign: each list only offers what fits the
+     * Store, then organization, then campaign: each list only offers what fits the
      * choice above it, within the user's stores. The store is hidden for
      * someone who runs only one.
      */
@@ -120,12 +120,12 @@ class OrdersTable
                     ->visible(fn (): bool => Store::query()->visibleTo(self::user())->count() > 1)
                     ->live()
                     ->afterStateUpdated(function (Set $set): void {
-                        $set('school_id', null);
+                        $set('organization_id', null);
                         $set('campaign_id', null);
                     }),
-                Select::make('school_id')
-                    ->label(__('School'))
-                    ->options(fn (Get $get): array => School::query()->visibleTo(self::user())
+                Select::make('organization_id')
+                    ->label(__('Organization'))
+                    ->options(fn (Get $get): array => Organization::query()->visibleTo(self::user())
                         ->when($get('store_id'), fn (Builder $query, mixed $storeId) => $query->where('store_id', $storeId))
                         ->orderBy('name')->pluck('name', 'id')->all())
                     ->searchable()
@@ -135,16 +135,16 @@ class OrdersTable
                     ->label(__('Campaign'))
                     ->options(fn (Get $get): array => Campaign::query()->visibleTo(self::user())
                         ->when($get('store_id'), fn (Builder $query, mixed $storeId) => $query->where('store_id', $storeId))
-                        ->when($get('school_id'), fn (Builder $query, mixed $schoolId) => $query->where('school_id', $schoolId))
-                        ->with('school')->orderByDesc('sale_starts_on')->get()
-                        ->mapWithKeys(fn (Campaign $campaign): array => [$campaign->id => $get('school_id') ? $campaign->name : "{$campaign->school?->name} · {$campaign->name}"])->all())
+                        ->when($get('organization_id'), fn (Builder $query, mixed $organizationId) => $query->where('organization_id', $organizationId))
+                        ->with('organization')->orderByDesc('sale_starts_on')->get()
+                        ->mapWithKeys(fn (Campaign $campaign): array => [$campaign->id => $get('organization_id') ? $campaign->name : "{$campaign->organization?->name} · {$campaign->name}"])->all())
                     ->searchable(),
             ])
             ->columns(1)
             ->columnSpanFull()
             ->query(fn (Builder $query, array $data): Builder => $query
                 ->when($data['store_id'] ?? null, fn (Builder $query, mixed $storeId) => $query->whereHas('campaign', fn (Builder $campaign) => $campaign->where('store_id', $storeId)))
-                ->when($data['school_id'] ?? null, fn (Builder $query, mixed $schoolId) => $query->whereHas('campaign', fn (Builder $campaign) => $campaign->where('school_id', $schoolId)))
+                ->when($data['organization_id'] ?? null, fn (Builder $query, mixed $organizationId) => $query->whereHas('campaign', fn (Builder $campaign) => $campaign->where('organization_id', $organizationId)))
                 ->when($data['campaign_id'] ?? null, fn (Builder $query, mixed $campaignId) => $query->where('campaign_id', $campaignId)))
             ->indicateUsing(function (array $data): array {
                 $indicators = [];
@@ -153,8 +153,8 @@ class OrdersTable
                     $indicators[] = Indicator::make(__('Store').' : '.Store::find($data['store_id'])?->name)->removeField('store_id');
                 }
 
-                if (filled($data['school_id'] ?? null)) {
-                    $indicators[] = Indicator::make(__('School').' : '.School::find($data['school_id'])?->name)->removeField('school_id');
+                if (filled($data['organization_id'] ?? null)) {
+                    $indicators[] = Indicator::make(__('Organization').' : '.Organization::find($data['organization_id'])?->name)->removeField('organization_id');
                 }
 
                 if (filled($data['campaign_id'] ?? null)) {

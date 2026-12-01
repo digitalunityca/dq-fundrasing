@@ -13,7 +13,7 @@ enum OrderStatus: string implements HasColor, HasLabel
     case Cancelled = 'cancelled';
     case Refunded = 'refunded';
 
-    /** Statuses that count towards sales and the school's earned amount. */
+    /** Statuses that count towards sales and the organization's earned amount. */
     public static function counted(): array
     {
         return [self::Paid, self::PickedUp];
