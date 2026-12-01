@@ -8,42 +8,46 @@
     $footerPages = \App\Models\Page::footerLinks();
 @endphp
 <!DOCTYPE html>
-<html lang="{{ app()->getLocale() }}">
+<html lang="{{ app()->getLocale() }}" class="scroll-smooth">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="robots" content="noindex">
+        <meta name="theme-color" content="#1e1e2c">
         <title>{{ $title ?? $organization?->name ?? config('app.name') }}</title>
         @fonts
         @vite(['resources/css/app.css'])
         @stack('head')
     </head>
-    <body class="min-h-screen bg-surface font-sans text-ink antialiased">
+    <body class="flex min-h-screen flex-col bg-surface font-sans text-base text-ink antialiased selection:bg-orange-tint selection:text-ink">
+        <a href="#contenu" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-btn focus:bg-white focus:px-4 focus:py-3 focus:font-bold">{{ __('Skip to content') }}</a>
+
         <header class="sticky top-0 z-30 bg-navy text-white">
-            <div class="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:gap-4 sm:px-6">
+            <div class="mx-auto flex h-15 max-w-6xl items-center gap-2.5 pl-3.5 pr-3 sm:h-18 sm:gap-3.5 sm:px-6">
                 @if ($campaign)
-                <a href="{{ \App\Support\Storefront::route('home') }}" title="{{ __('All campaigns') }}" class="flex min-w-0 items-center gap-3">
-                    @if ($logo)
-                        <span class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1 sm:size-11">
-                            <img src="{{ $logo }}" alt="" class="max-h-full max-w-full object-contain">
+                    <a href="{{ \App\Support\Storefront::route('home') }}" title="{{ __('All campaigns') }}" class="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3.5">
+                        @if ($logo)
+                            <span class="flex size-[34px] shrink-0 items-center justify-center overflow-hidden rounded-[9px] bg-white p-0.5 sm:size-[42px] sm:rounded-[10px]">
+                                <img src="{{ $logo }}" alt="" class="max-h-full max-w-full object-contain">
+                            </span>
+                        @endif
+                        <span class="min-w-0 truncate text-sm font-bold sm:text-base">
+                            {{ $organization->name }}<span class="hidden font-normal text-[#a9a9b8] md:inline"> · {{ $campaign->name }}</span>
                         </span>
-                    @endif
-                    <span class="min-w-0">
-                        <span class="line-clamp-2 text-sm font-semibold leading-tight sm:line-clamp-1">{{ $organization->name }}</span>
-                        <span class="hidden truncate text-xs text-white/60 sm:block">{{ $campaign->name }}</span>
-                    </span>
-                </a>
+                    </a>
                 @else
-                <a href="{{ \App\Support\Storefront::route('home') }}" class="text-base font-bold">{{ config('app.name') }}</a>
+                    <a href="{{ \App\Support\Storefront::route('home') }}" class="flex min-w-0 flex-1 items-center gap-3">
+                        <span class="flex shrink-0 rounded-lg bg-white px-1.5 py-1"><img src="{{ asset('images/dq-logo.png') }}" alt="DQ" class="h-6 w-auto sm:h-[30px]" width="46" height="30"></span>
+                        <span class="font-bold sm:text-base">{{ __('Fundraising') }}</span>
+                    </a>
                 @endif
 
-                <nav class="ml-auto flex shrink-0 items-center gap-2">
+                <nav class="flex shrink-0 items-center gap-2" aria-label="{{ __('Language and cart') }}">
                     <a href="{{ \App\Support\Storefront::alternateUrl($otherLocale) }}"
-                       lang="{{ $otherLocale }}"
-                       aria-label="{{ $otherLocale === 'en' ? 'English' : 'Français' }}"
-                       class="flex min-h-10 items-center rounded-full px-3 text-xs font-semibold text-white/80 ring-1 ring-white/20 transition hover:bg-white/10 hover:text-white">
-                        <span class="sm:hidden">{{ strtoupper($otherLocale) }}</span>
-                        <span class="hidden sm:inline">{{ $otherLocale === 'en' ? 'English' : 'Français' }}</span>
+                       lang="{{ $otherLocale }}" hreflang="{{ $otherLocale }}"
+                       class="flex h-11 min-w-11 items-center justify-center rounded-full border border-white/25 px-3 text-[13px] font-bold transition-colors hover:bg-white/10 sm:px-4 sm:text-sm sm:font-semibold">
+                        <span class="sm:hidden" aria-hidden="true">{{ strtoupper($otherLocale) }}</span>
+                        <span class="sr-only sm:not-sr-only">{{ $otherLocale === 'en' ? 'English' : 'Français' }}</span>
                     </a>
                     @if ($campaign)
                         <livewire:storefront.cart-badge :campaign="$campaign" />
@@ -54,50 +58,51 @@
             </div>
         </header>
 
-        <main class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
+        <main id="contenu" class="mx-auto w-full max-w-6xl flex-1 px-4 pb-14 pt-6 sm:px-6 sm:pt-10">
             {{ $slot }}
         </main>
 
-        @if ($store)
-        <footer class="mt-10 border-t border-line bg-white">
-            <div class="mx-auto grid max-w-6xl gap-6 px-4 py-8 text-sm text-muted sm:grid-cols-3 sm:px-6">
-                <div>
-                    <p class="font-semibold text-ink">{{ $store->name }}</p>
-                    <p>{{ $store->full_address }}</p>
-                    @if ($store->map_url)
-                        <a href="{{ $store->map_url }}" target="_blank" rel="noopener" class="text-orange-deep hover:underline">{{ __('Directions') }}</a>
-                    @endif
-                </div>
-                <div>
-                    <p class="font-semibold text-ink">{{ __('Contact') }}</p>
-                    @if ($store->phone)
-                        <p><a href="tel:{{ preg_replace('/[^0-9+]/', '', $store->phone) }}" class="hover:text-ink">{{ $store->phone }}</a></p>
-                    @endif
-                    @if ($store->contact_email)
-                        <p><a href="mailto:{{ $store->contact_email }}" class="hover:text-ink">{{ $store->contact_email }}</a></p>
-                    @endif
-                </div>
-                @if ($store->localized('opening_hours'))
+        <footer class="bg-navy text-white">
+            @if ($store)
+                <div class="mx-auto grid max-w-6xl gap-8 px-4 py-9 text-sm leading-relaxed sm:grid-cols-3 sm:px-6">
                     <div>
-                        <p class="font-semibold text-ink">{{ __('Opening hours') }}</p>
-                        <p class="whitespace-pre-line">{{ $store->localized('opening_hours') }}</p>
+                        <p class="font-display text-2xl font-semibold leading-tight">{{ $store->name }}</p>
+                        <p class="mt-1 text-[#d6d6de]">{{ $store->full_address }}</p>
+                        @if ($store->map_url)
+                            <a href="{{ $store->map_url }}" target="_blank" rel="noopener" class="mt-1 inline-flex min-h-11 items-center font-bold text-orange-light underline-offset-3 hover:underline">{{ __('Directions') }}</a>
+                        @endif
                     </div>
-                @endif
+                    <div>
+                        <p class="font-bold">{{ __('Contact') }}</p>
+                        @if ($store->phone)
+                            <p><a href="tel:{{ preg_replace('/[^0-9+]/', '', $store->phone) }}" class="inline-flex min-h-9 items-center underline-offset-3 hover:underline">{{ $store->phone }}</a></p>
+                        @endif
+                        @if ($store->contact_email)
+                            <p><a href="mailto:{{ $store->contact_email }}" class="inline-flex min-h-9 items-center underline-offset-3 hover:underline">{{ $store->contact_email }}</a></p>
+                        @endif
+                    </div>
+                    @if ($store->localized('opening_hours'))
+                        <div>
+                            <p class="font-bold">{{ __('Opening hours') }}</p>
+                            <p class="mt-1 whitespace-pre-line text-[#d6d6de]">{{ $store->localized('opening_hours') }}</p>
+                        </div>
+                    @endif
+                </div>
+            @endif
+            <div @class(['border-t border-white/12' => $store])>
+                <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-4 text-[13px] sm:px-6">
+                    <span class="flex rounded-md bg-white px-1.5 py-[3px]"><img src="{{ asset('images/dq-logo.png') }}" alt="DQ" class="h-5 w-auto" width="31" height="20"></span>
+                    <span>{{ __('All sales are final.') }}</span>
+                    @if ($footerPages->isNotEmpty())
+                        <nav class="flex flex-wrap gap-x-5 gap-y-1" aria-label="{{ __('Pages') }}">
+                            @foreach ($footerPages as $footerPage)
+                                <a href="{{ $footerPage->url() }}" class="inline-flex min-h-9 items-center text-orange-light underline-offset-3 hover:underline">{{ $footerPage->localized('title') }}</a>
+                            @endforeach
+                        </nav>
+                    @endif
+                </div>
             </div>
         </footer>
-        @endif
-        <div class="border-t border-line bg-white">
-            <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-muted sm:px-6">
-                <span>{{ __('All sales are final.') }}</span>
-                @if ($footerPages->isNotEmpty())
-                    <nav class="flex flex-wrap gap-x-4 gap-y-1" aria-label="{{ __('Pages') }}">
-                        @foreach ($footerPages as $footerPage)
-                            <a href="{{ $footerPage->url() }}" class="hover:text-ink hover:underline">{{ $footerPage->localized('title') }}</a>
-                        @endforeach
-                    </nav>
-                @endif
-            </div>
-        </div>
         @stack('scripts')
     </body>
 </html>
