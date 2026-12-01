@@ -95,8 +95,11 @@ it('answers with an info page outside the sale period', function (string $saleSt
     'sales over' => ['-10 days', 'Campagne terminée'],
 ]);
 
-it('is a 404 for unknown campaigns, and leaves the admin alone', function () {
+it('is a 404 for drafts and unknown campaigns, and leaves the admin alone', function () {
     $this->get(siteUrl('campagne/inconnue'))->assertNotFound()->assertSee('Page introuvable')->assertSee('Page not found');
+
+    $this->campaign->update(['status' => CampaignStatus::Draft]);
+    $this->get(storefrontUrl())->assertNotFound();
 
     $this->get('https://'.config('platform.admin_subdomain').'.'.config('platform.root_domain').'/login')->assertOk();
 });
@@ -169,15 +172,12 @@ it('keeps a cart to one campaign: another campaign\'s products must be ordered o
         ->and(Cart::for($this->campaign)->add($offer->id, $offer->sizes->first()->id))->toBeTrue();
 });
 
-it('tells a visitor a draft is not online yet, with nothing to buy, and points to the campaigns on now', function () {
+it('lists the campaigns on now on the page of a campaign that has ended', function () {
     $selling = Campaign::factory()->create(['name' => 'Hiver', 'status' => CampaignStatus::Scheduled, 'sale_starts_on' => today()->subDay(), 'sale_ends_on' => today()->addWeek()]);
-    $this->campaign->update(['status' => CampaignStatus::Draft]);
+    $this->campaign->update(['sale_starts_on' => today()->subWeeks(3), 'sale_ends_on' => today()->subWeek()]);
 
     $this->get(storefrontUrl())->assertOk()
-        ->assertSee("Cette campagne n'est pas encore en ligne")
-        ->assertDontSee('Arc-en-ciel')
+        ->assertSee('Campagne terminée')
         ->assertSee('Campagnes en cours')
         ->assertSee($selling->url());
-
-    $this->get(storefrontUrl('commande'))->assertRedirect(rtrim(storefrontUrl(), '/'));
 });

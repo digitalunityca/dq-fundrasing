@@ -35,10 +35,7 @@
     @if ($status !== CampaignStatus::Open)
         {{-- Outside the sale period: an info page, never an error --}}
         <section class="mt-6 rounded-3xl bg-white p-8 text-center">
-            @if ($status === CampaignStatus::Draft)
-                <h2 class="text-xl font-bold">{{ __('This campaign is not online yet') }}</h2>
-                <p class="mt-2 text-muted">{{ __('Come back soon. Thank you for supporting the organization!') }}</p>
-            @elseif ($status === CampaignStatus::Scheduled)
+            @if ($status === CampaignStatus::Scheduled)
                 <h2 class="text-xl font-bold">{{ __('Sales open on :date', ['date' => $dayMonth($campaign->sale_starts_on)]) }}</h2>
                 <p class="mt-2 text-muted">{{ __('Come back then to order your cakes. Thank you for supporting the organization!') }}</p>
             @else

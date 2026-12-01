@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\CampaignStatus;
 use App\Models\Campaign;
 use Closure;
 use Illuminate\Http\Request;
@@ -10,9 +11,9 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Finds the campaign of the address (/campagne/{slug}, /en/campaign/{slug})
- * and binds it for the request. Unknown addresses get a 404; every other
- * campaign answers, with an info page when it isn't selling (draft, not
- * started yet or ended).
+ * and binds it for the request. Drafts and unknown addresses get a 404;
+ * published campaigns always answer, with an info page when they aren't
+ * selling (not started yet or ended).
  */
 class ResolveStorefrontCampaign
 {
@@ -23,6 +24,7 @@ class ResolveStorefrontCampaign
 
         $campaign = Campaign::query()
             ->where('slug', $slug)
+            ->whereNot('status', CampaignStatus::Draft)
             ->with(['organization', 'store'])
             ->first();
 
