@@ -13,8 +13,9 @@ use Illuminate\Database\Seeder;
 
 /**
  * Sample campaigns with participants (local only): one closed (sales over),
- * one open, one scheduled and one draft. Needs the stores, organizations and
- * catalogue seeders.
+ * five open (one without participants), one scheduled and one draft, for
+ * schools and other groups. Needs the stores, organizations and catalogue
+ * seeders.
  */
 class CampaignSeeder extends Seeder
 {
@@ -32,6 +33,10 @@ class CampaignSeeder extends Seeder
         $samples = [
             ['École Paul-Bruchési', 'paul-bruchesi', 'Automne', today()->subWeeks(5), CampaignStatus::Scheduled, 20],
             ['École primaire Les Explorateurs', 'les-explorateurs', 'Hiver', today()->subWeek(), CampaignStatus::Scheduled, 16],
+            ['École Pierre-D\'Iberville', 'pierre-d-iberville', 'Noël', today()->subDays(3), CampaignStatus::Scheduled, 18],
+            ['Club de soccer FC Laval', 'fc-laval', 'Tournoi d\'été', today()->subDays(10), CampaignStatus::Scheduled, 22],
+            ['Collège Charles-Lemoyne', 'charles-lemoyne', 'Voyage à Québec', today()->subDays(1), CampaignStatus::Scheduled, 0],
+            ['Troupe de théâtre Le Rideau', 'le-rideau', 'Spectacle de fin d\'année', today()->subDays(5), CampaignStatus::Scheduled, 12],
             ['École Laurier', 'ecole-laurier', 'Printemps', today()->addWeeks(2), CampaignStatus::Scheduled, 24],
             ['École Saint-Martin', 'saint-martin', 'Fête des mères', today()->addMonths(2), CampaignStatus::Draft, 0],
         ];
@@ -39,7 +44,18 @@ class CampaignSeeder extends Seeder
         foreach ($samples as [$organizationName, $slug, $name, $saleStart, $status, $participants]) {
             $organization = Organization::firstWhere('name', $organizationName);
 
-            if ($organization === null || Campaign::withTrashed()->where('slug', $slug)->exists()) {
+            if ($organization === null) {
+                continue;
+            }
+
+            // Already seeded: only give it its sample participants if it has none (campaigns seeded before participants existed).
+            $campaign = Campaign::withTrashed()->firstWhere('slug', $slug);
+
+            if ($campaign !== null) {
+                if ($participants > 0 && ! $campaign->participants()->withTrashed()->exists()) {
+                    $this->addParticipants($admin, $campaign, $participants);
+                }
+
                 continue;
             }
 
@@ -47,8 +63,8 @@ class CampaignSeeder extends Seeder
                 'organization_id' => $organization->id,
                 'name' => "{$name} {$saleStart->year}",
                 'slug' => $slug,
-                'message_fr' => 'Merci d\'encourager nos élèves ! Les profits financent la sortie de fin d\'année.',
-                'message_en' => 'Thank you for supporting our students! Proceeds fund the end-of-year trip.',
+                'message_fr' => 'Merci de nous encourager ! Les profits financent notre projet.',
+                'message_en' => 'Thank you for your support! Proceeds fund our project.',
                 'sale_starts_on' => $saleStart->toDateString(),
                 'sale_ends_on' => $saleStart->copy()->addWeeks(2)->toDateString(),
                 'pickup_starts_on' => $saleStart->copy()->addWeeks(2)->addDays(4)->toDateString(),
@@ -60,14 +76,19 @@ class CampaignSeeder extends Seeder
             $campaign->update(['status' => $status]);
 
             if ($participants > 0) {
-                $names = collect();
-
-                while ($names->count() < $participants) {
-                    $names = $names->push(fake('fr_CA')->firstName().' '.fake('fr_CA')->lastName())->unique(fn (string $name): string => AddParticipants::key($name));
-                }
-
-                AddParticipants::run($admin, $campaign, $names->implode("\n"));
+                $this->addParticipants($admin, $campaign, $participants);
             }
         }
+    }
+
+    private function addParticipants(User $admin, Campaign $campaign, int $count): void
+    {
+        $names = collect();
+
+        while ($names->count() < $count) {
+            $names = $names->push(fake('fr_CA')->firstName().' '.fake('fr_CA')->lastName())->unique(fn (string $name): string => AddParticipants::key($name));
+        }
+
+        AddParticipants::run($admin, $campaign, $names->implode("\n"));
     }
 }

@@ -19,13 +19,13 @@ it('seeds one account per role with their stores, organizations for every store,
         ->and(User::firstWhere('email', 'manager@example.com')->stores)->toHaveCount(2)
         ->and(User::firstWhere('email', 'staff@example.com')->stores)->toHaveCount(1)
         ->and(Store::count())->toBe(3)
-        ->and(Organization::count())->toBe(6)
+        ->and(Organization::count())->toBe(8)
         ->and(Category::count())->toBe(4)
         ->and(Size::count())->toBe(7)
         ->and(Design::count())->toBe(7)
-        ->and(Campaign::count())->toBe(4)
-        ->and(Participant::count())->toBe(60)
-        ->and(Order::count())->toBe(70)
+        ->and(Campaign::count())->toBe(8)
+        ->and(Participant::count())->toBe(112)
+        ->and(Order::count())->toBe(170)
         ->and(Order::counted()->count())->toBeGreaterThan(0);
 });
 
@@ -35,11 +35,11 @@ it('can run again without duplicating data', function () {
 
     expect(User::count())->toBe(5)
         ->and(Store::count())->toBe(3)
-        ->and(Organization::count())->toBe(6)
+        ->and(Organization::count())->toBe(8)
         ->and(Category::count())->toBe(4)
         ->and(Size::count())->toBe(7)
         ->and(Design::count())->toBe(7)
-        ->and(Campaign::count())->toBe(4)
-        ->and(Participant::count())->toBe(60)
-        ->and(Order::count())->toBe(70);
+        ->and(Campaign::count())->toBe(8)
+        ->and(Participant::count())->toBe(112)
+        ->and(Order::count())->toBe(170);
 });

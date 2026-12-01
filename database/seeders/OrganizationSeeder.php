@@ -11,8 +11,8 @@ class OrganizationSeeder extends Seeder
     public function run(): void
     {
         $organizationsByStore = [
-            'DQ Laval' => ['École primaire Les Explorateurs', 'École Saint-Martin'],
-            'DQ Montréal Plateau' => ['École Laurier', 'École Paul-Bruchési'],
+            'DQ Laval' => ['École primaire Les Explorateurs', 'École Saint-Martin', 'Club de soccer FC Laval'],
+            'DQ Montréal Plateau' => ['École Laurier', 'École Paul-Bruchési', 'Troupe de théâtre Le Rideau'],
             'DQ Longueuil' => ['École Pierre-D\'Iberville', 'Collège Charles-Lemoyne'],
         ];
 
