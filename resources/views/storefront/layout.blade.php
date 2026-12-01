@@ -43,6 +43,11 @@
                 @endif
 
                 <nav class="flex shrink-0 items-center gap-2" aria-label="{{ __('Language and cart') }}">
+                    @unless ($campaign)
+                        <a href="{{ \App\Support\Storefront::route('organize') }}"
+                           @if (request()->routeIs('storefront.*.organize')) aria-current="page" @endif
+                           class="hidden h-11 items-center rounded-full px-4 text-sm font-semibold transition-colors hover:bg-white/10 aria-[current=page]:text-orange-light md:flex">{{ __('Organize a campaign') }}</a>
+                    @endunless
                     <a href="{{ \App\Support\Storefront::alternateUrl($otherLocale) }}"
                        lang="{{ $otherLocale }}" hreflang="{{ $otherLocale }}"
                        class="flex h-11 min-w-11 items-center justify-center rounded-full border border-white/25 px-3 text-[13px] font-bold transition-colors hover:bg-white/10 sm:px-4 sm:text-sm sm:font-semibold">
@@ -94,13 +99,12 @@
                 <div class="wrap flex flex-wrap items-center gap-x-6 gap-y-3 py-4 text-[13px]">
                     <span class="flex rounded-md bg-white px-1.5 py-[3px]"><img src="{{ asset('images/dq-logo.png') }}" alt="DQ" class="h-5 w-auto" width="31" height="20"></span>
                     <span>{{ __('All sales are final.') }}</span>
-                    @if ($footerPages->isNotEmpty())
-                        <nav class="flex flex-wrap gap-x-5 gap-y-1" aria-label="{{ __('Pages') }}">
-                            @foreach ($footerPages as $footerPage)
-                                <a href="{{ $footerPage->url() }}" class="inline-flex min-h-9 items-center text-orange-light underline-offset-3 hover:underline">{{ $footerPage->localized('title') }}</a>
-                            @endforeach
-                        </nav>
-                    @endif
+                    <nav class="flex flex-wrap gap-x-5 gap-y-1" aria-label="{{ __('Pages') }}">
+                        <a href="{{ \App\Support\Storefront::route('organize') }}" class="inline-flex min-h-9 items-center text-orange-light underline-offset-3 hover:underline">{{ __('Organize a campaign') }}</a>
+                        @foreach ($footerPages as $footerPage)
+                            <a href="{{ $footerPage->url() }}" class="inline-flex min-h-9 items-center text-orange-light underline-offset-3 hover:underline">{{ $footerPage->localized('title') }}</a>
+                        @endforeach
+                    </nav>
                 </div>
             </div>
         </footer>

@@ -77,4 +77,15 @@
             @endif
         </div>
     </section>
+
+    {{-- For groups who want their own campaign --}}
+    <section class="border-t border-line bg-white" aria-labelledby="organize-cta-heading">
+        <div class="wrap flex flex-col items-start gap-6 py-12 sm:py-16 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+                <h2 id="organize-cta-heading" class="font-display text-h2-sm font-semibold sm:text-[2.75rem] sm:leading-[1.05]">{{ __('Your group is raising money?') }}</h2>
+                <p class="mt-3 max-w-[56ch] text-lg leading-relaxed text-ink-soft">{{ __('Run your own cake campaign with your DQ store: no cost, no cash to handle, and a share of every sale for your group.') }}</p>
+            </div>
+            <a href="{{ \App\Support\Storefront::route('organize') }}" class="btn-primary shrink-0 px-7">{{ __('Organize a campaign') }}</a>
+        </div>
+    </section>
 @endcomponent
