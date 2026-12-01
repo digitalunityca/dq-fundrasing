@@ -2,15 +2,20 @@
 
 namespace App\Livewire\Storefront;
 
+use App\Actions\Storefront\ConfirmPayment;
 use App\Actions\Storefront\PlaceOrder;
 use App\Actions\Storefront\StartPayment;
 use App\Enums\CampaignStatus;
+use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
 use App\Models\Campaign;
 use App\Models\Order;
+use App\Payments\PaymentConnectors;
 use App\Rules\PersonName;
 use App\Rules\PhoneNumber;
 use App\Rules\Turnstile;
 use App\Support\Cart;
+use App\Support\CheckoutProgress;
 use App\Support\Storefront;
 use Carbon\CarbonPeriod;
 use Illuminate\Contracts\View\View;
@@ -20,12 +25,17 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Throwable;
 
 /**
  * Guest checkout in three steps on one page: 1. pickup day, 2. buyer
  * details, the participant supported (when the campaign has any) and
  * Turnstile, which create the pending
  * order, 3. card details in Stripe's Payment Element.
+ *
+ * What the buyer entered and the step they reached are kept (see
+ * CheckoutProgress), so coming back after a refresh or a closed browser
+ * reopens the same step with the fields filled in.
  */
 #[Layout('storefront.layout')]
 class CheckoutPage extends Component
@@ -66,6 +76,7 @@ class CheckoutPage extends Component
         $this->campaign = $campaign;
 
         if ($campaign->currentStatus() !== CampaignStatus::Open) {
+            Cart::for($campaign)->clear();
             $this->redirect(Storefront::route('campaign'));
 
             return;
@@ -76,6 +87,102 @@ class CheckoutPage extends Component
         if ($this->pickupDates()->count() === 1) {
             $this->pickupDate = $this->pickupDates()->keys()->first();
         }
+
+        $this->restoreProgress();
+    }
+
+    /**
+     * Brings back what the buyer entered and the step they reached. An order
+     * already paid ends the checkout; one still waiting for its card reopens
+     * the payment, unless the cart changed since or Stripe can't resume it.
+     */
+    private function restoreProgress(): void
+    {
+        $progress = CheckoutProgress::for($this->campaign)->get();
+
+        foreach ($progress['fields'] as $field => $value) {
+            if ($value !== '') {
+                $this->{$field} = $value;
+            }
+        }
+
+        if (! $this->pickupDates()->has($this->pickupDate)) {
+            $this->pickupDate = $this->pickupDates()->count() === 1 ? $this->pickupDates()->keys()->first() : '';
+        }
+
+        if ($this->pickupDate === '') {
+            $this->step = 1;
+        } else {
+            $this->step = min($progress['step'], 2);
+        }
+
+        if ($progress['step'] === 3 && $progress['order_id'] !== null && $this->step === 2) {
+            $this->resumePayment($progress['order_id']);
+        }
+
+        $this->saveProgress();
+    }
+
+    private function resumePayment(int $orderId): void
+    {
+        $order = Order::query()->where('campaign_id', $this->campaign->id)->find($orderId);
+        $payment = $order?->payments()->latest('id')->first();
+
+        if ($order === null || $payment === null) {
+            return;
+        }
+
+        if (in_array($order->status, OrderStatus::counted(), true)) {
+            $this->finish($order);
+
+            return;
+        }
+
+        if ($order->status !== OrderStatus::PendingPayment || $payment->status !== PaymentStatus::Pending || $order->total_cents !== Cart::for($this->campaign)->totalCents()) {
+            return;
+        }
+
+        try {
+            $connector = app(PaymentConnectors::class)->forStore($this->campaign->store);
+            $providerPayment = $connector->retrievePayment($payment->external_id);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return;
+        }
+
+        if ($providerPayment->isPaid) {
+            ConfirmPayment::run($payment, $providerPayment, 'return');
+            $this->finish($order);
+
+            return;
+        }
+
+        if ($providerPayment->clientSecret === null || ($providerPayment->raw['status'] ?? null) === 'canceled') {
+            return;
+        }
+
+        $this->orderId = $order->id;
+        $this->clientSecret = $providerPayment->clientSecret;
+        $this->publishableKey = $connector->publishableKey();
+        $this->step = 3;
+    }
+
+    /** The order went through (perhaps in another tab): empty the cart and show the order. */
+    private function finish(Order $order): void
+    {
+        Cart::for($this->campaign)->clear();
+        $this->redirect($order->confirmationUrl());
+    }
+
+    /** Keeps the buyer's entries and step for when they come back. */
+    private function saveProgress(): void
+    {
+        CheckoutProgress::for($this->campaign)->save(
+            collect(CheckoutProgress::FIELDS)->mapWithKeys(fn (string $field): array => [$field => $this->{$field}])->all(),
+            $this->step,
+            $this->orderId,
+        );
     }
 
     /** Step 1 → 2 once a day of the pickup period is picked. */
@@ -83,6 +190,7 @@ class CheckoutPage extends Component
     {
         $this->validateOnly('pickupDate');
         $this->step = 2;
+        $this->saveProgress();
     }
 
     /** Reopens an earlier step; an order already created is left pending and never counts. */
@@ -96,6 +204,7 @@ class CheckoutPage extends Component
         $this->clientSecret = null;
         $this->publishableKey = null;
         $this->step = $step;
+        $this->saveProgress();
     }
 
     public function updateQuantity(string $key, int $quantity): void
@@ -127,6 +236,10 @@ class CheckoutPage extends Component
 
         if (in_array($property, ['firstName', 'lastName', 'email', 'phone'], true)) {
             $this->{$property} = trim($this->{$property});
+        }
+
+        if (in_array($property, CheckoutProgress::FIELDS, true)) {
+            $this->saveProgress();
         }
 
         $this->validateOnly($property);
@@ -233,6 +346,7 @@ class CheckoutPage extends Component
         $this->clientSecret = $payment['client_secret'];
         $this->publishableKey = $payment['publishable_key'];
         $this->step = 3;
+        $this->saveProgress();
     }
 
     /**

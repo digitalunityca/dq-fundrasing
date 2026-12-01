@@ -113,9 +113,11 @@ class Cart
             ->first(fn (Campaign $campaign): bool => ! self::for($campaign)->isEmpty());
     }
 
+    /** Empties the cart, the participant choice and what the buyer entered in the checkout. */
     public function clear(): void
     {
         $this->session->forget([$this->sessionKey(), $this->participantSessionKey()]);
+        (new CheckoutProgress($this->campaign, $this->session))->clear();
     }
 
     /**

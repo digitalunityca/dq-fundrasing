@@ -19,6 +19,7 @@ use App\Payments\PaymentUnavailable;
 use App\Payments\StripeConnector;
 use App\Rules\Turnstile;
 use App\Support\Cart;
+use App\Support\CheckoutProgress;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Http;
@@ -57,7 +58,7 @@ function fakeServices(bool $robotCheckPasses = true, string $paymentStatus = 'su
     Http::fake([
         Turnstile::VERIFY_URL => Http::response(['success' => $robotCheckPasses]),
         StripeConnector::API.'/payment_intents' => Http::response(['object' => 'payment_intent', 'id' => 'pi_123', 'client_secret' => 'pi_123_secret_abc', 'status' => 'requires_payment_method']),
-        StripeConnector::API.'/payment_intents/*' => Http::response(['object' => 'payment_intent', 'id' => 'pi_123', 'status' => $paymentStatus]),
+        StripeConnector::API.'/payment_intents/*' => Http::response(['object' => 'payment_intent', 'id' => 'pi_123', 'client_secret' => 'pi_123_secret_abc', 'status' => $paymentStatus]),
     ]);
 }
 
@@ -326,4 +327,70 @@ it('asks no participant when the campaign has none', function () {
         ->assertDontSee('Qui encouragez-vous ?');
 
     expect(Order::sole()->participant_id)->toBeNull();
+});
+
+it('brings the buyer back to the step they reached with their entries, encrypted in the session', function () {
+    Cart::for($this->campaign)->add($this->offer->id, $this->size->id);
+
+    Livewire::test(CheckoutPage::class, ['campaign' => $this->campaign])
+        ->set('pickupDate', $this->campaign->pickup_starts_on->toDateString())
+        ->call('choosePickupDate')
+        ->set(['firstName' => 'Hélène', 'email' => 'helene@example', 'turnstileToken' => 'token']);
+
+    expect(session()->get(CheckoutProgress::for($this->campaign)->sessionKey()))->not->toContain('Hélène');
+
+    Livewire::test(CheckoutPage::class, ['campaign' => $this->campaign])
+        ->assertSet('step', 2)
+        ->assertSet('pickupDate', $this->campaign->pickup_starts_on->toDateString())
+        ->assertSet('firstName', 'Hélène')
+        ->assertSet('email', 'helene@example')
+        ->assertSet('turnstileToken', '')
+        ->call('goToStep', 1);
+
+    Livewire::test(CheckoutPage::class, ['campaign' => $this->campaign])
+        ->assertSet('step', 1)
+        ->assertSet('firstName', 'Hélène');
+});
+
+it('reopens the payment of the pending order, unless the cart changed since', function () {
+    fakeServices(paymentStatus: 'requires_payment_method');
+    $order = pendingOrder();
+
+    Livewire::test(CheckoutPage::class, ['campaign' => $this->campaign])
+        ->assertSet('step', 3)
+        ->assertSet('orderId', $order->id)
+        ->assertSet('clientSecret', 'pi_123_secret_abc')
+        ->assertSet('firstName', 'Hélène');
+
+    Cart::for($this->campaign)->add($this->offer->id, $this->size->id);
+
+    Livewire::test(CheckoutPage::class, ['campaign' => $this->campaign])
+        ->assertSet('step', 2)
+        ->assertSet('orderId', null)
+        ->assertSet('email', 'helene@example.com');
+
+    expect(Order::sole()->status)->toBe(OrderStatus::PendingPayment);
+});
+
+it('shows the order and forgets the checkout once the order is paid', function () {
+    Mail::fake();
+    $order = pendingOrder();
+
+    Livewire::test(CheckoutPage::class, ['campaign' => $this->campaign])
+        ->assertRedirect($order->confirmationUrl());
+
+    expect($order->fresh()->status)->toBe(OrderStatus::Paid)
+        ->and(Cart::for($this->campaign)->isEmpty())->toBeTrue()
+        ->and(CheckoutProgress::for($this->campaign)->get()['fields'])->toBe([]);
+});
+
+it('forgets the cart and the checkout entries once the campaign has ended', function () {
+    fillCheckout();
+    Cart::for($this->campaign)->add($this->offer->id, $this->size->id);
+    $this->campaign->update(['sale_ends_on' => today()->subDay()]);
+
+    Livewire::test(CheckoutPage::class, ['campaign' => $this->campaign])->assertRedirect();
+
+    expect(session()->has(CheckoutProgress::for($this->campaign)->sessionKey()))->toBeFalse()
+        ->and(session()->has('cart.'.$this->campaign->id))->toBeFalse();
 });
