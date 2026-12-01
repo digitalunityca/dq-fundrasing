@@ -4,20 +4,155 @@
 @source '../../storage/framework/views/*.php';
 @source '../views/storefront';
 @source '../views/livewire';
+@source '../views/errors';
 
+/*
+ * Public site theme: "Direction 3b · Gris net" from Claude Design (DQ Gateaux - Jetons et composants).
+ * Cormorant Garamond for titles and cake names, Plus Jakarta Sans for everything you act on.
+ * Grey surface, white cards without borders, orange-filled actions, hairlines between sections.
+ * The admin keeps its own theme (resources/css/filament/admin/theme.css).
+ */
 @theme {
     --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-display: 'Cormorant Garamond', Georgia, serif;
 
-    /* DQ fundraising brand, shared with the admin theme */
     --color-navy: #1e1e2c;
-    --color-orange: #f29f67;
-    --color-orange-light: #f6b98f;
-    --color-orange-deep: #c8662a;
     --color-ink: #1e1e2c;
+    --color-ink-soft: #3b3b4a;
+    --color-ink-hover: #33334a;
     --color-muted: #6b6b7b;
     --color-line: #e6e6ec;
     --color-surface: #f4f5f7;
+    --color-card: #ffffff;
+
+    --color-orange: #f29f67;
+    --color-orange-light: #f6b98f;
+    --color-orange-press: #e5884c;
+    --color-orange-tint: #fdebdd;
+    --color-brick: #a9521c;
+
+    --color-success: #0b5e41;
+    --color-success-bg: #e3f4ec;
+    --color-success-line: #9ed6be;
+    --color-warning: #7a4a00;
+    --color-warning-bg: #fff4db;
+    --color-warning-line: #f2cf7a;
+    --color-error: #b42318;
+    --color-error-bg: #fdecea;
+    --color-error-line: #f3b4ad;
+    --color-info-bg: #eceef5;
+    --color-info-line: #cdd2e3;
+
+    --text-display: 3rem;
+    --text-display--line-height: 1.05;
+    --text-display-sm: 2.125rem;
+    --text-display-sm--line-height: 1.05;
+    --text-h2: 2.125rem;
+    --text-h2--line-height: 1.1;
+    --text-h2-sm: 1.75rem;
+    --text-h2-sm--line-height: 1.1;
+    --text-h3: 1.5625rem;
+    --text-h3--line-height: 1.1;
+
+    --radius-btn: 12px;
+    --radius-input: 12px;
+    --radius-card: 16px;
+    --radius-panel: 24px;
+
+    --shadow-bar: 0 -1px 0 #e6e6ec, 0 -8px 24px rgb(30 30 44 / 0.08);
+    --shadow-pop: 0 12px 32px rgb(30 30 44 / 0.16);
+
+    --animate-dqspin: dqspin 0.8s linear infinite;
+
+    @keyframes dqspin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+}
+
+@layer base {
+    /* A 2px ink outline plus a 4px orange halo passes 3:1 on white, grey and the orange buttons. */
+    :focus-visible {
+        outline: 2px solid var(--color-ink);
+        outline-offset: 2px;
+        box-shadow: 0 0 0 6px var(--color-orange);
+    }
+    .bg-navy :focus-visible {
+        outline-color: var(--color-orange);
+        box-shadow: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        ::before,
+        ::after {
+            transition: none !important;
+            animation: none !important;
+        }
+    }
+}
+
+@layer components {
+    /* Buttons: 48px tall, 12px radius. Orange fill is for actions only, with ink text. */
+    .btn,
+    .btn-primary,
+    .btn-secondary,
+    .btn-quiet {
+        @apply inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-btn px-5 text-[15px] font-bold whitespace-nowrap transition-colors [font-variant-numeric:tabular-nums];
+    }
+    .btn-primary {
+        @apply bg-orange text-ink hover:bg-orange-light active:bg-orange-press;
+    }
+    .btn-secondary {
+        @apply bg-ink text-white hover:bg-ink-hover;
+    }
+    .btn-quiet {
+        @apply border-[1.5px] border-line bg-white px-4 font-semibold text-ink hover:bg-surface;
+    }
+    /* Disabled uses a grey fill instead of opacity so the label stays readable. */
+    .btn-primary:disabled,
+    .btn-secondary:disabled {
+        @apply cursor-not-allowed bg-line text-muted;
+    }
+    .link-brick {
+        @apply inline-flex min-h-11 items-center font-bold text-brick underline underline-offset-3;
+    }
+
+    /* Choice chips (size, flavour, category, pickup day): full pill, ink when chosen. */
+    .chip {
+        @apply flex min-h-11 cursor-pointer items-center justify-center rounded-full border-[1.5px] border-line bg-white px-3.5 text-[13px] font-semibold text-ink transition-colors hover:border-ink hover:bg-orange-tint;
+    }
+    .peer:checked + .chip {
+        @apply border-ink bg-ink text-white;
+    }
+    .peer:focus-visible + .chip {
+        outline: 2px solid var(--color-ink);
+        outline-offset: 2px;
+        box-shadow: 0 0 0 6px var(--color-orange);
+    }
+
+    /* Fields: 16px text so iOS doesn't zoom, 2px borders on focus and error. */
+    .field-label {
+        @apply block text-sm font-semibold;
+    }
+    .field-input {
+        @apply mt-1.5 block min-h-12 w-full rounded-input border-[1.5px] border-line bg-white px-3.5 text-base text-ink placeholder:text-muted/70 focus:border-2 focus:border-ink focus:px-[13.5px] focus:shadow-[0_0_0_4px_var(--color-orange-tint)] focus:outline-none aria-invalid:border-2 aria-invalid:border-error aria-invalid:bg-[#fffbfa];
+    }
+    .field-error {
+        @apply mt-1.5 block text-[13px] font-semibold text-error;
+    }
+
+    .stepper {
+        @apply flex h-12 items-center rounded-btn bg-surface;
+    }
+    .stepper button {
+        @apply flex size-11 items-center justify-center text-xl text-ink disabled:text-[#a5a5b2];
+    }
+
+    .eyebrow {
+        @apply text-xs font-bold tracking-[0.08em] text-brick uppercase;
+    }
 }
 
 [x-cloak] {
@@ -26,16 +161,16 @@
 
 /* Rich text of content pages (written in the admin's editor) */
 .page-content {
-    @apply space-y-4 text-muted;
+    @apply space-y-4 text-base leading-relaxed text-ink-soft;
 }
 .page-content h2 {
-    @apply pt-4 text-lg font-bold text-ink;
+    @apply pt-4 font-display text-[28px] leading-tight font-semibold text-ink;
 }
 .page-content h3 {
-    @apply pt-2 font-semibold text-ink;
+    @apply pt-2 text-lg font-bold text-ink;
 }
 .page-content a {
-    @apply text-orange-deep underline underline-offset-2;
+    @apply font-semibold text-brick underline underline-offset-3;
 }
 .page-content ul {
     @apply list-disc space-y-1 pl-5;
@@ -44,7 +179,7 @@
     @apply list-decimal space-y-1 pl-5;
 }
 .page-content blockquote {
-    @apply border-l-4 border-orange pl-4 italic;
+    @apply font-display text-2xl leading-snug text-ink;
 }
 .page-content strong {
     @apply text-ink;
