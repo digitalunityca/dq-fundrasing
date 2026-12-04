@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Orders\Schemas;
 
+use App\Filament\Resources\Customers\CustomerResource;
 use App\Models\Order;
 use App\Support\AdminDates;
 use Filament\Infolists\Components\TextEntry;
@@ -56,7 +57,8 @@ class OrderInfolist
                         ->schema([
                             TextEntry::make('customer_name')->hiddenLabel()
                                 ->state(fn (Order $record): string => $record->customer->name())
-                                ->weight('bold'),
+                                ->weight('bold')
+                                ->url(fn (Order $record): ?string => auth()->user()->can('view', $record->customer) ? CustomerResource::getUrl('view', ['record' => $record->customer]) : null),
                             TextEntry::make('customer.email')->hiddenLabel()
                                 ->icon(Heroicon::OutlinedEnvelope)
                                 ->url(fn (Order $record): string => 'mailto:'.$record->customer->email)
