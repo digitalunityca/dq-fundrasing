@@ -3,7 +3,7 @@
     $pickupFormat = app()->getLocale() === 'fr' ? 'l j F Y' : 'l, F j, Y';
 @endphp
 <x-mail::message>
-# {{ __('Thank you, :name!', ['name' => $order->buyer_first_name]) }}
+# {{ __('Thank you, :name!', ['name' => $order->customer->first_name]) }}
 
 {{ __('Your order for the :organization campaign is paid and confirmed.', ['organization' => $campaign->organization->name]) }}
 

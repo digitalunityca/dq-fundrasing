@@ -52,7 +52,7 @@ class ConfirmPayment
 
         if ($justPaid) {
             $order = $payment->order;
-            Mail::to($order->buyer_email)->locale($order->locale)->queue(new OrderConfirmation($order));
+            Mail::to($order->customer->email)->locale($order->locale)->queue(new OrderConfirmation($order));
 
             if (filled($order->campaign->store->contact_email)) {
                 Mail::to($order->campaign->store->contact_email)->locale('fr')->queue(new NewOrderNotice($order));

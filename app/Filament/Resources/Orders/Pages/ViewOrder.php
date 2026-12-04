@@ -28,7 +28,7 @@ class ViewOrder extends ViewRecord
         /** @var Order $record */
         $record = $this->getRecord();
 
-        return "{$record->buyerName()} · {$record->campaign?->organization?->name}";
+        return "{$record->customer->name()} · {$record->campaign?->organization?->name}";
     }
 
     public function hasCombinedRelationManagerTabsWithContent(): bool

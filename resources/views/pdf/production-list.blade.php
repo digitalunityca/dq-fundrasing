@@ -85,7 +85,7 @@
                     @foreach ($list['orders'] as $order)
                         <tr>
                             <td class="ref">{{ $order->reference() }}</td>
-                            <td>{{ $order->buyerName() }}<br><span class="muted">{{ $order->buyer_phone }}</span></td>
+                            <td>{{ $order->customer->name() }}<br><span class="muted">{{ $order->customer->phone }}</span></td>
                             <td>
                                 @foreach ($order->items as $item)
                                     {{ $item->quantity }} × {{ $item->design->localized('name') }} · {{ $item->size->localized('name') }}@if ($item->flavour) · {{ $item->flavour->localized('name') }}@endif<br>

@@ -9,7 +9,7 @@ use App\Enums\GroupType;
 use App\Enums\LeadStatus;
 use App\Filament\Resources\Organizations\OrganizationResource;
 use App\Models\Lead;
-use App\Models\Order;
+use App\Models\Customer;
 use App\Models\User;
 use App\Rules\NotTaken;
 use App\Rules\PersonName;
@@ -201,7 +201,7 @@ class LeadsTable
         $search = trim($search);
 
         if (str_contains($search, '@')) {
-            return $query->where('email_hash', Order::hashEmail($search));
+            return $query->where('email_hash', Customer::hashEmail($search));
         }
 
         return $query->where(fn (Builder $query): Builder => $query

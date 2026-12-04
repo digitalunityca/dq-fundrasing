@@ -6,8 +6,8 @@
     <section class="rounded-panel bg-white p-6 sm:p-10">
         @if ($isPaid)
             <div class="flex size-14 items-center justify-center rounded-full bg-success-bg text-success"><svg class="size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div>
-            <h1 class="mt-5 font-display text-display-sm font-semibold text-balance sm:text-[2.75rem] sm:leading-[1.05]">{{ __('Thank you, :name!', ['name' => $order->buyer_first_name]) }}</h1>
-            <p class="mt-3 text-ink-soft" role="status">{{ __('Your order is confirmed. A confirmation was sent to :email.', ['email' => $order->buyer_email]) }}</p>
+            <h1 class="mt-5 font-display text-display-sm font-semibold text-balance sm:text-[2.75rem] sm:leading-[1.05]">{{ __('Thank you, :name!', ['name' => $order->customer->first_name]) }}</h1>
+            <p class="mt-3 text-ink-soft" role="status">{{ __('Your order is confirmed. A confirmation was sent to :email.', ['email' => $order->customer->email]) }}</p>
         @else
             <div class="flex size-14 items-center justify-center rounded-full bg-orange-tint">
                 <span class="size-6 animate-dqspin rounded-full border-[2.5px] border-orange/30 border-t-orange-press"></span>

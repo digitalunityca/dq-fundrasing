@@ -11,6 +11,7 @@ use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Filament\Resources\Orders\Pages\ViewOrder;
 use App\Filament\Resources\Orders\RelationManagers\TransactionsRelationManager;
 use App\Models\Campaign;
+use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Organization;
 use App\Models\Participant;
@@ -30,7 +31,7 @@ beforeEach(function () {
     $this->staff = User::factory()->create()->assignRole(Role::StoreStaff);
     $this->staff->stores()->attach($this->store);
     $this->campaign = Campaign::factory()->for($this->store)->for(Organization::factory())->create(['status' => CampaignStatus::Scheduled, 'earned_percentage' => 20]);
-    $this->order = Order::factory()->paid()->create(['campaign_id' => $this->campaign->id, 'number' => 'DQ-7K3M9P', 'buyer_email' => 'helene@example.com', 'subtotal_cents' => 10000, 'total_cents' => 10000]);
+    $this->order = Order::factory()->paid()->for(Customer::factory()->state(['email' => 'helene@example.com']))->create(['campaign_id' => $this->campaign->id, 'number' => 'DQ-7K3M9P', 'subtotal_cents' => 10000, 'total_cents' => 10000]);
 });
 
 it('lists only the orders of the user\'s stores, found by number or exact email', function () {

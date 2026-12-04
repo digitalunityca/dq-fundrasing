@@ -4,6 +4,7 @@ namespace App\Actions\Storefront;
 
 use App\Enums\OrderStatus;
 use App\Models\Campaign;
+use App\Models\Customer;
 use App\Models\Order;
 use App\Support\Cart;
 use App\Support\CartLine;
@@ -16,6 +17,8 @@ use Lorisleiva\Actions\Concerns\AsAction;
  * Turns the cart into an order waiting for payment, with prices frozen at
  * today's size prices, credited to the participant the buyer picked (one of
  * the campaign's), or to the organization in general when none is given.
+ * The buyer's name, email and phone go on their customer record, found by
+ * email; the billing address stays on the order as given.
  */
 class PlaceOrder
 {
@@ -45,10 +48,7 @@ class PlaceOrder
                 'number' => self::newNumber(),
                 'campaign_id' => $campaign->id,
                 'participant_id' => $participantId,
-                'buyer_first_name' => trim($details['first_name']),
-                'buyer_last_name' => trim($details['last_name']),
-                'buyer_email' => mb_strtolower(trim($details['email'])),
-                'buyer_phone' => Text::phone($details['phone']),
+                'customer_id' => self::customer($details)->id,
                 'billing_address' => trim($details['billing_address']),
                 'billing_unit' => filled($details['billing_unit'] ?? null) ? trim($details['billing_unit']) : null,
                 'billing_city' => trim($details['billing_city']),
@@ -74,6 +74,30 @@ class PlaceOrder
 
             return $order;
         });
+    }
+
+    /**
+     * The customer with this email, created on their first order. A returning
+     * customer's name and phone become the ones just given.
+     *
+     * @param  array{first_name: string, last_name: string, email: string, phone: string}  $details
+     */
+    public static function customer(array $details): Customer
+    {
+        $email = mb_strtolower(trim($details['email']));
+
+        $customer = Customer::withTrashed()->firstOrNew(['email_hash' => Customer::hashEmail($email)]);
+
+        $customer->fill([
+            'first_name' => trim($details['first_name']),
+            'last_name' => trim($details['last_name']),
+            'email' => $email,
+            'phone' => Text::phone($details['phone']),
+        ]);
+        $customer->deleted_at = null;
+        $customer->save();
+
+        return $customer;
     }
 
     /** "DQ-7K3M9P": short enough to read out at the counter, without look-alike characters. */

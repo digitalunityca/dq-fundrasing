@@ -74,8 +74,8 @@
                                 <tr class="align-top">
                                     <td class="py-2 pe-4 font-mono font-semibold">{{ $order->reference() }}</td>
                                     <td class="py-2 pe-4">
-                                        <div class="font-medium text-gray-950 dark:text-white">{{ $order->buyerName() }}</div>
-                                        <div class="text-xs text-gray-500 dark:text-gray-400">{{ $order->buyer_phone }}</div>
+                                        <div class="font-medium text-gray-950 dark:text-white">{{ $order->customer->name() }}</div>
+                                        <div class="text-xs text-gray-500 dark:text-gray-400">{{ $order->customer->phone }}</div>
                                     </td>
                                     <td class="py-2 pe-4">
                                         @foreach ($order->items as $item)

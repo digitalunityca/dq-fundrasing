@@ -54,14 +54,16 @@ class OrderInfolist
                         ->contained(false)
                         ->dense()
                         ->schema([
-                            TextEntry::make('buyer')->hiddenLabel()->state(fn (Order $record): string => $record->buyerName())->weight('bold'),
-                            TextEntry::make('buyer_email')->hiddenLabel()
+                            TextEntry::make('customer_name')->hiddenLabel()
+                                ->state(fn (Order $record): string => $record->customer->name())
+                                ->weight('bold'),
+                            TextEntry::make('customer.email')->hiddenLabel()
                                 ->icon(Heroicon::OutlinedEnvelope)
-                                ->url(fn (Order $record): string => 'mailto:'.$record->buyer_email)
+                                ->url(fn (Order $record): string => 'mailto:'.$record->customer->email)
                                 ->copyable(),
-                            TextEntry::make('buyer_phone')->hiddenLabel()
+                            TextEntry::make('customer.phone')->hiddenLabel()
                                 ->icon(Heroicon::OutlinedPhone)
-                                ->url(fn (Order $record): string => 'tel:+1'.preg_replace('/\D/', '', $record->buyer_phone)),
+                                ->url(fn (Order $record): string => 'tel:+1'.preg_replace('/\D/', '', $record->customer->phone)),
                             TextEntry::make('billing_address')->hiddenLabel()
                                 ->icon(Heroicon::OutlinedMapPin)
                                 ->tooltip(__('Billing address'))

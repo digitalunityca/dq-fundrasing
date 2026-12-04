@@ -51,9 +51,9 @@ class OrdersTable
                 TextColumn::make('campaign.store.name')
                     ->label(__('Store'))
                     ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('buyer')
+                TextColumn::make('customer')
                     ->label(__('Buyer'))
-                    ->state(fn (Order $record): string => $record->buyerName()),
+                    ->state(fn (Order $record): string => $record->customer->name()),
                 TextColumn::make('pickup_date')
                     ->label(__('Pickup'))
                     ->date()
@@ -224,7 +224,7 @@ class OrdersTable
         $search = trim($search);
 
         return str_contains($search, '@')
-            ? $query->whereBuyerEmail($search)
+            ? $query->whereCustomerEmail($search)
             : $query->where('number', 'like', '%'.mb_strtoupper($search).'%');
     }
 

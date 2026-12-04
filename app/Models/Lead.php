@@ -27,7 +27,7 @@ class Lead extends Model
     {
         static::saving(function (Lead $lead): void {
             if ($lead->isDirty('email')) {
-                $lead->email_hash = Order::hashEmail($lead->email);
+                $lead->email_hash = Customer::hashEmail($lead->email);
             }
         });
     }

@@ -5,10 +5,12 @@ namespace Database\Seeders;
 use App\Actions\Storefront\PlaceOrder;
 use App\Enums\OrderStatus;
 use App\Models\Campaign;
+use App\Models\Customer;
 use App\Models\CampaignDesign;
 use App\Models\Order;
 use App\Models\Participant;
 use App\Models\Size;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 
@@ -20,8 +22,13 @@ use Illuminate\Support\Carbon;
  */
 class OrderSeeder extends Seeder
 {
+    /** @var Collection<int, Customer> */
+    private Collection $customers;
+
     public function run(): void
     {
+        $this->customers = new Collection;
+
         $campaigns = Campaign::query()
             ->whereDate('sale_starts_on', '<=', today())
             ->whereDoesntHave('orders')
@@ -35,6 +42,19 @@ class OrderSeeder extends Seeder
                 $this->placeOrder($campaign, $campaign->participants->isNotEmpty() && fake()->boolean(85) ? $campaign->participants->random() : null);
             }
         }
+    }
+
+    /** Mostly new buyers, with some coming back for another order. */
+    private function customer(): Customer
+    {
+        if ($this->customers->isNotEmpty() && fake()->boolean(20)) {
+            return $this->customers->random();
+        }
+
+        $customer = Customer::factory()->create();
+        $this->customers->push($customer);
+
+        return $customer;
     }
 
     private function placeOrder(Campaign $campaign, ?Participant $participant): void
@@ -55,10 +75,7 @@ class OrderSeeder extends Seeder
             'number' => PlaceOrder::newNumber(),
             'campaign_id' => $campaign->id,
             'participant_id' => $participant?->id,
-            'buyer_first_name' => fake()->firstName(),
-            'buyer_last_name' => fake()->lastName(),
-            'buyer_email' => fake()->safeEmail(),
-            'buyer_phone' => fake()->numerify('514-555-####'),
+            'customer_id' => $this->customer()->id,
             'pickup_date' => $pickupDate->toDateString(),
             'subtotal_cents' => 0,
             'tax_cents' => 0,

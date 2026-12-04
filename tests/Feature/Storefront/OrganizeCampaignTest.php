@@ -7,7 +7,7 @@ use App\Enums\Role;
 use App\Livewire\Storefront\OrganizeCampaignPage;
 use App\Mail\NewLeadNotice;
 use App\Models\Lead;
-use App\Models\Order;
+use App\Models\Customer;
 use App\Models\User;
 use App\Rules\Turnstile;
 use Illuminate\Http\Client\Factory as HttpFactory;
@@ -56,7 +56,7 @@ it('saves the request with encrypted contact details and thanks the visitor', fu
         ->and($lead->expected_participants)->toBe(40)
         ->and($lead->status)->toBe(LeadStatus::New)
         ->and($lead->locale)->toBe('fr')
-        ->and($lead->email_hash)->toBe(Order::hashEmail('helene@example.com'));
+        ->and($lead->email_hash)->toBe(Customer::hashEmail('helene@example.com'));
 
     $this->assertDatabaseMissing('leads', ['email' => 'helene@example.com']);
 });

@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Enums\OrderStatus;
 use App\Models\Campaign;
+use App\Models\Customer;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Participant;
@@ -18,10 +19,7 @@ class OrderFactory extends Factory
 
         return [
             'campaign_id' => Campaign::factory(),
-            'buyer_first_name' => fake()->firstName(),
-            'buyer_last_name' => fake()->lastName(),
-            'buyer_email' => fake()->safeEmail(),
-            'buyer_phone' => fake()->numerify('(514) 555-####'),
+            'customer_id' => Customer::factory(),
             'billing_address' => fake()->buildingNumber().' rue '.fake()->lastName(),
             'billing_city' => 'Montréal',
             'billing_province' => 'QC',

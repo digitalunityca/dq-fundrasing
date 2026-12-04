@@ -9,6 +9,7 @@ use App\Mail\OrderConfirmation;
 use App\Models\Campaign;
 use App\Models\CampaignDesign;
 use App\Models\Category;
+use App\Models\Customer;
 use App\Models\Design;
 use App\Models\Order;
 use App\Models\Organization;
@@ -123,8 +124,10 @@ it('turns the cart into a pending order credited to the participant and opens th
     expect($order)
         ->status->toBe(OrderStatus::PendingPayment)
         ->participant_id->toBe($this->participant->id)
-        ->buyer_email->toBe('helene@example.com')
-        ->buyer_phone->toBe('(514) 555-0123')
+        ->and($order->customer)->first_name->toBe('Hélène')
+        ->email->toBe('helene@example.com')
+        ->phone->toBe('(514) 555-0123')
+        ->and($order)
         ->billing_address->toBe('1600 boul. Le Corbusier')
         ->billing_unit->toBe('app. 4')
         ->billing_city->toBe('Laval')
@@ -134,7 +137,7 @@ it('turns the cart into a pending order credited to the participant and opens th
         ->and($order)->subtotal_cents->toBe(3 * 3999)
         ->total_cents->toBe(3 * 3999)
         ->number->toMatch('/^DQ-[A-Z2-9]{6}$/')
-        ->and(Order::whereBuyerEmail('HELENE@example.com ')->exists())->toBeTrue()
+        ->and(Order::whereCustomerEmail('HELENE@example.com ')->exists())->toBeTrue()
         ->and($order->items->sole())->quantity->toBe(3)->unit_price_cents->toBe(3999)
         ->and($order->payments->sole())->external_id->toBe('pi_123')->status->toBe(PaymentStatus::Pending)
         ->and(json_encode($order->payments->sole()->responses))->not->toContain('secret')
@@ -396,6 +399,18 @@ it('credits the order to the organization in general when the buyer chooses it',
     fillCheckout(['participant' => Cart::GENERAL])->call('placeOrder')->assertHasNoErrors();
 
     expect(Order::sole()->participant_id)->toBeNull();
+});
+
+it('links a returning buyer to their customer by email and keeps their latest name and phone', function () {
+    $customer = Customer::factory()->create(['first_name' => 'Hélène', 'last_name' => 'Tremblay', 'email' => 'helene@example.com', 'phone' => '(450) 555-0000']);
+    $earlier = Order::factory()->paid()->for($customer)->create();
+
+    $order = pendingOrder();
+
+    expect(Customer::count())->toBe(1)
+        ->and($order->customer_id)->toBe($customer->id)
+        ->and($customer->fresh())->last_name->toBe("D'Amour")->phone->toBe('(514) 555-0123')
+        ->and($customer->orders()->pluck('id')->sort()->values()->all())->toBe([$earlier->id, $order->id]);
 });
 
 it('asks no participant when the campaign has none', function () {

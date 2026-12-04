@@ -26,7 +26,7 @@ class NewOrderNotice extends Mailable implements ShouldQueue
 
     public function content(): Content
     {
-        $this->order->loadMissing(['items.design', 'items.size', 'items.flavour', 'participant', 'campaign.organization']);
+        $this->order->loadMissing(['customer', 'items.design', 'items.size', 'items.flavour', 'participant', 'campaign.organization']);
 
         return new Content(
             markdown: 'mail.new-order-notice',
