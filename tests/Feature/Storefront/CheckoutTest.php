@@ -404,8 +404,10 @@ it('credits the order to the organization in general when the buyer chooses it',
 it('links a returning buyer to their customer by email and keeps their latest name and phone', function () {
     $customer = Customer::factory()->create(['first_name' => 'Hélène', 'last_name' => 'Tremblay', 'email' => 'helene@example.com', 'phone' => '(450) 555-0000']);
     $earlier = Order::factory()->paid()->for($customer)->create();
+    Cart::for($this->campaign)->add($this->offer->id, $this->size->id, null, 2);
 
-    $order = pendingOrder();
+    fillCheckout()->call('placeOrder')->assertHasNoErrors();
+    $order = Order::query()->whereKeyNot($earlier->id)->sole();
 
     expect(Customer::count())->toBe(1)
         ->and($order->customer_id)->toBe($customer->id)
