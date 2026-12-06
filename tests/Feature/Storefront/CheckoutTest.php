@@ -140,7 +140,7 @@ it('turns the cart into a pending order credited to the participant and opens th
         ->and(Order::whereCustomerEmail('HELENE@example.com ')->exists())->toBeTrue()
         ->and($order->items->sole())->quantity->toBe(3)->unit_price_cents->toBe(3999)
         ->and($order->payments->sole())->external_id->toBe('pi_123')->status->toBe(PaymentStatus::Pending)
-        ->and(json_encode($order->payments->sole()->responses))->not->toContain('secret')
+        ->and(json_encode($order->payments->sole()->events->pluck('payload')))->not->toContain('secret')
         ->and(Cart::for($this->campaign)->itemCount())->toBe(3);
 
     Http::assertSent(fn (HttpRequest $request): bool => $request->url() === StripeConnector::API.'/payment_intents'
@@ -214,7 +214,7 @@ it('marks the order paid once from the signed webhook and sends both emails', fu
     stripeWebhook($this->store, paidSessionEvent())->assertOk();
 
     expect($order->fresh())->status->toBe(OrderStatus::Paid)->paid_at->not->toBeNull()
-        ->and($order->payments->sole()->fresh())->status->toBe(PaymentStatus::Succeeded)->responses->toHaveCount(3);
+        ->and($order->payments->sole()->fresh())->status->toBe(PaymentStatus::Succeeded)->events->toHaveCount(3);
 
     Mail::assertQueued(OrderConfirmation::class, fn (OrderConfirmation $mail): bool => $mail->hasTo('helene@example.com') && $mail->locale === 'fr'
         && str_contains($mail->render(), '1600 boul. Le Corbusier, app. 4, Laval QC H7S 1Y9'));

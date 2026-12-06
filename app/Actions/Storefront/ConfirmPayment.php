@@ -28,8 +28,6 @@ class ConfirmPayment
             $payment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
             $order = $payment->order()->lockForUpdate()->firstOrFail();
 
-            $payment->responses = [...($payment->responses ?? []), ['source' => $source, 'at' => now()->toIso8601String(), 'data' => StartPayment::withoutSecret($providerPayment->raw)]];
-
             $justPaid = $providerPayment->isPaid && $order->status === OrderStatus::PendingPayment;
 
             if ($providerPayment->isPaid) {

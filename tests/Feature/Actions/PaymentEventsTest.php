@@ -49,7 +49,7 @@ it('marks a declined payment failed', function () {
 it('links to the test or live Stripe dashboard', function () {
     expect($this->payment->dashboardUrl())->toBe('https://dashboard.stripe.com/test/payments/pi_123');
 
-    $this->payment->update(['responses' => [['source' => 'create', 'data' => ['livemode' => true]]]]);
+    $this->payment->recordEvent(PaymentEvent::SOURCE_CREATE, ['livemode' => true]);
 
     expect($this->payment->fresh()->dashboardUrl())->toBe('https://dashboard.stripe.com/payments/pi_123');
 });

@@ -19,7 +19,6 @@ class PaymentFactory extends Factory
             'external_id' => 'pi_'.Str::random(24),
             'status' => PaymentStatus::Pending,
             'amount_cents' => fn (array $attributes): int => Order::find($attributes['order_id'])->total_cents,
-            'responses' => [],
         ];
     }
 

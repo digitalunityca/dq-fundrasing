@@ -32,7 +32,6 @@ class StartPayment
             'external_id' => $providerPayment->id,
             'status' => PaymentStatus::Pending,
             'amount_cents' => $order->total_cents,
-            'responses' => [['source' => 'create', 'at' => now()->toIso8601String(), 'data' => self::withoutSecret($providerPayment->raw)]],
         ]);
         $payment->recordEvent(PaymentEvent::SOURCE_CREATE, $providerPayment->raw);
 
@@ -45,7 +44,7 @@ class StartPayment
 
     /**
      * The client secret lets anyone holding it pay this intent: it goes to
-     * the buyer's browser, never into the stored responses.
+     * the buyer's browser, never into the stored payment events.
      *
      * @param  array<string, mixed>  $raw
      * @return array<string, mixed>

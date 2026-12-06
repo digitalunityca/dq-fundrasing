@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['order_id', 'connector', 'external_id', 'status', 'amount_cents', 'responses'])]
+#[Fillable(['order_id', 'connector', 'external_id', 'status', 'amount_cents'])]
 class Payment extends Model
 {
     use HasFactory, SoftDeletes;
@@ -21,7 +21,6 @@ class Payment extends Model
         return [
             'status' => PaymentStatus::class,
             'amount_cents' => 'integer',
-            'responses' => 'array', // raw connector responses and webhook payloads
         ];
     }
 
@@ -57,7 +56,7 @@ class Payment extends Model
     /** Whether the provider took real money (Stripe live mode) rather than a test payment. */
     public function isLive(): bool
     {
-        return (bool) collect($this->responses ?? [])->contains(fn (array $response): bool => (bool) ($response['data']['livemode'] ?? false));
+        return $this->events()->where('is_live', true)->exists();
     }
 
     /** The payment in the store's Stripe dashboard (test or live). */
