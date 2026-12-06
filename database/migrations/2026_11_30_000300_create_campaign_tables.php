@@ -19,7 +19,7 @@ return new class extends Migration
             $table->foreignIdFor(Store::class)->constrained();
             $table->foreignId('school_id')->constrained();
             $table->string('name');
-            $table->string('slug')->unique(); // subdomain, locked once started
+            $table->string('slug')->unique(); // in the campaign's URL, locked once started
             $table->text('message_fr')->nullable();
             $table->text('message_en')->nullable();
             $table->date('sale_starts_on');
