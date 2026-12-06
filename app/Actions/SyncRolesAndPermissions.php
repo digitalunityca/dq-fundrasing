@@ -10,8 +10,9 @@ use Spatie\Permission\Models\Role as RoleModel;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
- * Idempotent: creates the roles and permissions defined in the enums and
- * gives each role exactly its permissions.
+ * Idempotent: creates the roles and permissions defined in the enums,
+ * deletes permissions no longer in the enum, and gives each role exactly
+ * its permissions.
  */
 class SyncRolesAndPermissions
 {
@@ -24,6 +25,12 @@ class SyncRolesAndPermissions
         foreach (Permission::cases() as $permission) {
             PermissionModel::findOrCreate($permission->value, 'web');
         }
+
+        PermissionModel::query()
+            ->where('guard_name', 'web')
+            ->whereNotIn('name', array_column(Permission::cases(), 'value'))
+            ->get()
+            ->each->delete();
 
         foreach (Role::cases() as $role) {
             RoleModel::findOrCreate($role->value, 'web')

@@ -4,6 +4,7 @@ use App\Actions\SyncRolesAndPermissions;
 use App\Enums\Permission;
 use App\Enums\Role;
 use App\Models\User;
+use Spatie\Permission\Models\Permission as PermissionModel;
 use Spatie\Permission\Models\Role as RoleModel;
 
 it('creates the three roles with their permissions', function () {
@@ -13,6 +14,16 @@ it('creates the three roles with their permissions', function () {
         ->toBe(['manager', 'store_staff', 'super_admin']);
 
     expect(RoleModel::findByName(Role::SuperAdmin->value)->permissions)->toHaveCount(count(Permission::cases()));
+});
+
+it('deletes permissions that are no longer defined', function () {
+    PermissionModel::findOrCreate('manage store prices', 'web');
+    PermissionModel::findOrCreate('manage taxes', 'web');
+
+    SyncRolesAndPermissions::run();
+
+    expect(PermissionModel::pluck('name')->sort()->values()->all())
+        ->toBe(collect(Permission::cases())->pluck('value')->sort()->values()->all());
 });
 
 it('is idempotent', function () {

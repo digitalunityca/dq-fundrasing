@@ -11,7 +11,6 @@ enum Permission: string implements HasLabel
 {
     case ManageUsers = 'manage users';
     case ManageRoles = 'manage roles';
-    case ManageTaxes = 'manage taxes';
     case ManageCatalogue = 'manage catalogue';
     case ViewStores = 'view stores';
     case ManageStores = 'manage stores';
@@ -32,7 +31,6 @@ enum Permission: string implements HasLabel
         return match ($this) {
             self::ManageUsers => __('Manage users'),
             self::ManageRoles => __('Manage roles'),
-            self::ManageTaxes => __('Manage taxes'),
             self::ManageCatalogue => __('Manage product catalogue'),
             self::ViewStores => __('View stores'),
             self::ManageStores => __('Manage stores'),
