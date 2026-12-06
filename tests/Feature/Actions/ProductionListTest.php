@@ -61,6 +61,16 @@ it('counts the cakes to make per design, size and flavour for the store and day,
         ]);
 });
 
+it('still names cakes whose design, category, size or flavour was archived after the order', function () {
+    orderWith('paid', [[$this->rainbow, $this->large, 2, $this->oreo]]);
+    collect([$this->rainbow->category, $this->rainbow, $this->large, $this->oreo])->each->delete();
+
+    $list = BuildProductionList::run($this->store, $this->day);
+
+    expect($list['lines']->sole())->toMatchArray(['design' => 'Arc-en-ciel', 'size' => '10 po rond', 'flavour' => 'Oreo', 'quantity' => 2])
+        ->and($list['orders']->sole()->items->sole()->description('fr'))->toBe('Arc-en-ciel — 10 po rond, Oreo');
+});
+
 it('is open to store staff for their own store only, and prints as PDF', function () {
     SyncRolesAndPermissions::run();
     orderWith('paid', [[$this->rainbow, $this->small, 2, null]]);

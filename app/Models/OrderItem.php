@@ -39,18 +39,19 @@ class OrderItem extends Model
         return $this->belongsTo(Order::class);
     }
 
+    /** Archived designs, sizes and flavours still name the lines of past orders. */
     public function design(): BelongsTo
     {
-        return $this->belongsTo(Design::class);
+        return $this->belongsTo(Design::class)->withTrashed();
     }
 
     public function size(): BelongsTo
     {
-        return $this->belongsTo(Size::class);
+        return $this->belongsTo(Size::class)->withTrashed();
     }
 
     public function flavour(): BelongsTo
     {
-        return $this->belongsTo(Flavour::class);
+        return $this->belongsTo(Flavour::class)->withTrashed();
     }
 }
