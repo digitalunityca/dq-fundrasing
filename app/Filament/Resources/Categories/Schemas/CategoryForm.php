@@ -172,7 +172,7 @@ class CategoryForm
                             ->after("{$repeater->getStatePath()}.")
                             ->before('.');
                         $items = $repeater->getRawState() ?? [];
-                        $earlier = array_slice($items, 0, (int) array_search($itemKey, array_keys($items), true));
+                        $earlier = array_slice($items, 0, (int) array_search($itemKey, array_map(strval(...), array_keys($items)), true));
 
                         return function (string $attribute, mixed $value, Closure $fail) use ($items, $itemKey, $earlier): void {
                             if (SaveCategory::overlapsAnother($items[$itemKey] ?? [], $earlier)) {
