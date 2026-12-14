@@ -417,6 +417,12 @@
     @apply rounded-md;
 }
 
+/* A switched-on toggle (Actif…) takes the navy of the primary buttons, not Filament's lighter shade. */
+.fi-toggle.fi-toggle-on,
+.fi-toggle.fi-toggle-on.fi-color {
+    @apply bg-primary-600 dark:bg-primary-500;
+}
+
 .fi-input-wrp {
     @apply rounded-(--dq-radius-control) shadow-(--dq-shadow) ring-(--dq-hairline-strong);
 }
