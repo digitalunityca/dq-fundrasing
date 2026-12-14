@@ -42,6 +42,12 @@ class Category extends Model implements HasMedia
         return $this->belongsToMany(Flavour::class);
     }
 
+    /** Which taxes the category carries, and from when. */
+    public function taxRules(): HasMany
+    {
+        return $this->hasMany(CategoryTax::class)->orderBy('starts_on')->orderBy('id');
+    }
+
     /** In catalogue order. */
     public function designs(): HasMany
     {

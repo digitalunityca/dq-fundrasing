@@ -60,7 +60,11 @@
         </ul>
         <dl class="space-y-1.5 border-t border-line pt-4 text-sm [font-variant-numeric:tabular-nums]">
             <div class="flex justify-between text-muted"><dt>{{ __('Subtotal') }}</dt><dd>{{ Money::format($order->subtotal_cents) }}</dd></div>
-            <div class="flex justify-between text-muted"><dt>{{ __('Taxes') }}</dt><dd>{{ Money::format($order->tax_cents) }}</dd></div>
+            @forelse ($order->taxes as $tax)
+                <div class="flex justify-between text-muted"><dt>{{ $tax->label() }}</dt><dd>{{ Money::format($tax->amount_cents) }}</dd></div>
+            @empty
+                <div class="flex justify-between text-muted"><dt>{{ __('Taxes') }}</dt><dd>{{ Money::format($order->tax_cents) }}</dd></div>
+            @endforelse
             <div class="flex justify-between border-t border-line pt-2.5 text-[17px] font-bold"><dt>{{ __('Total') }}</dt><dd>{{ Money::format($order->total_cents) }}</dd></div>
         </dl>
 

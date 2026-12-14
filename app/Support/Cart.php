@@ -198,10 +198,36 @@ class Cart
         return $this->lines()->sum(fn (CartLine $line): int => $line->totalCents());
     }
 
-    /** Always 0 in v1, until the accountant says otherwise. */
+    /**
+     * The taxes the order would carry if placed today, from the taxes each
+     * category carries today.
+     *
+     * @return Collection<int, TaxLine>
+     */
+    public function taxLines(): Collection
+    {
+        return self::taxLinesFor($this->lines());
+    }
+
+    /**
+     * @param  Collection<int, CartLine>  $lines
+     * @return Collection<int, TaxLine>
+     */
+    public static function taxLinesFor(Collection $lines): Collection
+    {
+        $subtotalByCategory = [];
+
+        foreach ($lines as $line) {
+            $categoryId = $line->size->category_id;
+            $subtotalByCategory[$categoryId] = ($subtotalByCategory[$categoryId] ?? 0) + $line->totalCents();
+        }
+
+        return SalesTax::on($subtotalByCategory, today());
+    }
+
     public function taxCents(): int
     {
-        return 0;
+        return $this->taxLines()->sum(fn (TaxLine $line): int => $line->amountCents);
     }
 
     public function totalCents(): int

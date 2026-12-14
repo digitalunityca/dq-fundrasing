@@ -26,6 +26,12 @@
 @foreach ($order->items as $item)
 | {{ $item->description() }} | {{ $item->quantity }} | {{ Money::format($item->lineTotalCents()) }} |
 @endforeach
+@if ($order->taxes->isNotEmpty())
+| {{ __('Subtotal') }} | | {{ Money::format($order->subtotal_cents) }} |
+@foreach ($order->taxes as $tax)
+| {{ $tax->label() }} | | {{ Money::format($tax->amount_cents) }} |
+@endforeach
+@endif
 | **{{ __('Total') }}** | | **{{ Money::format($order->total_cents) }}** |
 </x-mail::table>
 

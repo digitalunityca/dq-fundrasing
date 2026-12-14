@@ -83,7 +83,11 @@
 
                     <dl class="mt-3 grid grid-cols-[1fr_auto] gap-1.5 text-sm [font-variant-numeric:tabular-nums]">
                         <dt class="text-muted">{{ __('Subtotal') }}</dt><dd class="text-right">{{ Money::format($cart->subtotalCents()) }}</dd>
-                        <dt class="text-muted">{{ __('Taxes') }}</dt><dd class="text-right">{{ Money::format($cart->taxCents()) }}</dd>
+                        @forelse ($cart->taxLines() as $taxLine)
+                            <dt class="text-muted">{{ $taxLine->label() }}</dt><dd class="text-right">{{ Money::format($taxLine->amountCents) }}</dd>
+                        @empty
+                            <dt class="text-muted">{{ __('Taxes') }}</dt><dd class="text-right">{{ Money::format(0) }}</dd>
+                        @endforelse
                         <dt class="mt-1 border-t border-line pt-2.5 text-[17px] font-bold">{{ __('Total') }}</dt><dd class="mt-1 border-t border-line pt-2.5 text-right text-[17px] font-bold">{{ Money::format($cart->totalCents()) }}</dd>
                     </dl>
 

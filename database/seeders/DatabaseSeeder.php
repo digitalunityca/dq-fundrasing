@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             OrganizationSeeder::class,
             CatalogueSeeder::class,
+            TaxSeeder::class,
             CampaignSeeder::class,
             OrderSeeder::class,
             LeadSeeder::class,

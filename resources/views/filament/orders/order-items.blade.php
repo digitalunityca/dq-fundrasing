@@ -37,10 +37,17 @@
             <dt>{{ __('Subtotal') }}</dt>
             <dd class="tabular-nums">{{ Money::format($order->subtotal_cents) }}</dd>
         </div>
-        <div class="flex justify-between py-1 text-gray-600 dark:text-gray-400">
-            <dt>{{ __('Taxes') }}</dt>
-            <dd class="tabular-nums">{{ Money::format($order->tax_cents) }}</dd>
-        </div>
+        @forelse ($order->taxes as $tax)
+            <div class="flex justify-between py-1 text-gray-600 dark:text-gray-400">
+                <dt>{{ $tax->label() }}</dt>
+                <dd class="tabular-nums">{{ Money::format($tax->amount_cents) }}</dd>
+            </div>
+        @empty
+            <div class="flex justify-between py-1 text-gray-600 dark:text-gray-400">
+                <dt>{{ __('Taxes') }}</dt>
+                <dd class="tabular-nums">{{ Money::format($order->tax_cents) }}</dd>
+            </div>
+        @endforelse
         <div class="mt-2 flex justify-between border-t border-gray-200 pt-3 text-base font-bold text-gray-950 dark:border-white/10 dark:text-white">
             <dt>{{ __('Total') }}</dt>
             <dd class="tabular-nums">{{ Money::format($order->total_cents) }}</dd>

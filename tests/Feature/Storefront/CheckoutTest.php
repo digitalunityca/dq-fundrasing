@@ -16,6 +16,7 @@ use App\Models\Organization;
 use App\Models\Participant;
 use App\Models\PaymentMethod;
 use App\Models\Store;
+use App\Models\Tax;
 use App\Payments\PaymentUnavailable;
 use App\Payments\StripeConnector;
 use App\Rules\Turnstile;
@@ -491,4 +492,31 @@ it('forgets the cart and the checkout entries once the campaign has ended', func
 
     expect(session()->has(CheckoutProgress::for($this->campaign)->sessionKey()))->toBeFalse()
         ->and(session()->has('cart.'.$this->campaign->id))->toBeFalse();
+});
+
+it('adds the taxes the category carries on the day the order is placed, and keeps a copy on the order', function () {
+    $tvq = Tax::factory()->create();
+    $tps = Tax::factory()->tps()->create();
+    $this->size->category->taxRules()->create(['tax_id' => $tvq->id, 'starts_on' => today()]);
+    $this->size->category->taxRules()->create(['tax_id' => $tps->id, 'starts_on' => today()->addDay()]);
+    Cart::for($this->campaign)->add($this->offer->id, $this->size->id, null, 3);
+
+    // 3 × 39,99 = 119,97; TVQ 9,975 % = 11,967 → 11,97; TPS only from tomorrow.
+    expect(Cart::for($this->campaign)->taxCents())->toBe(1197);
+
+    fillCheckout()->call('placeOrder')
+        ->assertHasNoErrors()
+        ->assertSee('TVQ (9,975')
+        ->assertSee('Payer 131,94');
+
+    $order = Order::sole();
+    $tvq->update(['rate' => '10']);
+
+    expect($order)->subtotal_cents->toBe(11997)->tax_cents->toBe(1197)->total_cents->toBe(13194)
+        ->and($order->taxes->sole()->only(['tax_id', 'name_fr', 'rate', 'taxable_cents', 'amount_cents']))
+        ->toBe(['tax_id' => $tvq->id, 'name_fr' => 'TVQ', 'rate' => '9.975', 'taxable_cents' => 11997, 'amount_cents' => 1197]);
+
+    Http::assertSent(fn (HttpRequest $request): bool => $request->url() === StripeConnector::API.'/payment_intents' && $request['amount'] === 13194);
+
+    expect((new OrderConfirmation($order))->locale('en')->render())->toContain('QST (9.975%)')->toContain('$11.97')->toContain('$131.94');
 });

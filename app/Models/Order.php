@@ -123,6 +123,12 @@ class Order extends Model
         return $this->hasMany(OrderItem::class);
     }
 
+    /** The taxes charged, as they were when the order was placed. */
+    public function taxes(): HasMany
+    {
+        return $this->hasMany(OrderTax::class)->orderBy('id');
+    }
+
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
