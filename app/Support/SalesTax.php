@@ -43,5 +43,4 @@ class SalesTax
             ->sortBy([fn (TaxLine $a, TaxLine $b): int => [$a->tax->position, $a->tax->id] <=> [$b->tax->position, $b->tax->id]])
             ->values();
     }
-
 }
