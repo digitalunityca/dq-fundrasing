@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\EditProfile;
 use App\Filament\Resources\Pages\PageResource;
+use App\Filament\Resources\Taxes\TaxResource;
 use App\Filament\Resources\Roles\RoleResource;
 use App\Filament\Resources\Users\UserResource;
 use App\Http\Middleware\SetLocaleFromUser;
@@ -84,6 +85,7 @@ class AdminPanelProvider extends PanelProvider
             // Site pages, users and roles live in the user menu at the foot of the sidebar, next to the profile.
             ->userMenuItems([
                 self::userMenuLink('pages', 'Pages', Heroicon::OutlinedDocumentText, PageResource::class),
+                self::userMenuLink('taxes', 'Taxes', Heroicon::OutlinedReceiptPercent, TaxResource::class),
                 self::userMenuLink('users', 'Users', Heroicon::OutlinedUsers, UserResource::class),
                 self::userMenuLink('roles', 'Roles', Heroicon::OutlinedShieldCheck, RoleResource::class),
             ])

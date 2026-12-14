@@ -5,6 +5,7 @@ use App\Actions\SyncRolesAndPermissions;
 use App\Enums\Role;
 use App\Models\Category;
 use App\Models\Flavour;
+use App\Models\Tax;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Validation\ValidationException;
@@ -97,3 +98,31 @@ it('is reserved to whoever manages the catalogue', function () {
 
     SaveCategory::run($manager, categoryData());
 })->throws(AuthorizationException::class);
+
+it('replaces the category\'s tax rules as given', function () {
+    $tvq = Tax::factory()->create();
+    $tps = Tax::factory()->tps()->create();
+
+    $category = SaveCategory::run($this->admin, categoryData(['tax_rules' => [
+        ['tax_id' => $tvq->id, 'starts_on' => '2027-02-15', 'ends_on' => ''],
+    ]]));
+    SaveCategory::run($this->admin, categoryData(['tax_rules' => [
+        ['tax_id' => (string) $tvq->id, 'starts_on' => '2027-02-15', 'ends_on' => null],
+        ['tax_id' => (string) $tps->id, 'starts_on' => '2027-01-01', 'ends_on' => '2027-06-30'],
+    ]]), $category);
+
+    expect($category->taxRules()->get()->map(fn ($rule): array => [$rule->tax_id, $rule->starts_on->toDateString(), $rule->ends_on?->toDateString()])->all())->toBe([
+        [$tps->id, '2027-01-01', '2027-06-30'],
+        [$tvq->id, '2027-02-15', null],
+    ]);
+});
+
+it('refuses the same tax twice on the same days, and an end before the start', function (array $rules, string $error) {
+    $tvq = Tax::factory()->create();
+
+    expect(fn () => SaveCategory::run($this->admin, categoryData(['tax_rules' => array_map(fn (array $rule): array => ['tax_id' => $tvq->id] + $rule, $rules)])))
+        ->toThrow(ValidationException::class, $error);
+})->with([
+    'overlap' => [[['starts_on' => '2027-02-15', 'ends_on' => null], ['starts_on' => '2027-06-01', 'ends_on' => '2027-06-30']], 'Cette taxe s\'applique déjà à certains de ces jours.'],
+    'end before start' => [[['starts_on' => '2027-02-15', 'ends_on' => '2027-02-14']], 'La fin ne peut pas être avant le début.'],
+]);

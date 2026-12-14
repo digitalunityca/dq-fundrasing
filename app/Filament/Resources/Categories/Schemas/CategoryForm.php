@@ -2,14 +2,19 @@
 
 namespace App\Filament\Resources\Categories\Schemas;
 
+use App\Actions\Catalogue\SaveCategory;
 use App\Enums\Locale;
 use App\Filament\Schemas\Components\LocaleFields;
 use App\Filament\Schemas\Components\ProductImageUpload;
 use App\Models\Category;
+use App\Models\CategoryTax;
 use App\Models\Flavour;
+use App\Models\Tax;
 use App\Rules\DistinctName;
 use App\Rules\NotTaken;
 use App\Support\Money;
+use Closure;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Repeater\TableColumn;
@@ -78,6 +83,13 @@ class CategoryForm
                                     ->preload()
                                     ->options(fn (): array => Flavour::query()->orderBy('name_'.app()->getLocale())->pluck('name_'.app()->getLocale(), 'id')->all()),
                             ]),
+                        Tab::make(__('Taxes'))
+                            ->key('taxes')
+                            ->icon(Heroicon::OutlinedReceiptPercent)
+                            ->schema([
+                                Text::make(__('The taxes added to this category\'s cakes, from the day the order is placed. Leave the end empty for no end. Orders already placed keep their taxes.')),
+                                self::taxRulesRepeater(),
+                            ]),
                         Tab::make(__('Picture'))
                             ->key('picture')
                             ->icon(Heroicon::OutlinedPhoto)
@@ -133,6 +145,54 @@ class CategoryForm
             ->validationMessages(['min' => __('Add at least one size.')]);
     }
 
+    private static function taxRulesRepeater(): Repeater
+    {
+        return Repeater::make('tax_rules')
+            ->hiddenLabel()
+            ->label(__('Taxes'))
+            ->table([
+                TableColumn::make(__('Tax'))->markAsRequired(),
+                TableColumn::make(__('From'))->markAsRequired()->width('12rem'),
+                TableColumn::make(__('Until (optional)'))->width('12rem'),
+            ])
+            ->schema([
+                Select::make('tax_id')
+                    ->label(__('Tax'))
+                    ->options(fn (): array => Tax::query()->orderBy('position')->get()->mapWithKeys(fn (Tax $tax): array => [$tax->id => $tax->label()])->all())
+                    ->required(),
+                DatePicker::make('starts_on')
+                    ->label(__('From'))
+                    ->native(false)
+                    ->firstDayOfWeek(7)
+                    ->closeOnDateSelection()
+                    ->required()
+                    ->rule(static function (DatePicker $component): Closure {
+                        $repeater = $component->getParentRepeater();
+                        $itemKey = (string) str($component->getStatePath())
+                            ->after("{$repeater->getStatePath()}.")
+                            ->before('.');
+                        $items = $repeater->getRawState() ?? [];
+                        $earlier = array_slice($items, 0, (int) array_search($itemKey, array_keys($items), true));
+
+                        return function (string $attribute, mixed $value, Closure $fail) use ($items, $itemKey, $earlier): void {
+                            if (SaveCategory::overlapsAnother($items[$itemKey] ?? [], $earlier)) {
+                                $fail(__('This tax already applies on some of these days.'));
+                            }
+                        };
+                    }),
+                DatePicker::make('ends_on')
+                    ->label(__('Until (optional)'))
+                    ->native(false)
+                    ->firstDayOfWeek(7)
+                    ->closeOnDateSelection()
+                    ->afterOrEqual('starts_on')
+                    ->validationMessages(['after_or_equal' => __('The end can\'t be before the start.')]),
+            ])
+            ->defaultItems(0)
+            ->maxItems(20)
+            ->addActionLabel(__('Add a tax'));
+    }
+
     private static function sizeNameInput(string $name, string $placeholder): TextInput
     {
         return TextInput::make($name)
@@ -155,7 +215,7 @@ class CategoryForm
 
     /**
      * The form state of a category: its sizes in order with their price in
-     * dollars, and its flavour ids.
+     * dollars, its flavour ids and its tax rules.
      *
      * @return array<string, mixed>
      */
@@ -171,6 +231,11 @@ class CategoryForm
                 'price' => Money::toDollars($size->price_cents),
             ])->all(),
             'flavour_ids' => $category->flavours()->pluck('flavours.id')->all(),
+            'tax_rules' => $category->taxRules->map(fn (CategoryTax $rule): array => [
+                'tax_id' => $rule->tax_id,
+                'starts_on' => $rule->starts_on->toDateString(),
+                'ends_on' => $rule->ends_on?->toDateString(),
+            ])->all(),
         ];
     }
 }
